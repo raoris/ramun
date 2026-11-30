@@ -139,6 +139,7 @@ class NavItem {
 class HeaderConfig {
   HeaderConfig({
     required this.brand,
+    required this.logo,
     required this.title,
     required this.subtitle,
     required this.showNotification,
@@ -148,6 +149,7 @@ class HeaderConfig {
 
   factory HeaderConfig.fromJson(Map<String, dynamic> json) => HeaderConfig(
         brand: asString(json['brand'], 'ALSEFA'),
+        logo: asString(json['logo'], 'ic_alsefa_logo'),
         title: asString(json['title'], 'Alsefa Physiotherapy Center'),
         subtitle: asString(json['subtitle'], 'Physiotherapy & Rehabilitation Center'),
         showNotification: asBool(json['showNotification'], true),
@@ -156,6 +158,7 @@ class HeaderConfig {
       );
 
   final String brand;
+  final String logo;
   final String title;
   final String subtitle;
   final bool showNotification;

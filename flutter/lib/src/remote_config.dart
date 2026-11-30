@@ -3,6 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:pointycastle/asn1/asn1_parser.dart';
+import 'package:pointycastle/asn1/primitives/asn1_bit_string.dart';
+import 'package:pointycastle/asn1/primitives/asn1_integer.dart';
+import 'package:pointycastle/asn1/primitives/asn1_sequence.dart';
 import 'package:pointycastle/export.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,9 +32,29 @@ SQIDAQAB
 -----END PUBLIC KEY-----
 ''';
 
+RSAPublicKey _parsePublicKey(String pem) {
+  final encoded = pem
+      .replaceAll('-----BEGIN PUBLIC KEY-----', '')
+      .replaceAll('-----BEGIN RSA PUBLIC KEY-----', '')
+      .replaceAll('-----END PUBLIC KEY-----', '')
+      .replaceAll('-----END RSA PUBLIC KEY-----', '')
+      .replaceAll(RegExp(r'\s'), '');
+  final topLevel = ASN1Parser(Uint8List.fromList(base64.decode(encoded)))
+      .nextObject() as ASN1Sequence;
+  final keySequence = pem.contains('RSA PUBLIC KEY')
+      ? topLevel
+      : ASN1Parser(
+              Uint8List.fromList((topLevel.elements[1] as ASN1BitString).stringValues!),
+            )
+          .nextObject() as ASN1Sequence;
+  final modulus = keySequence.elements[0] as ASN1Integer;
+  final exponent = keySequence.elements[1] as ASN1Integer;
+  return RSAPublicKey(modulus.integer!, exponent.integer!);
+}
+
 bool verifyConfigSignature(String payload, String signatureBase64) {
   try {
-    final key = RSAKeyParser().parse(_publicKeyPem) as RSAPublicKey;
+    final key = _parsePublicKey(_publicKeyPem);
     final signature = RSASignature(
       Uint8List.fromList(base64.decode(signatureBase64.trim())),
     );

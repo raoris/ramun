@@ -12,6 +12,8 @@ String dateKey([DateTime? value]) {
   return '${selected.year.toString().padLeft(4, '0')}-${two(selected.month)}-${two(selected.day)}';
 }
 
+String currentDateKey() => dateKey();
+
 String newId() => _uuid.v4();
 
 String _text(Object? value, {String fallback = ''}) {
@@ -456,7 +458,7 @@ class SessionRecord {
       id: _requiredText(json['id'], newId()),
       patientId: _text(json['patientId']),
       treatmentId: _text(json['treatmentId']),
-      dateKey: _requiredText(json['dateKey'] ?? json['date'], dateKey()),
+      dateKey: _requiredText(json['dateKey'] ?? json['date'], currentDateKey()),
       completed: _bool(json['completed']),
       notes: _text(json['notes']),
       createdAt: created,

@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../database.dart';
-import '../models.dart';
-import '../repository.dart';
+import 'database.dart';
+import 'models.dart';
+import 'repository.dart';
 
 Future<String> exportBackupToDocuments(AlsefaRepository repo) async {
   final tables = await repo.exportAll();

@@ -42,12 +42,13 @@ class _PatientRegistrationScreenState extends State<PatientRegistrationScreen> {
   final _preferredTime = TextEditingController();
   final _recordedAtController = TextEditingController();
   final _patientId = newId();
-  String _recordedAt = _localTimestamp();
+  late String _recordedAt;
   Timer? _timestampTimer;
 
   @override
   void initState() {
     super.initState();
+    _recordedAt = _localTimestamp();
     _recordedAtController.text = _recordedAt;
     final patient = widget.patient;
     if (patient != null) {

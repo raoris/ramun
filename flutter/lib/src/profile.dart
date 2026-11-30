@@ -60,7 +60,7 @@ class ProfileScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _BrandSection(brand: config.branding.brand),
+                        _BrandSection(brand: config.brand),
                         const SizedBox(height: 25),
                         _ActionButton(
                           label: 'Update App',
