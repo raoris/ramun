@@ -1,4 +1,4 @@
-name: Build and Release Signed APK
+name: Build and Release Signed Flutter APK
 
 on:
   push:
@@ -54,6 +54,12 @@ jobs:
           gradle-version: '8.11.1'
           validate-wrappers: false
 
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
       - name: Restore signing keystore
         run: |
           umask 077
@@ -62,29 +68,43 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
-      - name: Build signed release APK
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Get Flutter dependencies
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Prepare Gradle wrapper
+        working-directory: flutter/android
+        run: |
+          FLUTTER_BIN="$(command -v flutter)"
+          FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd)"
+          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > local.properties
+          gradle wrapper --gradle-version '8.11.1' --no-daemon
+
+      - name: Build signed Flutter APK
+        working-directory: flutter
+        run: flutter build apk --release
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/ramun-keystore/ramun.jks
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Build debug Flutter APK
+        working-directory: flutter
+        run: flutter build apk --debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: alsefa-apk-${{ env.RELEASE_VERSION_NAME }}
-          path: app/build/outputs/apk/release/app-release.apk
+          path: flutter/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: alsefa-debug-apk-${{ env.RELEASE_VERSION_NAME }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: flutter/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -94,8 +114,8 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Alsefa Physiotherapy Center ${{ env.RELEASE_VERSION_NAME }}
           body: |
-            Signed release APK built from `${{ github.sha }}`.
-          files: app/build/outputs/apk/release/app-release.apk
+            Signed Flutter APK built from `${{ github.sha }}`.
+          files: flutter/build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
           fail_on_unmatched_files: true
           make_latest: true
