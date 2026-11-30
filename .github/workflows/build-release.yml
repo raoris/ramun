@@ -46,12 +46,12 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.5.0'
           validate-wrappers: false
 
       - name: Set up Flutter
@@ -78,7 +78,7 @@ jobs:
           FLUTTER_BIN="$(command -v flutter)"
           FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd)"
           printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > local.properties
-          gradle wrapper --gradle-version '8.11.1' --no-daemon
+          gradle wrapper --gradle-version '9.5.0' --no-daemon
 
       - name: Build signed Flutter APK
         working-directory: flutter
