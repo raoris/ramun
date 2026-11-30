@@ -44,11 +44,11 @@ RSAPublicKey _parsePublicKey(String pem) {
   final keySequence = pem.contains('RSA PUBLIC KEY')
       ? topLevel
       : ASN1Parser(
-              Uint8List.fromList((topLevel.elements[1] as ASN1BitString).stringValues!),
+              Uint8List.fromList((topLevel.elements![1] as ASN1BitString).stringValues!),
             )
           .nextObject() as ASN1Sequence;
-  final modulus = keySequence.elements[0] as ASN1Integer;
-  final exponent = keySequence.elements[1] as ASN1Integer;
+  final modulus = keySequence.elements![0] as ASN1Integer;
+  final exponent = keySequence.elements![1] as ASN1Integer;
   return RSAPublicKey(modulus.integer!, exponent.integer!);
 }
 
