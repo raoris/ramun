@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
+import 'paper_background.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -50,35 +51,30 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Stack(
-                children: [
-                  const Positioned.fill(
-                    child: CustomPaint(painter: _PaperTexturePainter()),
+              child: PaperBackground(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _BrandSection(brand: config.brand),
+                      const SizedBox(height: 25),
+                      _ActionButton(
+                        label: 'Update App',
+                        color: const Color(0xFF00796B),
+                        onPressed: () => onAction('update_app'),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionButton(
+                        label: 'Refresh Config',
+                        color: const Color(0xFF2563EB),
+                        onPressed: () => onAction('refresh'),
+                      ),
+                      const SizedBox(height: 25),
+                      _MenuList(onAction: onAction),
+                    ],
                   ),
-                  SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _BrandSection(brand: config.brand),
-                        const SizedBox(height: 25),
-                        _ActionButton(
-                          label: 'Update App',
-                          color: const Color(0xFF00796B),
-                          onPressed: () => onAction('update_app'),
-                        ),
-                        const SizedBox(height: 12),
-                        _ActionButton(
-                          label: 'Refresh Config',
-                          color: const Color(0xFF2563EB),
-                          onPressed: () => onAction('refresh'),
-                        ),
-                        const SizedBox(height: 25),
-                        _MenuList(onAction: onAction),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -275,37 +271,4 @@ class _MenuRow extends StatelessWidget {
       onTap: onTap,
     );
   }
-}
-
-class _PaperTexturePainter extends CustomPainter {
-  const _PaperTexturePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFFFAF6EE),
-    );
-
-    final line = Paint()
-      ..color = Colors.black.withOpacity(0.01)
-      ..strokeWidth = 1;
-    for (double x = 0; x <= size.width; x += 8) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    }
-    for (double y = 0; y <= size.height; y += 8) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
-    }
-
-    final dot = Paint()..color = Colors.black.withOpacity(0.03);
-    for (double x = 0; x < size.width; x += 16) {
-      for (double y = 0; y < size.height; y += 16) {
-        canvas.drawCircle(Offset(x, y), 2.4, dot);
-        canvas.drawCircle(Offset(x + 8, y + 8), 2.4, dot);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

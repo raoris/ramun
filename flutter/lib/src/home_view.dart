@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'config.dart';
+import 'paper_background.dart';
 import 'shell.dart';
 
 class HomeView extends StatelessWidget {
@@ -14,9 +15,10 @@ class HomeView extends StatelessWidget {
     final palette = config.palette;
     final banner = config.banner;
     final items = config.grid.items.where((item) => item.visible).toList();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
+    return PaperBackground(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
@@ -132,6 +134,7 @@ class HomeView extends StatelessWidget {
             },
           ),
         ],
+        ),
       ),
     );
   }
