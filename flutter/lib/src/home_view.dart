@@ -15,7 +15,7 @@ class HomeView extends StatelessWidget {
     final banner = config.banner;
     final items = config.grid.items.where((item) => item.visible).toList();
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
