@@ -23,15 +23,21 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 25, 20, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _BrandSection(brand: config.brand),
-                    const SizedBox(height: 25),
-                    _MenuList(onAction: onAction),
                   ],
                 ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: _ActionButton(
+                label: 'Logout',
+                color: const Color(0xFFDC2626),
+                onPressed: () => onAction('logout'),
               ),
             ),
           ],
@@ -145,80 +151,6 @@ class _ActionButton extends StatelessWidget {
       ),
       onPressed: onPressed,
       child: Text(label),
-    );
-  }
-}
-
-class _MenuList extends StatelessWidget {
-  const _MenuList({required this.onAction});
-
-  final void Function(String) onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x05000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          _MenuRow(
-            icon: Icons.logout_rounded,
-            color: const Color(0xFFDC2626),
-            label: 'Logout',
-            textColor: const Color(0xFFDC2626),
-            onTap: () => onAction('logout'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.onTap,
-    this.textColor = const Color(0xFF1E293B),
-    this.showArrow = true,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-  final Color textColor;
-  final bool showArrow;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      minLeadingWidth: 28,
-      leading: Icon(icon, color: color, size: 21),
-      title: Text(
-        label,
-        style: TextStyle(color: textColor, fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-      trailing: showArrow
-          ? const Icon(
-              Icons.chevron_right_rounded,
-              color: Color(0xFF94A3B8),
-              size: 18,
-            )
-          : null,
-      onTap: onTap,
     );
   }
 }
