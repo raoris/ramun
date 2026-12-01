@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'config.dart';
 import 'configservice.dart';
@@ -29,7 +30,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   ConfigService? _service;
   AlsefaRepository? _repository;
   RemoteConfig? _config;
-  String _screen = 'home';
+  String _screen = '';
   Patient? _editingPatient;
   bool _loading = true;
 
@@ -90,6 +91,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
     if (service == null) return;
     final config = await service.load(forceRefresh: forceRefresh);
     if (!mounted) return;
+    if (_screen.isEmpty) _screen = config.navigation.startScreen;
     setState(() {
       _config = config;
       _loading = false;
@@ -115,6 +117,62 @@ class _AlsefaAppState extends State<AlsefaApp> {
   }
 
   Future<void> _handleAction(String action) async {
+    final config = _config;
+    final resolved = config == null ? action : _resolveAlias(config, action);
+    final configured = config?.navigation.actions[resolved];
+    if (configured != null) {
+      switch (configured.type) {
+        case 'go':
+          setState(() => _screen = configured.target);
+          return;
+        case 'message':
+          _showSnack(configured.value.isEmpty ? resolved : configured.value);
+          return;
+        case 'url':
+          await _openUrl(configured.value);
+          return;
+        case 'refresh':
+        case 'update_app':
+        case 'logout':
+          return _handleBuiltin(configured.type);
+        default:
+          return _handleBuiltin(configured.target.isEmpty
+              ? resolved
+              : configured.target);
+      }
+    }
+    await _handleBuiltin(resolved);
+  }
+
+  String _resolveAlias(RemoteConfig config, String action) {
+    var current = action;
+    final seen = <String>{};
+    while (config.navigation.aliases.containsKey(current) &&
+        seen.add(current)) {
+      current = config.navigation.aliases[current]!;
+    }
+    return current;
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openUrl(String url) async {
+    if (url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      _showSnack('Could not open $url');
+    }
+  }
+
+  Future<void> _handleBuiltin(String action) async {
     if (action == 'refresh') {
       setState(() => _loading = true);
       await _load(forceRefresh: true);
@@ -157,7 +215,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      setState(() => _screen = 'home');
+      setState(
+        () => _screen = _config?.navigation.startScreen ?? 'home',
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Logged out')),
       );

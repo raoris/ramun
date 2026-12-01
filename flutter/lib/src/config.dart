@@ -236,6 +236,48 @@ class BottomNavConfig {
   final List<NavItem> items;
 }
 
+class NavAction {
+  NavAction({required this.type, required this.target, required this.value});
+
+  factory NavAction.fromJson(Map<String, dynamic> json) => NavAction(
+        type: asString(json['type'], 'go'),
+        target: asString(json['target'], asString(json['action'])),
+        value: asString(json['value']),
+      );
+
+  final String type;
+  final String target;
+  final String value;
+}
+
+class NavigationConfig {
+  NavigationConfig({
+    required this.startScreen,
+    required this.aliases,
+    required this.actions,
+  });
+
+  factory NavigationConfig.fromJson(Map<String, dynamic> json) {
+    final aliases = <String, String>{};
+    asMap(json['aliases']).forEach((key, value) {
+      aliases[key] = asString(value, key);
+    });
+    final actions = <String, NavAction>{};
+    asMap(json['actions']).forEach((key, value) {
+      actions[key] = NavAction.fromJson(asMap(value));
+    });
+    return NavigationConfig(
+      startScreen: asString(json['startScreen'], 'home'),
+      aliases: aliases,
+      actions: actions,
+    );
+  }
+
+  final String startScreen;
+  final Map<String, String> aliases;
+  final Map<String, NavAction> actions;
+}
+
 class UiComponent {
   UiComponent({required this.type, required this.json});
 
@@ -293,6 +335,7 @@ class RemoteConfig {
     required this.banner,
     required this.grid,
     required this.bottomNavigation,
+    required this.navigation,
     required this.screens,
   });
 
@@ -315,6 +358,7 @@ class RemoteConfig {
       banner: BannerConfig.fromJson(asMap(json['banner'])),
       grid: GridConfig.fromJson(asMap(json['grid'])),
       bottomNavigation: BottomNavConfig.fromJson(asMap(json['bottomNavigation'])),
+      navigation: NavigationConfig.fromJson(asMap(json['navigation'])),
       screens: asList(json['screens'])
           .map((screen) => ScreenConfig.fromJson(asMap(screen)))
           .toList(),
@@ -336,6 +380,7 @@ class RemoteConfig {
   final BannerConfig banner;
   final GridConfig grid;
   final BottomNavConfig bottomNavigation;
+  final NavigationConfig navigation;
   final List<ScreenConfig> screens;
 
   bool featureEnabled(String name) => asBool(features[name], false);

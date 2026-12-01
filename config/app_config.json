@@ -143,6 +143,27 @@
       }
     ]
   },
+  "navigation": {
+    "startScreen": "home",
+    "aliases": {
+      "patient_progress": "patient_accounts",
+      "treatment_management": "treatment_plans",
+      "treatment": "treatment_plans",
+      "finance": "financial_reports",
+      "about": "about_alsefa",
+      "services": "our_services"
+    },
+    "actions": {
+      "show_help": {
+        "type": "message",
+        "value": "Contact reception for support."
+      },
+      "visit_website": {
+        "type": "url",
+        "value": "https://github.com/raoris/ramun"
+      }
+    }
+  },
   "screens": [
     {
       "id": "book_appointment",
