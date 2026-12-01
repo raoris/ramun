@@ -65,25 +65,82 @@
     "spacingDp": 8,
     "cornerRadiusDp": 8,
     "items": [
-      { "id": "book_appointment", "label": "Book Appointment", "icon": "ic_calendar", "action": "book_appointment", "visible": true },
-      { "id": "our_services", "label": "Our Services", "icon": "ic_services", "action": "our_services", "visible": true },
-      { "id": "our_therapists", "label": "Our Therapists", "icon": "ic_therapists", "action": "our_therapists", "visible": true },
-      { "id": "patient_registration", "label": "Patient Registration", "icon": "ic_registration", "action": "patient_registration", "visible": true },
-      { "id": "treatment_plans", "label": "Treatment Plans", "icon": "ic_treatment", "action": "treatment_plans", "visible": true },
-      { "id": "exercise_library", "label": "Exercise Library", "icon": "ic_exercise", "action": "exercise_library", "visible": true },
-      { "id": "patient_progress", "label": "Patient Progress", "icon": "ic_progress", "action": "patient_progress", "visible": true },
-      { "id": "contact_us", "label": "Contact Us", "icon": "ic_contact", "action": "contact_us", "visible": true },
-      { "id": "about_alsefa", "label": "About Alsefa", "icon": "ic_about", "action": "about_alsefa", "visible": true }
+      {
+        "id": "patient_registration",
+        "label": "Patient Registration",
+        "icon": "ic_registration",
+        "action": "patient_registration",
+        "visible": true
+      },
+      {
+        "id": "schedule",
+        "label": "Schedule & Appointment",
+        "icon": "ic_schedule",
+        "action": "schedule",
+        "visible": true
+      },
+      {
+        "id": "treatment_plans",
+        "label": "Treatment Plan",
+        "icon": "ic_treatment",
+        "action": "treatment_plans",
+        "visible": true
+      },
+      {
+        "id": "patient_accounts",
+        "label": "Patient Accounts",
+        "icon": "ic_accounts",
+        "action": "patient_accounts",
+        "visible": true
+      },
+      {
+        "id": "financial_reports",
+        "label": "Accounts Summary & Reports",
+        "icon": "ic_finance",
+        "action": "financial_reports",
+        "visible": true
+      },
+      {
+        "id": "about_alsefa",
+        "label": "About Us",
+        "icon": "ic_about",
+        "action": "about_alsefa",
+        "visible": true
+      }
     ]
   },
   "bottomNavigation": {
     "id": "bottom_nav",
     "heightDp": 56,
     "items": [
-      { "id": "home", "label": "Home", "icon": "ic_home", "action": "home", "visible": true },
-      { "id": "appointments", "label": "Appointments", "icon": "ic_appointments", "action": "appointments", "visible": true },
-      { "id": "patients", "label": "Patients", "icon": "ic_patients", "action": "patients", "visible": true },
-      { "id": "profile", "label": "Profile", "icon": "ic_profile", "action": "profile", "visible": true }
+      {
+        "id": "home",
+        "label": "Home",
+        "icon": "ic_home",
+        "action": "home",
+        "visible": true
+      },
+      {
+        "id": "appointments",
+        "label": "Appointments",
+        "icon": "ic_appointments",
+        "action": "appointments",
+        "visible": true
+      },
+      {
+        "id": "patients",
+        "label": "Patients",
+        "icon": "ic_patients",
+        "action": "patients",
+        "visible": true
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "icon": "ic_profile",
+        "action": "profile",
+        "visible": true
+      }
     ]
   },
   "screens": [
@@ -92,15 +149,55 @@
       "title": "Book Appointment",
       "message": "Choose a convenient time and our care team will confirm your physiotherapy session.",
       "icon": "ic_calendar",
-      "actions": [{ "label": "Contact Us", "action": "contact_us", "style": "primary" }],
+      "actions": [
+        {
+          "label": "Contact Us",
+          "action": "contact_us",
+          "style": "primary"
+        }
+      ],
       "components": [
-        { "type": "icon", "icon": "ic_calendar", "sizeDp": 56 },
-        { "type": "heading", "text": "Book Appointment", "level": 1, "align": "center" },
-        { "type": "text", "text": "Choose a convenient time and our care team will confirm your physiotherapy session.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "card", "title": "Clinic visit", "subtitle": "Call or visit the center and our team will schedule your session.", "icon": "ic_contact", "action": "contact_us" },
-        { "type": "card", "title": "Opening hours", "subtitle": "Saturday to Thursday, 9:00 AM - 8:00 PM.", "icon": "ic_schedule" },
-        { "type": "button", "label": "Contact Us", "action": "contact_us", "style": "primary", "icon": "ic_contact" }
+        {
+          "type": "icon",
+          "icon": "ic_calendar",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "Book Appointment",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "Choose a convenient time and our care team will confirm your physiotherapy session.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "Clinic visit",
+          "subtitle": "Call or visit the center and our team will schedule your session.",
+          "icon": "ic_contact",
+          "action": "contact_us"
+        },
+        {
+          "type": "card",
+          "title": "Opening hours",
+          "subtitle": "Saturday to Thursday, 9:00 AM - 8:00 PM.",
+          "icon": "ic_schedule"
+        },
+        {
+          "type": "button",
+          "label": "Contact Us",
+          "action": "contact_us",
+          "style": "primary",
+          "icon": "ic_contact"
+        }
       ]
     },
     {
@@ -110,17 +207,59 @@
       "icon": "ic_services",
       "actions": [],
       "components": [
-        { "type": "icon", "icon": "ic_services", "sizeDp": 56 },
-        { "type": "heading", "text": "Our Services", "level": 1, "align": "center" },
-        { "type": "text", "text": "Explore physiotherapy, rehabilitation and personalized care programs.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "list", "items": [
-          { "title": "Physiotherapy Assessment", "subtitle": "Detailed movement, pain and mobility evaluation.", "icon": "ic_treatment" },
-          { "title": "Manual Therapy", "subtitle": "Hands-on treatment to reduce pain and restore movement.", "icon": "ic_therapists" },
-          { "title": "Rehabilitation Programs", "subtitle": "Structured recovery plans for surgery and injury.", "icon": "ic_progress" },
-          { "title": "Home Exercise Plans", "subtitle": "Guided exercises you can continue safely at home.", "icon": "ic_exercise" }
-        ] },
-        { "type": "button", "label": "Book Appointment", "action": "book_appointment", "style": "primary", "icon": "ic_calendar" }
+        {
+          "type": "icon",
+          "icon": "ic_services",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "Our Services",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "Explore physiotherapy, rehabilitation and personalized care programs.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "list",
+          "items": [
+            {
+              "title": "Physiotherapy Assessment",
+              "subtitle": "Detailed movement, pain and mobility evaluation.",
+              "icon": "ic_treatment"
+            },
+            {
+              "title": "Manual Therapy",
+              "subtitle": "Hands-on treatment to reduce pain and restore movement.",
+              "icon": "ic_therapists"
+            },
+            {
+              "title": "Rehabilitation Programs",
+              "subtitle": "Structured recovery plans for surgery and injury.",
+              "icon": "ic_progress"
+            },
+            {
+              "title": "Home Exercise Plans",
+              "subtitle": "Guided exercises you can continue safely at home.",
+              "icon": "ic_exercise"
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "label": "Book Appointment",
+          "action": "book_appointment",
+          "style": "primary",
+          "icon": "ic_calendar"
+        }
       ]
     },
     {
@@ -130,16 +269,54 @@
       "icon": "ic_therapists",
       "actions": [],
       "components": [
-        { "type": "icon", "icon": "ic_therapists", "sizeDp": 56 },
-        { "type": "heading", "text": "Our Therapists", "level": 1, "align": "center" },
-        { "type": "text", "text": "Meet our licensed physiotherapists and rehabilitation specialists.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "list", "items": [
-          { "title": "Licensed Physiotherapists", "subtitle": "Experienced clinicians focused on safe, measurable recovery.", "icon": "ic_therapists" },
-          { "title": "Rehabilitation Specialists", "subtitle": "Personalized programs for mobility, strength and function.", "icon": "ic_treatment" },
-          { "title": "Patient Care Team", "subtitle": "Friendly support for scheduling, follow-up and home care.", "icon": "ic_patients" }
-        ] },
-        { "type": "button", "label": "Book Appointment", "action": "book_appointment", "style": "primary", "icon": "ic_calendar" }
+        {
+          "type": "icon",
+          "icon": "ic_therapists",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "Our Therapists",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "Meet our licensed physiotherapists and rehabilitation specialists.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "list",
+          "items": [
+            {
+              "title": "Licensed Physiotherapists",
+              "subtitle": "Experienced clinicians focused on safe, measurable recovery.",
+              "icon": "ic_therapists"
+            },
+            {
+              "title": "Rehabilitation Specialists",
+              "subtitle": "Personalized programs for mobility, strength and function.",
+              "icon": "ic_treatment"
+            },
+            {
+              "title": "Patient Care Team",
+              "subtitle": "Friendly support for scheduling, follow-up and home care.",
+              "icon": "ic_patients"
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "label": "Book Appointment",
+          "action": "book_appointment",
+          "style": "primary",
+          "icon": "ic_calendar"
+        }
       ]
     },
     {
@@ -177,14 +354,52 @@
       "icon": "ic_contact",
       "actions": [],
       "components": [
-        { "type": "icon", "icon": "ic_contact", "sizeDp": 56 },
-        { "type": "heading", "text": "Contact Us", "level": 1, "align": "center" },
-        { "type": "text", "text": "Call or visit Alsefa Physiotherapy Center and our care team will be glad to help.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "card", "title": "Call the center", "subtitle": "Speak with our care team during opening hours.", "icon": "ic_contact" },
-        { "type": "card", "title": "Visit us", "subtitle": "Alsefa Physiotherapy Center - our team will guide you.", "icon": "ic_about" },
-        { "type": "card", "title": "Opening hours", "subtitle": "Saturday to Thursday, 9:00 AM - 8:00 PM.", "icon": "ic_schedule" },
-        { "type": "button", "label": "Book Appointment", "action": "book_appointment", "style": "primary", "icon": "ic_calendar" }
+        {
+          "type": "icon",
+          "icon": "ic_contact",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "Contact Us",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "Call or visit Alsefa Physiotherapy Center and our care team will be glad to help.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "Call the center",
+          "subtitle": "Speak with our care team during opening hours.",
+          "icon": "ic_contact"
+        },
+        {
+          "type": "card",
+          "title": "Visit us",
+          "subtitle": "Alsefa Physiotherapy Center - our team will guide you.",
+          "icon": "ic_about"
+        },
+        {
+          "type": "card",
+          "title": "Opening hours",
+          "subtitle": "Saturday to Thursday, 9:00 AM - 8:00 PM.",
+          "icon": "ic_schedule"
+        },
+        {
+          "type": "button",
+          "label": "Book Appointment",
+          "action": "book_appointment",
+          "style": "primary",
+          "icon": "ic_calendar"
+        }
       ]
     },
     {
@@ -194,13 +409,45 @@
       "icon": "ic_about",
       "actions": [],
       "components": [
-        { "type": "icon", "icon": "ic_about", "sizeDp": 56 },
-        { "type": "heading", "text": "About Alsefa", "level": 1, "align": "center" },
-        { "type": "text", "text": "Alsefa Physiotherapy Center helps patients restore movement, reduce pain and live well.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "card", "title": "Patient-centered care", "subtitle": "Every plan is built around the patient's goals, comfort and recovery pace.", "icon": "ic_patients" },
-        { "type": "card", "title": "Measurable progress", "subtitle": "We track mobility, strength and function throughout treatment.", "icon": "ic_progress" },
-        { "type": "card", "title": "Continued support", "subtitle": "Home exercise guidance and follow-up help maintain results.", "icon": "ic_exercise" }
+        {
+          "type": "icon",
+          "icon": "ic_about",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "About Alsefa",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "Alsefa Physiotherapy Center helps patients restore movement, reduce pain and live well.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "Patient-centered care",
+          "subtitle": "Every plan is built around the patient's goals, comfort and recovery pace.",
+          "icon": "ic_patients"
+        },
+        {
+          "type": "card",
+          "title": "Measurable progress",
+          "subtitle": "We track mobility, strength and function throughout treatment.",
+          "icon": "ic_progress"
+        },
+        {
+          "type": "card",
+          "title": "Continued support",
+          "subtitle": "Home exercise guidance and follow-up help maintain results.",
+          "icon": "ic_exercise"
+        }
       ]
     },
     {
@@ -210,11 +457,33 @@
       "icon": "ic_notifications",
       "actions": [],
       "components": [
-        { "type": "icon", "icon": "ic_notifications", "sizeDp": 56 },
-        { "type": "heading", "text": "Notifications", "level": 1, "align": "center" },
-        { "type": "text", "text": "You are all caught up. New appointment and care updates will appear here.", "align": "center", "muted": true },
-        { "type": "spacer", "heightDp": 8 },
-        { "type": "card", "title": "No new notifications", "subtitle": "Appointment and care updates will appear here.", "icon": "ic_notifications" }
+        {
+          "type": "icon",
+          "icon": "ic_notifications",
+          "sizeDp": 56
+        },
+        {
+          "type": "heading",
+          "text": "Notifications",
+          "level": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "text": "You are all caught up. New appointment and care updates will appear here.",
+          "align": "center",
+          "muted": true
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "No new notifications",
+          "subtitle": "Appointment and care updates will appear here.",
+          "icon": "ic_notifications"
+        }
       ]
     },
     {
@@ -222,7 +491,13 @@
       "title": "Appointments",
       "message": "Manage your upcoming and previous physiotherapy appointments.",
       "icon": "ic_appointments",
-      "actions": [{ "label": "Book Appointment", "action": "book_appointment", "style": "primary" }]
+      "actions": [
+        {
+          "label": "Book Appointment",
+          "action": "book_appointment",
+          "style": "primary"
+        }
+      ]
     },
     {
       "id": "patients",
@@ -237,16 +512,56 @@
       "message": "Your account, preferences and application settings.",
       "icon": "ic_profile",
       "actions": [
-        { "label": "Check for app update", "action": "update_app", "style": "primary" },
-        { "label": "Refresh config", "action": "refresh", "style": "secondary" },
-        { "label": "Management Dashboard", "action": "dashboard", "style": "secondary" },
-        { "label": "Schedule & Rush Hour", "action": "schedule", "style": "secondary" },
-        { "label": "Treatment Management", "action": "treatment_management", "style": "secondary" },
-        { "label": "Patient Accounts", "action": "patient_accounts", "style": "secondary" },
-        { "label": "Financial Reports", "action": "financial_reports", "style": "secondary" },
-        { "label": "Files & Media", "action": "files_media", "style": "secondary" },
-        { "label": "Backup & Restore", "action": "backup_restore", "style": "secondary" },
-        { "label": "Settings", "action": "settings", "style": "secondary" }
+        {
+          "label": "Check for app update",
+          "action": "update_app",
+          "style": "primary"
+        },
+        {
+          "label": "Refresh config",
+          "action": "refresh",
+          "style": "secondary"
+        },
+        {
+          "label": "Management Dashboard",
+          "action": "dashboard",
+          "style": "secondary"
+        },
+        {
+          "label": "Schedule & Rush Hour",
+          "action": "schedule",
+          "style": "secondary"
+        },
+        {
+          "label": "Treatment Management",
+          "action": "treatment_management",
+          "style": "secondary"
+        },
+        {
+          "label": "Patient Accounts",
+          "action": "patient_accounts",
+          "style": "secondary"
+        },
+        {
+          "label": "Financial Reports",
+          "action": "financial_reports",
+          "style": "secondary"
+        },
+        {
+          "label": "Files & Media",
+          "action": "files_media",
+          "style": "secondary"
+        },
+        {
+          "label": "Backup & Restore",
+          "action": "backup_restore",
+          "style": "secondary"
+        },
+        {
+          "label": "Settings",
+          "action": "settings",
+          "style": "secondary"
+        }
       ]
     },
     {
