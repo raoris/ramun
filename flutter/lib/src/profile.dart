@@ -60,12 +60,6 @@ class ProfileScreen extends StatelessWidget {
                       _BrandSection(brand: config.brand),
                       const SizedBox(height: 25),
                       _ActionButton(
-                        label: 'Update App',
-                        color: const Color(0xFF00796B),
-                        onPressed: () => onAction('update_app'),
-                      ),
-                      const SizedBox(height: 12),
-                      _ActionButton(
                         label: 'Refresh Config',
                         color: const Color(0xFF2563EB),
                         onPressed: () => onAction('refresh'),

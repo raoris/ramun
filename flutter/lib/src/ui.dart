@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,6 +56,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
         await legacy.clear();
       }
       await _load(forceRefresh: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_autoUpdate());
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -61,6 +66,20 @@ class _AlsefaAppState extends State<AlsefaApp> {
         SnackBar(content: Text('Local storage unavailable: $error')),
       );
     }
+  }
+
+  Future<void> _autoUpdate() async {
+    if (!supportsAppUpdateCheck) return;
+    final status = await requestAppUpdate();
+    if (!mounted) return;
+    if (status == 'up_to_date' ||
+        status == 'install_prompted' ||
+        status == 'opened_release_page') {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_updateMessage(status))),
+    );
   }
 
   Future<void> _load({bool forceRefresh = false}) async {

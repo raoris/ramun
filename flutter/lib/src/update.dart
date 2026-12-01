@@ -8,8 +8,11 @@ const String _releaseUrl = 'https://github.com/raoris/ramun/releases/latest';
 
 Uri updateUri() => Uri.parse(_releaseUrl);
 
+bool get supportsAppUpdateCheck =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
 Future<String> requestAppUpdate() async {
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+  if (supportsAppUpdateCheck) {
     try {
       return await _updaterChannel.invokeMethod<String>('checkAndInstall') ??
           'unknown';
