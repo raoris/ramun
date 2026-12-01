@@ -57,8 +57,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
         await repository.migrateLegacyPatients(legacyRecords);
         await legacy.clear();
       }
-      await _load(forceRefresh: true);
+      await _load(forceRefresh: false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_load(forceRefresh: true));
         unawaited(_autoUpdate());
       });
     } catch (error) {
