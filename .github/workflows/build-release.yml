@@ -84,7 +84,7 @@ jobs:
         working-directory: flutter
         run: |
           set +e
-          flutter build apk --release
+          flutter build apk --release --target-platform android-arm64
           mkdir -p build/app/outputs/flutter-apk
           if [ ! -f build/app/outputs/flutter-apk/app-release.apk ]; then
             apk="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' ! -name '*unsigned*' 2>/dev/null | head -n 1)"
