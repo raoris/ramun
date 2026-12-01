@@ -82,7 +82,21 @@ jobs:
 
       - name: Build signed Flutter APK
         working-directory: flutter
-        run: flutter build apk --release
+        run: |
+          set +e
+          flutter build apk --release
+          mkdir -p build/app/outputs/flutter-apk
+          if [ ! -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            apk="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' ! -name '*unsigned*' 2>/dev/null | head -n 1)"
+            if [ -n "$apk" ]; then
+              cp "$apk" build/app/outputs/flutter-apk/app-release.apk
+            fi
+          fi
+          if [ ! -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            find android/app/build/outputs build/app/outputs -name '*.apk' -print 2>/dev/null || true
+            echo "No signed release APK was produced"
+            exit 1
+          fi
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/ramun-keystore/ramun.jks
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -91,7 +105,21 @@ jobs:
 
       - name: Build debug Flutter APK
         working-directory: flutter
-        run: flutter build apk --debug
+        run: |
+          set +e
+          flutter build apk --debug
+          mkdir -p build/app/outputs/flutter-apk
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            apk="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name 'app-debug.apk' 2>/dev/null | head -n 1)"
+            if [ -n "$apk" ]; then
+              cp "$apk" build/app/outputs/flutter-apk/app-debug.apk
+            fi
+          fi
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            find android/app/build/outputs build/app/outputs -name '*.apk' -print 2>/dev/null || true
+            echo "No debug APK was produced"
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
