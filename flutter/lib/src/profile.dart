@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
-import 'paper_background.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -51,23 +50,21 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: PaperBackground(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _BrandSection(brand: config.brand),
-                      const SizedBox(height: 25),
-                      _ActionButton(
-                        label: 'Refresh Config',
-                        color: const Color(0xFF2563EB),
-                        onPressed: () => onAction('refresh'),
-                      ),
-                      const SizedBox(height: 25),
-                      _MenuList(onAction: onAction),
-                    ],
-                  ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _BrandSection(brand: config.brand),
+                    const SizedBox(height: 25),
+                    _ActionButton(
+                      label: 'Refresh Config',
+                      color: const Color(0xFF2563EB),
+                      onPressed: () => onAction('refresh'),
+                    ),
+                    const SizedBox(height: 25),
+                    _MenuList(onAction: onAction),
+                  ],
                 ),
               ),
             ),

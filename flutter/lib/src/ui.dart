@@ -8,6 +8,7 @@ import 'config.dart';
 import 'data/repository.dart';
 import 'home_view.dart';
 import 'modules_ui.dart';
+import 'paper_background.dart';
 import 'patient.dart';
 import 'patient_registration_screen.dart';
 import 'placeholder_screen.dart';
@@ -219,7 +220,11 @@ class _AlsefaAppState extends State<AlsefaApp> {
       ),
       home: Scaffold(
         backgroundColor: palette.background,
-        body: SafeArea(child: _buildBody(config)),
+        body: SafeArea(
+          child: PaperBackground(
+            child: _buildBody(config),
+          ),
+        ),
       ),
     );
   }
