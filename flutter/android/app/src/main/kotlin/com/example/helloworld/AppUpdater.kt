@@ -17,11 +17,27 @@ class AppUpdater(private val context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun checkAndInstall() {
+    fun checkAndInstall(onResult: (String) -> Unit) {
         Thread {
-            val apk = runCatching { downloadLatestIfNeeded() }.getOrNull()
-            if (apk != null) {
-                Handler(Looper.getMainLooper()).post { promptInstall(apk) }
+            try {
+                val apk = downloadLatestIfNeeded()
+                Handler(Looper.getMainLooper()).post {
+                    val status = if (apk == null) {
+                        "up_to_date"
+                    } else {
+                        try {
+                            promptInstall(apk)
+                            "install_prompted"
+                        } catch (error: Exception) {
+                            "error: ${error.message ?: "Install failed"}"
+                        }
+                    }
+                    onResult(status)
+                }
+            } catch (error: Exception) {
+                Handler(Looper.getMainLooper()).post {
+                    onResult("error: ${error.message ?: "Update check failed"}")
+                }
             }
         }.start()
     }
@@ -34,22 +50,32 @@ class AppUpdater(private val context: Context) {
             return
         }
         val apk = File(path)
-        if (apk.exists()) {
-            promptInstall(apk)
-        } else {
+        if (!apk.exists()) {
             preferences.edit().remove(KEY_PENDING_APK).apply()
+            return
         }
+        runCatching { promptInstall(apk) }
+            .onFailure { preferences.edit().remove(KEY_PENDING_APK).apply() }
     }
 
     private fun downloadLatestIfNeeded(): File? {
         val release = fetchLatestRelease()
         val releaseCode = versionCodeFromTag(release.first)
         val url = release.second ?: return null
-        val lastAttempt = preferences.getInt(KEY_LAST_ATTEMPT, 0)
-        if (releaseCode <= appVersion() || releaseCode <= lastAttempt) return null
-        val apk = downloadApk(url)
-        preferences.edit().putInt(KEY_LAST_ATTEMPT, releaseCode).apply()
-        return apk
+        if (releaseCode <= appVersion()) return null
+        val directory = File(appContext.filesDir, APK_DIRECTORY).apply { mkdirs() }
+        val apk = File(directory, APK_NAME)
+        if (apk.exists() && preferences.getInt(KEY_DOWNLOADED_VERSION, 0) == releaseCode) {
+            try {
+                return validateApk(apk, releaseCode)
+            } catch (_: Exception) {
+                apk.delete()
+            }
+        }
+        val downloaded = downloadApk(url)
+        val validated = validateApk(downloaded, releaseCode)
+        preferences.edit().putInt(KEY_DOWNLOADED_VERSION, releaseCode).apply()
+        return validated
     }
 
     private fun fetchLatestRelease(): Pair<String, String?> {
@@ -86,6 +112,7 @@ class AppUpdater(private val context: Context) {
     private fun downloadApk(url: String): File {
         val directory = File(appContext.filesDir, APK_DIRECTORY).apply { mkdirs() }
         val apk = File(directory, APK_NAME)
+        val temp = File(directory, "$APK_NAME.tmp")
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.setRequestProperty("User-Agent", USER_AGENT)
@@ -96,15 +123,47 @@ class AppUpdater(private val context: Context) {
                 throw IllegalStateException("Download failed: ${connection.responseCode}")
             }
             connection.inputStream.use { input ->
-                apk.outputStream().use { output -> input.copyTo(output) }
+                temp.outputStream().use { output -> input.copyTo(output) }
             }
+            if (apk.exists()) apk.delete()
+            if (!temp.renameTo(apk)) {
+                temp.copyTo(apk, overwrite = true)
+                temp.delete()
+            }
+        } catch (error: Exception) {
+            temp.delete()
+            throw error
         } finally {
             connection.disconnect()
         }
         return apk
     }
 
+    @Suppress("DEPRECATION")
+    private fun validateApk(apk: File, expectedCode: Int): File {
+        if (!apk.exists() || apk.length() == 0L) {
+            throw IllegalStateException("Downloaded APK is empty")
+        }
+        val info = appContext.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+            ?: throw IllegalStateException("Downloaded file is not an APK")
+        if (info.packageName != appContext.packageName) {
+            throw IllegalStateException("Downloaded APK package does not match")
+        }
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
+        }
+        if (code != expectedCode.toLong() || code <= appVersion().toLong()) {
+            throw IllegalStateException("Downloaded APK is not a newer version")
+        }
+        return apk
+    }
+
     private fun promptInstall(apk: File) {
+        if (!apk.exists()) {
+            throw IllegalStateException("Downloaded APK is missing")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !appContext.packageManager.canRequestPackageInstalls()
         ) {
@@ -118,11 +177,16 @@ class AppUpdater(private val context: Context) {
         }
         preferences.edit().remove(KEY_PENDING_APK).apply()
         val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", apk)
-        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, APK_MIME_TYPE)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        appContext.startActivity(installIntent)
+        try {
+            appContext.startActivity(installIntent)
+        } catch (error: Exception) {
+            preferences.edit().putString(KEY_PENDING_APK, apk.absolutePath).apply()
+            throw error
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -142,7 +206,7 @@ class AppUpdater(private val context: Context) {
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
         const val USER_AGENT = "alsefa-updater"
         const val PREFS_NAME = "alsefa_updater"
-        const val KEY_LAST_ATTEMPT = "last_update_attempt"
+        const val KEY_DOWNLOADED_VERSION = "downloaded_version"
         const val KEY_PENDING_APK = "pending_apk"
     }
 }

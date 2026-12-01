@@ -8,21 +8,25 @@ const String _releaseUrl = 'https://github.com/raoris/ramun/releases/latest';
 
 Uri updateUri() => Uri.parse(_releaseUrl);
 
-Future<void> requestAppUpdate() async {
+Future<String> requestAppUpdate() async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     try {
-      await _updaterChannel.invokeMethod<void>('checkAndInstall');
-      return;
+      return await _updaterChannel.invokeMethod<String>('checkAndInstall') ??
+          'unknown';
     } on MissingPluginException {
-      final uri = updateUri();
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-      return;
+      return _openReleasePage();
+    } on PlatformException catch (error) {
+      return 'error: ${error.message ?? error.code}';
     }
   }
+  return _openReleasePage();
+}
+
+Future<String> _openReleasePage() async {
   final uri = updateUri();
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+    return 'opened_release_page';
   }
+  return 'error: Could not open the release page';
 }

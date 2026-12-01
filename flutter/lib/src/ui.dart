@@ -104,7 +104,16 @@ class _AlsefaAppState extends State<AlsefaApp> {
       return;
     }
     if (action == 'update_app') {
-      await requestAppUpdate();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Checking for updates...')),
+      );
+      final status = await requestAppUpdate();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(_updateMessage(status))),
+        );
       return;
     }
     if (action == 'logout') {
@@ -133,6 +142,21 @@ class _AlsefaAppState extends State<AlsefaApp> {
       return;
     }
     setState(() => _screen = action);
+  }
+
+  String _updateMessage(String status) {
+    switch (status) {
+      case 'up_to_date':
+        return 'You are on the latest version';
+      case 'install_prompted':
+        return 'Update downloaded. Confirm installation.';
+      case 'opened_release_page':
+        return 'Opened the release page';
+    }
+    if (status.startsWith('error:')) {
+      return status.substring('error:'.length).trim();
+    }
+    return status;
   }
 
   @override

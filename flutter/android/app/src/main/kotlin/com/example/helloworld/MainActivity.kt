@@ -12,8 +12,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "checkAndInstall") {
-                    updater.checkAndInstall()
-                    result.success(null)
+                    updater.checkAndInstall { status -> result.success(status) }
                 } else {
                     result.notImplemented()
                 }
