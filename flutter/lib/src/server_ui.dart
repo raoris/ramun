@@ -1,0 +1,490 @@
+import 'package:flutter/material.dart';
+
+import 'config.dart';
+import 'shell.dart';
+
+class ServerDrivenScreen extends StatelessWidget {
+  const ServerDrivenScreen({
+    super.key,
+    required this.config,
+    required this.screen,
+    required this.onAction,
+  });
+
+  final RemoteConfig config;
+  final ScreenConfig screen;
+  final void Function(String) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final components =
+        screen.components.where((component) => _isVisible(component.json)).toList();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (components.isEmpty) _fallback(),
+              for (var index = 0; index < components.length; index++) ...[
+                _buildComponent(components[index]),
+                if (index < components.length - 1) const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _isVisible(Map<String, dynamic> json) {
+    if (!asBool(json['visible'], true)) return false;
+    final feature = asString(json['feature']);
+    return feature.isEmpty || config.featureEnabled(feature);
+  }
+
+  Widget _fallback() {
+    final palette = config.palette;
+    return Column(
+      children: [
+        Icon(iconFor(screen.icon), size: 56, color: palette.primary),
+        const SizedBox(height: 16),
+        Text(
+          screen.title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: palette.onSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          screen.message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: palette.muted, fontSize: 14),
+        ),
+        const SizedBox(height: 20),
+        for (final action in screen.actions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _button({
+              'label': action.label,
+              'action': action.action,
+              'style': action.style,
+            }),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildComponent(UiComponent component) {
+    switch (component.type) {
+      case 'heading':
+        return _heading(component.json);
+      case 'text':
+        return _text(component.json);
+      case 'icon':
+        return _icon(component.json);
+      case 'banner':
+        return _banner(component.json);
+      case 'card':
+        return _card(component.json);
+      case 'button':
+        return _button(component.json);
+      case 'buttons':
+        return _buttons(component.json);
+      case 'grid':
+        return _grid(component.json);
+      case 'list':
+        return _list(component.json);
+      case 'divider':
+        return Divider(
+          height: asInt(component.json['heightDp'], 24).toDouble(),
+          color: _color(component.json, config.palette.border),
+        );
+      case 'spacer':
+        return SizedBox(height: asInt(component.json['heightDp'], 16).toDouble());
+      default:
+        return _text(component.json);
+    }
+  }
+
+  Widget _heading(Map<String, dynamic> json) {
+    final level = asInt(json['level'], 2);
+    final fallbackSize = level == 1
+        ? 26
+        : level == 3
+            ? 18
+            : 22;
+    return Text(
+      asString(json['text']),
+      textAlign: _textAlign(asString(json['align'], 'left')),
+      style: TextStyle(
+        color: _color(json, config.palette.onSurface),
+        fontSize: asInt(json['sizeDp'], fallbackSize).toDouble(),
+        fontWeight: _fontWeight(asString(json['weight'], '700'), FontWeight.w700),
+        height: 1.2,
+      ),
+    );
+  }
+
+  Widget _text(Map<String, dynamic> json) {
+    final maxLines = asInt(json['maxLines'], 0);
+    return Text(
+      asString(json['text']),
+      textAlign: _textAlign(asString(json['align'], 'left')),
+      maxLines: maxLines > 0 ? maxLines : null,
+      overflow: maxLines > 0 ? TextOverflow.ellipsis : TextOverflow.clip,
+      style: TextStyle(
+        color: _color(
+          json,
+          asBool(json['muted'], false) ? config.palette.muted : config.palette.onSurface,
+        ),
+        fontSize: asInt(json['sizeDp'], 14).toDouble(),
+        fontWeight: _fontWeight(asString(json['weight'], '400')),
+        height: 1.4,
+      ),
+    );
+  }
+
+  Widget _icon(Map<String, dynamic> json) {
+    return Align(
+      alignment: _alignment(asString(json['align'], 'center')),
+      child: Icon(
+        iconFor(asString(json['icon'], 'ic_placeholder')),
+        size: asInt(json['sizeDp'], 40).toDouble(),
+        color: _color(json, config.palette.primary),
+      ),
+    );
+  }
+
+  Widget _banner(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final radius = asInt(json['cornerRadiusDp'], 8).toDouble();
+    final action = asString(json['action']);
+    final banner = Container(
+      height: asInt(json['heightDp'], 140).toDouble(),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _color(json, palette.surface),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (asString(json['title']).isNotEmpty)
+                  Text(
+                    asString(json['title']),
+                    style: TextStyle(
+                      color: palette.primary,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                if (asString(json['headline']).isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    asString(json['headline']),
+                    style: TextStyle(
+                      color: palette.onSurface,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                if (asString(json['body']).isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    asString(json['body']),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.muted, fontSize: 11),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Icon(
+            iconFor(asString(json['icon'], 'ic_banner_physio')),
+            size: 66,
+            color: palette.primary,
+          ),
+        ],
+      ),
+    );
+    if (action.isEmpty) return banner;
+    return InkWell(
+      borderRadius: BorderRadius.circular(radius),
+      onTap: () => onAction(action),
+      child: banner,
+    );
+  }
+
+  Widget _card(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final action = asString(json['action']);
+    final radius = asInt(json['cornerRadiusDp'], 10).toDouble();
+    final card = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _color(json, palette.surface),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: palette.primary.withOpacity(0.12),
+            child: Icon(
+              iconFor(asString(json['icon'], 'ic_placeholder')),
+              size: 22,
+              color: palette.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  asString(json['title']),
+                  style: TextStyle(
+                    color: _color(json, palette.onSurface),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (asString(json['subtitle'], asString(json['body'])).isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    asString(json['subtitle'], asString(json['body'])),
+                    style: TextStyle(color: palette.muted, fontSize: 12, height: 1.35),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (action.isNotEmpty)
+            Icon(Icons.chevron_right_rounded, color: palette.muted, size: 20),
+        ],
+      ),
+    );
+    if (action.isEmpty) return card;
+    return InkWell(
+      borderRadius: BorderRadius.circular(radius),
+      onTap: () => onAction(action),
+      child: card,
+    );
+  }
+
+  Widget _button(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final action = asString(json['action']);
+    final label = asString(json['label'], 'Continue');
+    final iconName = asString(json['icon']);
+    final style = asString(json['style'], 'primary');
+    final onPressed = action.isEmpty ? null : () => onAction(action);
+    final content = iconName.isEmpty
+        ? Text(label)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(iconFor(iconName), size: 18),
+              const SizedBox(width: 8),
+              Text(label),
+            ],
+          );
+    Widget button;
+    switch (style) {
+      case 'secondary':
+        button = OutlinedButton(onPressed: onPressed, child: content);
+        break;
+      case 'text':
+        button = TextButton(onPressed: onPressed, child: content);
+        break;
+      case 'danger':
+        button = FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+          onPressed: onPressed,
+          child: content,
+        );
+        break;
+      default:
+        button = FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.primary,
+            foregroundColor: palette.onPrimary,
+          ),
+          onPressed: onPressed,
+          child: content,
+        );
+    }
+    if (asBool(json['fullWidth'], true)) {
+      return SizedBox(width: double.infinity, child: button);
+    }
+    return Align(
+      alignment: _alignment(asString(json['align'], 'left')),
+      child: button,
+    );
+  }
+
+  Widget _buttons(Map<String, dynamic> json) {
+    final items = asList(json['items']);
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final item in items)
+          _button({
+            ...asMap(item),
+            'fullWidth': false,
+          }),
+      ],
+    );
+  }
+
+  Widget _grid(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final grid = GridConfig.fromJson(json);
+    final items = grid.items.where((item) => item.visible).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 900
+            ? 6
+            : constraints.maxWidth >= 600
+                ? 4
+                : grid.columns;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns < 1 ? 1 : columns,
+            crossAxisSpacing: grid.spacing,
+            mainAxisSpacing: grid.spacing,
+            childAspectRatio: asInt(json['aspectRatio'], 1).toDouble(),
+          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(grid.cornerRadius),
+                onTap: () => onAction(item.action),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(grid.cornerRadius),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(iconFor(item.icon), size: 32, color: palette.primary),
+                      const SizedBox(height: 8),
+                      Text(
+                        item.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.onSurface,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _list(Map<String, dynamic> json) {
+    final items = asList(json['items']);
+    return Column(
+      children: [
+        for (final item in items)
+          if (_isVisible(asMap(item)))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _card({
+                ...asMap(item),
+                'title': asString(asMap(item)['title']),
+                'subtitle': asString(asMap(item)['subtitle'], asString(asMap(item)['body'])),
+              }),
+            ),
+      ],
+    );
+  }
+
+  Color _color(Map<String, dynamic> json, Color fallback) {
+    final value = asString(json['color']);
+    return value.isEmpty ? fallback : colorFromHex(value, fallback);
+  }
+
+  FontWeight _fontWeight(
+    String value, [
+    FontWeight fallback = FontWeight.w400,
+  ]) {
+    switch (value) {
+      case 'bold':
+      case '700':
+        return FontWeight.w700;
+      case '800':
+        return FontWeight.w800;
+      case '600':
+      case 'semibold':
+        return FontWeight.w600;
+      case '500':
+        return FontWeight.w500;
+      case '300':
+        return FontWeight.w300;
+      case '400':
+      case 'normal':
+        return FontWeight.w400;
+      default:
+        return fallback;
+    }
+  }
+
+  TextAlign _textAlign(String value) {
+    switch (value) {
+      case 'center':
+        return TextAlign.center;
+      case 'right':
+        return TextAlign.right;
+      default:
+        return TextAlign.left;
+    }
+  }
+
+  Alignment _alignment(String value) {
+    switch (value) {
+      case 'center':
+        return Alignment.center;
+      case 'right':
+        return Alignment.centerRight;
+      default:
+        return Alignment.centerLeft;
+    }
+  }
+}

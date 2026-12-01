@@ -14,6 +14,7 @@ import 'patient_registration_screen.dart';
 import 'placeholder_screen.dart';
 import 'profile.dart';
 import 'remote_config.dart';
+import 'server_ui.dart';
 import 'shell.dart';
 import 'update.dart';
 
@@ -302,6 +303,14 @@ class _AlsefaAppState extends State<AlsefaApp> {
         ),
       );
     }
+    final configured = config.screenById(_screen);
+    if (configured != null && configured.components.isNotEmpty) {
+      return ServerDrivenScreen(
+        config: config,
+        screen: configured,
+        onAction: _handleAction,
+      );
+    }
     if (_screen == 'home') {
       return HomeView(config: config, onAction: _handleAction);
     }
@@ -362,6 +371,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
           message: 'This feature will be available soon.',
           icon: 'ic_placeholder',
           actions: const <ActionConfig>[],
+          components: const <UiComponent>[],
         );
     return PlaceholderScreen(
       config: config,

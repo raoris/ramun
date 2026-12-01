@@ -236,6 +236,18 @@ class BottomNavConfig {
   final List<NavItem> items;
 }
 
+class UiComponent {
+  UiComponent({required this.type, required this.json});
+
+  factory UiComponent.fromJson(Map<String, dynamic> json) => UiComponent(
+        type: asString(json['type'], 'text'),
+        json: json,
+      );
+
+  final String type;
+  final Map<String, dynamic> json;
+}
+
 class ScreenConfig {
   ScreenConfig({
     required this.id,
@@ -243,6 +255,7 @@ class ScreenConfig {
     required this.message,
     required this.icon,
     required this.actions,
+    required this.components,
   });
 
   factory ScreenConfig.fromJson(Map<String, dynamic> json) => ScreenConfig(
@@ -253,6 +266,9 @@ class ScreenConfig {
         actions: asList(json['actions'])
             .map((action) => ActionConfig.fromJson(asMap(action)))
             .toList(),
+        components: asList(json['components'])
+            .map((component) => UiComponent.fromJson(asMap(component)))
+            .toList(),
       );
 
   final String id;
@@ -260,6 +276,7 @@ class ScreenConfig {
   final String message;
   final String icon;
   final List<ActionConfig> actions;
+  final List<UiComponent> components;
 }
 
 class RemoteConfig {
