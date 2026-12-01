@@ -3,7 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     required this.config,
@@ -12,6 +12,19 @@ class ProfileScreen extends StatelessWidget {
 
   final RemoteConfig config;
   final void Function(String) onAction;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onAction('refresh');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,15 +40,9 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _BrandSection(brand: config.brand),
+                    _BrandSection(brand: widget.config.brand),
                     const SizedBox(height: 25),
-                    _ActionButton(
-                      label: 'Refresh Config',
-                      color: const Color(0xFF2563EB),
-                      onPressed: () => onAction('refresh'),
-                    ),
-                    const SizedBox(height: 25),
-                    _MenuList(onAction: onAction),
+                    _MenuList(onAction: widget.onAction),
                   ],
                 ),
               ),
@@ -178,13 +185,6 @@ class _MenuList extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _MenuRow(
-            icon: Icons.person_rounded,
-            color: const Color(0xFF2563EB),
-            label: 'Account Information',
-            onTap: () => onAction('settings'),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
           _MenuRow(
             icon: Icons.logout_rounded,
             color: const Color(0xFFDC2626),
