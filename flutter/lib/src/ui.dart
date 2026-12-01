@@ -236,7 +236,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
         final wide = constraints.maxWidth >= 900;
         final extendedRail = constraints.maxWidth >= 1400;
         final screen = Expanded(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1440),
               child: _buildScreen(config),
