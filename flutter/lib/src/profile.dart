@@ -8,12 +8,10 @@ class ProfileScreen extends StatelessWidget {
     super.key,
     required this.config,
     required this.onAction,
-    required this.onBack,
   });
 
   final RemoteConfig config;
   final void Function(String) onAction;
-  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -23,32 +21,6 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              color: const Color(0xFF00796B),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    onPressed: onBack,
-                  ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'Profile',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 25, 20, 24),

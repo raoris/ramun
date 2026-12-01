@@ -245,8 +245,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
         if (!wide) {
           return Column(
             children: [
-              if (_screen != 'profile')
-                AlsefaHeader(config: config, onAction: _handleAction),
+              AlsefaHeader(config: config, onAction: _handleAction),
               screen,
               AlsefaBottomNav(
                 config: config,
@@ -268,8 +267,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
             Expanded(
               child: Column(
                 children: [
-                  if (_screen != 'profile')
-                    AlsefaHeader(config: config, onAction: _handleAction),
+                  AlsefaHeader(config: config, onAction: _handleAction),
                   screen,
                 ],
               ),
@@ -352,7 +350,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
       return ProfileScreen(
         config: config,
         onAction: _handleAction,
-        onBack: () => _handleAction('home'),
       );
     }
     if (_screen == 'settings') {
