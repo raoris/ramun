@@ -69,12 +69,20 @@ bool verifyConfigSignature(String payload, String signatureBase64) {
   }
 }
 
-class RemoteConfigService {
-  RemoteConfigService(this._preferences, {http.Client? client})
-      : _client = client ?? http.Client();
+class ConfigService {
+  ConfigService(
+    this._preferences, {
+    http.Client? client,
+    Uri? configUri,
+    Uri? signatureUri,
+  })  : _client = client ?? http.Client(),
+        _configUri = configUri ?? Uri.parse(_configUrl),
+        _signatureUri = signatureUri ?? Uri.parse(_signatureUrl);
 
   final SharedPreferences _preferences;
   final http.Client _client;
+  final Uri _configUri;
+  final Uri _signatureUri;
 
   Future<RemoteConfig> load({bool forceRefresh = false}) async {
     RemoteConfig? cached;
@@ -94,7 +102,7 @@ class RemoteConfigService {
         if (etag != null) headers['If-None-Match'] = etag;
       }
       final response = await _client
-          .get(Uri.parse(_configUrl), headers: headers)
+          .get(_configUri, headers: headers)
           .timeout(const Duration(seconds: 15));
       if (response.statusCode == 304 && cached != null) return cached;
       if (response.statusCode != 200) {
@@ -102,7 +110,7 @@ class RemoteConfigService {
       }
 
       final signatureResponse = await _client
-          .get(Uri.parse(_signatureUrl))
+          .get(_signatureUri)
           .timeout(const Duration(seconds: 15));
       if (signatureResponse.statusCode != 200) {
         throw Exception('Signature request failed: ${signatureResponse.statusCode}');

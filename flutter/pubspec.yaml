@@ -29,3 +29,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/default_config.json
+
+hooks:
+  user_defines:
+    sqlite3:
+      source:
+        android: system
+        default: sqlite3

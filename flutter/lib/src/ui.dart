@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'configservice.dart';
 import 'data/repository.dart';
 import 'home_view.dart';
 import 'modules_ui.dart';
@@ -13,7 +14,6 @@ import 'patient.dart';
 import 'patient_registration_screen.dart';
 import 'placeholder_screen.dart';
 import 'profile.dart';
-import 'remote_config.dart';
 import 'server_ui.dart';
 import 'shell.dart';
 import 'update.dart';
@@ -26,7 +26,7 @@ class AlsefaApp extends StatefulWidget {
 }
 
 class _AlsefaAppState extends State<AlsefaApp> {
-  RemoteConfigService? _service;
+  ConfigService? _service;
   AlsefaRepository? _repository;
   RemoteConfig? _config;
   String _screen = 'home';
@@ -48,7 +48,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   Future<void> _initialize() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      _service = RemoteConfigService(preferences);
+      _service = ConfigService(preferences);
       final repository = await SqliteRepository.create();
       _repository = repository;
       final legacy = LegacyPatientStore(preferences);
