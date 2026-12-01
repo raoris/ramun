@@ -3,7 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.config,
@@ -12,19 +12,6 @@ class ProfileScreen extends StatefulWidget {
 
   final RemoteConfig config;
   final void Function(String) onAction;
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onAction('refresh');
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +27,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _BrandSection(brand: widget.config.brand),
+                    _BrandSection(brand: config.brand),
                     const SizedBox(height: 25),
-                    _MenuList(onAction: widget.onAction),
+                    _MenuList(onAction: onAction),
                   ],
                 ),
               ),
