@@ -73,6 +73,10 @@ jobs:
         working-directory: flutter
         run: flutter pub get
 
+      - name: Run tests
+        working-directory: flutter
+        run: flutter test
+
       - name: Prepare Gradle wrapper
         working-directory: flutter/android
         run: |

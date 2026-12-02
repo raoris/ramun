@@ -14,6 +14,10 @@ String asString(dynamic value, [String fallback = '']) =>
 int asInt(dynamic value, [int fallback = 0]) =>
     value is int ? value : int.tryParse(value?.toString() ?? '') ?? fallback;
 
+double asDouble(dynamic value, [double fallback = 0]) => value is double
+    ? value
+    : double.tryParse(value?.toString() ?? '') ?? fallback;
+
 bool asBool(dynamic value, [bool fallback = false]) =>
     value is bool ? value : fallback;
 
@@ -95,6 +99,7 @@ class GridItem {
     required this.icon,
     required this.action,
     required this.visible,
+    required this.module,
   });
 
   factory GridItem.fromJson(Map<String, dynamic> json) => GridItem(
@@ -103,6 +108,7 @@ class GridItem {
         icon: asString(json['icon'], 'ic_placeholder'),
         action: asString(json['action'], asString(json['id'])),
         visible: asBool(json['visible'], true),
+        module: asString(json['module']),
       );
 
   final String id;
@@ -110,6 +116,7 @@ class GridItem {
   final String icon;
   final String action;
   final bool visible;
+  final String module;
 }
 
 class NavItem {
@@ -119,6 +126,7 @@ class NavItem {
     required this.icon,
     required this.action,
     required this.visible,
+    required this.module,
   });
 
   factory NavItem.fromJson(Map<String, dynamic> json) => NavItem(
@@ -127,6 +135,7 @@ class NavItem {
         icon: asString(json['icon'], 'ic_placeholder'),
         action: asString(json['action'], asString(json['id'])),
         visible: asBool(json['visible'], true),
+        module: asString(json['module']),
       );
 
   final String id;
@@ -134,6 +143,7 @@ class NavItem {
   final String icon;
   final String action;
   final bool visible;
+  final String module;
 }
 
 class HeaderConfig {
@@ -278,6 +288,63 @@ class NavigationConfig {
   final Map<String, NavAction> actions;
 }
 
+class ModuleConfig {
+  ModuleConfig({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.version,
+    required this.icon,
+    required this.enabled,
+    required this.homeVisible,
+    required this.screens,
+    required this.actions,
+    required this.dataSources,
+    required this.events,
+    required this.permissions,
+    required this.dependsOn,
+    required this.minSchema,
+  });
+
+  factory ModuleConfig.fromJson(Map<String, dynamic> json) => ModuleConfig(
+        id: asString(json['id']),
+        name: asString(json['name'], asString(json['id'])),
+        description: asString(json['description']),
+        version: asInt(json['version'], 1),
+        icon: asString(json['icon'], 'ic_placeholder'),
+        enabled: asBool(json['enabled'], true),
+        homeVisible: asBool(json['homeVisible'], true),
+        screens:
+            asList(json['screens']).map((value) => asString(value)).toList(),
+        actions:
+            asList(json['actions']).map((value) => asString(value)).toList(),
+        dataSources:
+            asList(json['dataSources']).map((value) => asString(value)).toList(),
+        events:
+            asList(json['events']).map((value) => asString(value)).toList(),
+        permissions:
+            asList(json['permissions']).map((value) => asString(value)).toList(),
+        dependsOn:
+            asList(json['dependsOn']).map((value) => asString(value)).toList(),
+        minSchema: asInt(json['minSchema'], 1),
+      );
+
+  final String id;
+  final String name;
+  final String description;
+  final int version;
+  final String icon;
+  final bool enabled;
+  final bool homeVisible;
+  final List<String> screens;
+  final List<String> actions;
+  final List<String> dataSources;
+  final List<String> events;
+  final List<String> permissions;
+  final List<String> dependsOn;
+  final int minSchema;
+}
+
 class UiComponent {
   UiComponent({required this.type, required this.json});
 
@@ -290,6 +357,27 @@ class UiComponent {
   final Map<String, dynamic> json;
 }
 
+class ScreenPadding {
+  ScreenPadding({
+    this.top = 16,
+    this.bottom = 24,
+    this.horizontal = 16,
+  });
+
+  factory ScreenPadding.fromJson(Map<String, dynamic> json) => ScreenPadding(
+        top: asInt(json['top'], 16).toDouble(),
+        bottom: asInt(json['bottom'], 24).toDouble(),
+        horizontal: asInt(json['horizontal'], 16).toDouble(),
+      );
+
+  final double top;
+  final double bottom;
+  final double horizontal;
+
+  EdgeInsets get asInsets =>
+      EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom);
+}
+
 class ScreenConfig {
   ScreenConfig({
     required this.id,
@@ -298,7 +386,11 @@ class ScreenConfig {
     required this.icon,
     required this.actions,
     required this.components,
-  });
+    this.footer = const <UiComponent>[],
+    ScreenPadding? padding,
+    this.maxWidth = 960,
+    this.centerX = false,
+  }) : padding = padding ?? ScreenPadding();
 
   factory ScreenConfig.fromJson(Map<String, dynamic> json) => ScreenConfig(
         id: asString(json['id']),
@@ -311,6 +403,12 @@ class ScreenConfig {
         components: asList(json['components'])
             .map((component) => UiComponent.fromJson(asMap(component)))
             .toList(),
+        footer: asList(json['footer'])
+            .map((component) => UiComponent.fromJson(asMap(component)))
+            .toList(),
+        padding: ScreenPadding.fromJson(asMap(json['padding'])),
+        maxWidth: asInt(json['maxWidth'], 960),
+        centerX: asBool(json['centerX'], false),
       );
 
   final String id;
@@ -319,6 +417,10 @@ class ScreenConfig {
   final String icon;
   final List<ActionConfig> actions;
   final List<UiComponent> components;
+  final List<UiComponent> footer;
+  final ScreenPadding padding;
+  final int maxWidth;
+  final bool centerX;
 }
 
 class RemoteConfig {
@@ -337,6 +439,7 @@ class RemoteConfig {
     required this.bottomNavigation,
     required this.navigation,
     required this.screens,
+    required this.modules,
   });
 
   factory RemoteConfig.fromJson(Map<String, dynamic> json) {
@@ -362,6 +465,9 @@ class RemoteConfig {
       screens: asList(json['screens'])
           .map((screen) => ScreenConfig.fromJson(asMap(screen)))
           .toList(),
+      modules: asList(json['modules'])
+          .map((module) => ModuleConfig.fromJson(asMap(module)))
+          .toList(),
     );
   }
 
@@ -382,6 +488,7 @@ class RemoteConfig {
   final BottomNavConfig bottomNavigation;
   final NavigationConfig navigation;
   final List<ScreenConfig> screens;
+  final List<ModuleConfig> modules;
 
   bool featureEnabled(String name) => asBool(features[name], false);
 
@@ -390,5 +497,23 @@ class RemoteConfig {
       if (screen.id == id) return screen;
     }
     return null;
+  }
+
+  ModuleConfig? moduleById(String id) {
+    for (final module in modules) {
+      if (module.id == id) return module;
+    }
+    return null;
+  }
+
+  /// A module reference is enabled when no module is configured for it
+  /// (backwards compatible) or when the referenced module exists and is
+  /// enabled. Disabling a module never removes its data.
+  bool moduleEnabled(String moduleId) {
+    if (moduleId.isEmpty) return true;
+    final module = moduleById(moduleId);
+    if (module == null) return true;
+    if (module.minSchema > schemaVersion) return false;
+    return module.enabled;
   }
 }

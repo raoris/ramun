@@ -1,0 +1,117 @@
+# JSON_SCHEMA.md — Remote Configuration Schema
+Status: Phase 2 (initial). Schema version: **2**. Signed payload: `config/app_config.json`.
+
+All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and then validated by
+`ConfigValidator` before it may replace the last-known-good cache.
+
+## Root object
+
+| Key | Type | Required | Description |
+|---|---|---|---|
+| `schemaVersion` | int 1–2 | ✅ | Unsupported values reject the payload |
+| `minimumAppVersion` | int ≥ 0 | ✅ | Below this build → "newer version available" snackbar |
+| `theme` | object | ✅ | `mode: light\|dark`, `light`/`dark` palette objects |
+| `features` | map<string,bool> | ✅ | Feature flags, gated per component via `feature` |
+| `branding` | object | ✅ | appName, brand, subtitle |
+| `header` | object | ✅ | brand, logo, title, subtitle, showNotification, notificationAction, heightDp |
+| `banner` | object | ✅ | title, headline, body, image, action, heightDp, cornerRadiusDp, backgroundColor |
+| `grid` | object | ✅ | columns, spacingDp, cornerRadiusDp, items[] |
+| `navigation` | object | ✅ | startScreen, aliases{}, actions{} |
+| `bottomNavigation` | object | ✅ | heightDp, items[] |
+| `screens` | array | ✅ | Screen definitions (unique `id`) |
+| `modules` | array | ⬜ Phase 2+ | Module metadata (see below) |
+
+## Screen object
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `id` | string | — | Route id (unique) |
+| `title` | string | "Alsefa" | Fallback title |
+| `message` | string | "" | Fallback message |
+| `icon` | string | ic_placeholder | Fallback icon |
+| `actions` | ActionConfig[] | [] | Buttons on fallback view: `{label, action, style}` |
+| `components` | Component[] | [] | Renderer output; non-empty → server-driven screen |
+| `footer` | Component[] | [] | **New** — pinned below scroll area (e.g. profile Logout) |
+| `padding` | `{top,bottom,horizontal}` | 16/24/16 | **New** — screen content insets |
+| `maxWidth` | int | 960 | **New** — inner content max width |
+| `centerX` | bool | false | **New** — horizontally center inner content |
+
+## Navigation object
+
+```json
+"navigation": {
+  "startScreen": "home",
+  "aliases": { "treatment_management": "treatment_plans" },
+  "actions": {
+    "show_help":  { "type": "message", "value": "..." },
+    "visit_website": { "type": "url", "value": "https://..." },
+    "go_somewhere": { "type": "go", "target": "screen_id", "params": {} }
+  }
+}
+```
+
+- `type` ∈ `go | message | url | refresh | update_app | logout` (Phase 5+ adds `workflow`).
+- Any action id not in `actions` falls through to implicit navigation (screen id).
+- Alias chains are resolved cycle-safely before dispatch.
+
+## Component object (base)
+
+| Key | Type | Description |
+|---|---|---|
+| `type` | string | **Required.** Must be a registered type (Phase 2 list below) |
+| `visible` | bool (default true) | Conditional visibility |
+| `feature` | string | Visible only if `features[name]` is true |
+| `action` | string | Tap action (validated against screens/aliases/actions) |
+| `color`, `backgroundColor`, `borderColor` | hex string | Palette overrides |
+| `paddingDp`, `marginDp`, `cornerRadiusDp`, `sizeDp` | int | Layout/styling (Phase 4 standardization) |
+
+**Registered types (Phase 2 — 11 built-ins):**
+`heading, text, icon, banner, card, button, buttons, grid, list, divider, spacer`
+Unknown types **reject the payload** (safe fallback to last-known-good).
+
+## Module object (Phase 2 schema, Phase 3 activation)
+
+```json
+"modules": [{
+  "id": "schedule",
+  "name": "Schedule & Appointment",
+  "description": "",
+  "version": 1,
+  "icon": "ic_schedule",
+  "enabled": true,
+  "homeVisible": true,
+  "screens": ["schedule", "appointments"],
+  "actions": [],
+  "dataSources": [],
+  "events": [],
+  "permissions": [],
+  "dependsOn": ["patient_registration"],
+  "minSchema": 1
+}]
+```
+
+Validation rules:
+- `id` unique, non-empty.
+- `dependsOn` must reference existing modules (error).
+- `minSchema` must not exceed payload `schemaVersion` (error).
+- `screens`/`actions` referencing unknown ids → warning.
+- Grid/nav items accept optional `"module": "<id>"`; visibility = `item.visible && module.enabled && module.homeVisible` (Phase 3).
+- **Disabling a module never deletes data.**
+
+## Validation & activation flow
+
+```
+fetch → ECDSA verify → ConfigValidator.validatePayload
+      ├─ invalid → throw → keep last-known-good cache (invalid cache is dropped)
+      └─ valid → parse → cache (etag) → activate
+```
+
+Blocking errors: malformed JSON, unsupported schema, duplicate/missing screen ids,
+unknown component types, unknown action references, bad alias/action targets,
+malformed module definitions, dangling `dependsOn`.
+Warnings (non-blocking): unknown `feature` refs, unknown `module` refs, module screens/actions not found.
+
+## Compatibility
+
+- Older APK + newer config: rejected only if schema/component/action unknown → old config stays active.
+- Newer APK + older config: defaults fill missing keys (all new keys optional).

@@ -11,6 +11,7 @@ import 'package:pointycastle/export.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'config_validator.dart';
 
 const _configUrl =
     'https://raw.githubusercontent.com/raoris/ramun/main/config/app_config.json';
@@ -89,7 +90,14 @@ class ConfigService {
     final cachedPayload = _preferences.getString(_payloadKey);
     if (cachedPayload != null) {
       try {
-        cached = RemoteConfig.fromPayload(cachedPayload);
+        // Never trust a cached payload that fails validation: drop it and
+        // fall back to a fresh fetch or the bundled configuration.
+        if (ConfigValidator.validatePayload(cachedPayload).isValid) {
+          cached = RemoteConfig.fromPayload(cachedPayload);
+        } else {
+          await _preferences.remove(_payloadKey);
+          await _preferences.remove(_etagKey);
+        }
       } catch (_) {
         cached = null;
       }
@@ -117,6 +125,13 @@ class ConfigService {
       }
       if (!verifyConfigSignature(response.body, signatureResponse.body)) {
         throw Exception('Config signature verification failed');
+      }
+
+      // Staged activation: an invalid payload must never replace the
+      // last-known-good configuration.
+      final validation = ConfigValidator.validatePayload(response.body);
+      if (!validation.isValid) {
+        throw Exception('Config validation failed: ${validation.summary}');
       }
 
       final parsed = RemoteConfig.fromPayload(response.body);
