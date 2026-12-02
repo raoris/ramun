@@ -33,8 +33,9 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `components` | Component[] | [] | Renderer output; non-empty → server-driven screen |
 | `footer` | Component[] | [] | **New** — pinned below scroll area (e.g. profile Logout) |
 | `padding` | `{top,bottom,horizontal}` | 16/24/16 | **New** — screen content insets |
-| `maxWidth` | int | 960 | **New** — inner content max width |
+| `maxWidth` | int | 960 | **New** — inner content max width; `0` = unconstrained (full width, e.g. home) |
 | `centerX` | bool | false | **New** — horizontally center inner content |
+| `spacingDp` | int | 12 | **New** — gap between consecutive components (home: 8) |
 
 ## Navigation object
 
@@ -62,6 +63,8 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `visible` | bool (default true) | Conditional visibility |
 | `feature` | string | Visible only if `features[name]` is true |
 | `action` | string | Tap action (validated against screens/aliases/actions) |
+| `source` | `banner \| grid` | Merge top-level `banner`/`grid` section as base props; component keys win |
+| `responsiveColumns` | object | grid only: `{"1300":8,"900":6,"600":4}` — width≥key → columns, desc order, else `columns` |
 | `color`, `backgroundColor`, `borderColor` | hex string | Palette overrides |
 | `paddingDp`, `marginDp`, `cornerRadiusDp`, `sizeDp` | int | Layout/styling (Phase 4 standardization) |
 

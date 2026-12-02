@@ -166,6 +166,36 @@
   },
   "screens": [
     {
+      "id": "home",
+      "title": "Home",
+      "message": "",
+      "icon": "ic_home",
+      "actions": [],
+      "padding": {
+        "top": 9,
+        "bottom": 24,
+        "horizontal": 16
+      },
+      "maxWidth": 0,
+      "spacingDp": 8,
+      "components": [
+        {
+          "type": "banner",
+          "source": "banner"
+        },
+        {
+          "type": "grid",
+          "source": "grid",
+          "aspectRatio": 1,
+          "responsiveColumns": {
+            "1300": 8,
+            "900": 6,
+            "600": 4
+          }
+        }
+      ]
+    },
+    {
       "id": "book_appointment",
       "title": "Book Appointment",
       "message": "Choose a convenient time and our care team will confirm your physiotherapy session.",

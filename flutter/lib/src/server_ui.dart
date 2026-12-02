@@ -19,23 +19,57 @@ class ServerDrivenScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final components =
         screen.components.where((component) => _isVisible(component.json)).toList();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    final content = SingleChildScrollView(
+      padding: screen.padding.asInsets,
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: Column(
+        child: _constrain(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (components.isEmpty) _fallback(),
               for (var index = 0; index < components.length; index++) ...[
                 _buildComponent(components[index]),
-                if (index < components.length - 1) const SizedBox(height: 12),
+                if (index < components.length - 1)
+                  SizedBox(height: screen.spacing),
               ],
             ],
           ),
         ),
       ),
+    );
+    final footer = screen.footer
+        .where((component) => _isVisible(component.json))
+        .toList();
+    if (footer.isEmpty) return content;
+    return Column(
+      children: [
+        Expanded(child: content),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            screen.padding.horizontal,
+            8,
+            screen.padding.horizontal,
+            screen.padding.bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < footer.length; index++) ...[
+                _buildComponent(footer[index]),
+                if (index < footer.length - 1) const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _constrain(Widget child) {
+    if (screen.maxWidth <= 0) return child;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: screen.maxWidth.toDouble()),
+      child: child,
     );
   }
 
@@ -43,6 +77,50 @@ class ServerDrivenScreen extends StatelessWidget {
     if (!asBool(json['visible'], true)) return false;
     final feature = asString(json['feature']);
     return feature.isEmpty || config.featureEnabled(feature);
+  }
+
+  /// Merges a top-level config section (`banner` / `grid`) as the base for a
+  /// component with `"source"`; component-level props win over the source.
+  Map<String, dynamic> _withSource(Map<String, dynamic> json) {
+    final source = asString(json['source']);
+    Map<String, dynamic> base;
+    switch (source) {
+      case 'banner':
+        final banner = config.banner;
+        base = {
+          'title': banner.title,
+          'headline': banner.headline,
+          'body': banner.body,
+          'icon': banner.image,
+          'action': banner.action,
+          'heightDp': banner.height.round(),
+          'cornerRadiusDp': banner.cornerRadius.round(),
+          'color': banner.backgroundColor,
+        };
+        break;
+      case 'grid':
+        final grid = config.grid;
+        base = {
+          'columns': grid.columns,
+          'spacingDp': grid.spacing.round(),
+          'cornerRadiusDp': grid.cornerRadius.round(),
+          'items': [
+            for (final item in grid.items)
+              {
+                'id': item.id,
+                'label': item.label,
+                'icon': item.icon,
+                'action': item.action,
+                'visible': item.visible,
+                'module': item.module,
+              },
+          ],
+        };
+        break;
+      default:
+        return json;
+    }
+    return {...base, ...json};
   }
 
   Widget _fallback() {
@@ -163,13 +241,14 @@ class ServerDrivenScreen extends StatelessWidget {
 
   Widget _banner(Map<String, dynamic> json) {
     final palette = config.palette;
-    final radius = asInt(json['cornerRadiusDp'], 8).toDouble();
-    final action = asString(json['action']);
+    final data = _withSource(json);
+    final radius = asInt(data['cornerRadiusDp'], 8).toDouble();
+    final action = asString(data['action']);
     final banner = Container(
-      height: asInt(json['heightDp'], 140).toDouble(),
+      height: asInt(data['heightDp'], 140).toDouble(),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _color(json, palette.surface),
+        color: _color(data, palette.surface),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: palette.border),
       ),
@@ -180,9 +259,9 @@ class ServerDrivenScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (asString(json['title']).isNotEmpty)
+                if (asString(data['title']).isNotEmpty)
                   Text(
-                    asString(json['title']),
+                    asString(data['title']),
                     style: TextStyle(
                       color: palette.primary,
                       fontSize: 9,
@@ -190,10 +269,10 @@ class ServerDrivenScreen extends StatelessWidget {
                       letterSpacing: 0.5,
                     ),
                   ),
-                if (asString(json['headline']).isNotEmpty) ...[
+                if (asString(data['headline']).isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    asString(json['headline']),
+                    asString(data['headline']),
                     style: TextStyle(
                       color: palette.onSurface,
                       fontSize: 17,
@@ -201,10 +280,10 @@ class ServerDrivenScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (asString(json['body']).isNotEmpty) ...[
+                if (asString(data['body']).isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    asString(json['body']),
+                    asString(data['body']),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: palette.muted, fontSize: 11),
@@ -214,7 +293,7 @@ class ServerDrivenScreen extends StatelessWidget {
             ),
           ),
           Icon(
-            iconFor(asString(json['icon'], 'ic_banner_physio')),
+            iconFor(asString(data['icon'], 'ic_banner_physio')),
             size: 66,
             color: palette.primary,
           ),
@@ -357,16 +436,37 @@ class ServerDrivenScreen extends StatelessWidget {
 
   Widget _grid(Map<String, dynamic> json) {
     final palette = config.palette;
-    final grid = GridConfig.fromJson(json);
+    final data = _withSource(json);
+    final grid = GridConfig.fromJson(data);
     final items = grid.items.where((item) => item.visible).toList();
     if (items.isEmpty) return const SizedBox.shrink();
+    final responsive = asMap(data['responsiveColumns']);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900
-            ? 6
-            : constraints.maxWidth >= 600
-                ? 4
-                : grid.columns;
+        final width = constraints.maxWidth;
+        int columns;
+        if (responsive.isNotEmpty) {
+          final breakpoints = responsive.entries
+              .map((entry) => MapEntry(
+                    double.tryParse(entry.key) ?? 0,
+                    asInt(entry.value, grid.columns),
+                  ))
+              .toList()
+            ..sort((a, b) => b.key.compareTo(a.key));
+          columns = grid.columns;
+          for (final breakpoint in breakpoints) {
+            if (width >= breakpoint.key) {
+              columns = breakpoint.value;
+              break;
+            }
+          }
+        } else if (width >= 900) {
+          columns = 6;
+        } else if (width >= 600) {
+          columns = 4;
+        } else {
+          columns = grid.columns;
+        }
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -375,7 +475,7 @@ class ServerDrivenScreen extends StatelessWidget {
             crossAxisCount: columns < 1 ? 1 : columns,
             crossAxisSpacing: grid.spacing,
             mainAxisSpacing: grid.spacing,
-            childAspectRatio: asInt(json['aspectRatio'], 1).toDouble(),
+            childAspectRatio: asInt(data['aspectRatio'], 1).toDouble(),
           ),
           itemBuilder: (context, index) {
             final item = items[index];

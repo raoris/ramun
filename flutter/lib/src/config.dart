@@ -390,6 +390,7 @@ class ScreenConfig {
     ScreenPadding? padding,
     this.maxWidth = 960,
     this.centerX = false,
+    this.spacing = 12,
   }) : padding = padding ?? ScreenPadding();
 
   factory ScreenConfig.fromJson(Map<String, dynamic> json) => ScreenConfig(
@@ -409,6 +410,7 @@ class ScreenConfig {
         padding: ScreenPadding.fromJson(asMap(json['padding'])),
         maxWidth: asInt(json['maxWidth'], 960),
         centerX: asBool(json['centerX'], false),
+        spacing: asDouble(json['spacingDp'], 12),
       );
 
   final String id;
@@ -421,6 +423,7 @@ class ScreenConfig {
   final ScreenPadding padding;
   final int maxWidth;
   final bool centerX;
+  final double spacing;
 }
 
 class RemoteConfig {
