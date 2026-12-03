@@ -80,7 +80,9 @@ class ServerDrivenScreen extends StatelessWidget {
   }
 
   /// Merges a top-level config section (`banner` / `grid`) as the base for a
-  /// component with `"source"`; component-level props win over the source.
+  /// component with `"source"`. The source section wins so config edits
+  /// propagate; inline component props remain as a legacy fallback for older
+  /// APKs that read component JSON directly (they predate `source` support).
   Map<String, dynamic> _withSource(Map<String, dynamic> json) {
     final source = asString(json['source']);
     Map<String, dynamic> base;
@@ -120,7 +122,7 @@ class ServerDrivenScreen extends StatelessWidget {
       default:
         return json;
     }
-    return {...base, ...json};
+    return {...json, ...base};
   }
 
   Widget _fallback() {

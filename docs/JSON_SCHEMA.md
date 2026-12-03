@@ -63,7 +63,7 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `visible` | bool (default true) | Conditional visibility |
 | `feature` | string | Visible only if `features[name]` is true |
 | `action` | string | Tap action (validated against screens/aliases/actions) |
-| `source` | `banner \| grid` | Merge top-level `banner`/`grid` section as base props; component keys win |
+| `source` | `banner \| grid` | Merge top-level `banner`/`grid` section; **source wins** over component keys (inline copies kept as fallback for APKs < v1.0.75) |
 | `responsiveColumns` | object | grid only: `{"1300":8,"900":6,"600":4}` — width≥key → columns, desc order, else `columns` |
 | `color`, `backgroundColor`, `borderColor` | hex string | Palette overrides |
 | `paddingDp`, `marginDp`, `cornerRadiusDp`, `sizeDp` | int | Layout/styling (Phase 4 standardization) |

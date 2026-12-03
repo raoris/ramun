@@ -181,17 +181,72 @@
       "components": [
         {
           "type": "banner",
-          "source": "banner"
+          "source": "banner",
+          "title": "ALSEFA PHYSIOTHERAPY CENTER",
+          "headline": "Your Journey to a Pain-Free Life",
+          "body": "Professional Physiotherapy, Rehabilitation & Personalized Patient Care.",
+          "icon": "ic_banner_physio",
+          "action": "book_appointment",
+          "heightDp": 140,
+          "cornerRadiusDp": 8,
+          "color": "#E4F4F1"
         },
         {
           "type": "grid",
           "source": "grid",
+          "columns": 3,
+          "spacingDp": 8,
+          "cornerRadiusDp": 8,
           "aspectRatio": 1,
           "responsiveColumns": {
             "1300": 8,
             "900": 6,
             "600": 4
-          }
+          },
+          "items": [
+            {
+              "id": "patient_registration",
+              "label": "Patient Registration",
+              "icon": "ic_registration",
+              "action": "patient_registration",
+              "visible": true
+            },
+            {
+              "id": "schedule",
+              "label": "Schedule & Appointment",
+              "icon": "ic_schedule",
+              "action": "schedule",
+              "visible": true
+            },
+            {
+              "id": "treatment_plans",
+              "label": "Treatment Plan",
+              "icon": "ic_treatment",
+              "action": "treatment_plans",
+              "visible": true
+            },
+            {
+              "id": "patient_accounts",
+              "label": "Patient Accounts",
+              "icon": "ic_accounts",
+              "action": "patient_accounts",
+              "visible": true
+            },
+            {
+              "id": "financial_reports",
+              "label": "Accounts Summary & Reports",
+              "icon": "ic_finance",
+              "action": "financial_reports",
+              "visible": true
+            },
+            {
+              "id": "about_alsefa",
+              "label": "About Us",
+              "icon": "ic_about",
+              "action": "about_alsefa",
+              "visible": true
+            }
+          ]
         }
       ]
     },
