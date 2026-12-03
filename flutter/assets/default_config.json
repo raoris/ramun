@@ -713,7 +713,7 @@
           "sizeDp": 24,
           "weight": "800",
           "letterSpacing": 0.5,
-          "align": "left"
+          "align": "center"
         },
         {
           "type": "text",
@@ -721,7 +721,7 @@
           "color": "#00796B",
           "sizeDp": 15,
           "weight": "600",
-          "align": "left"
+          "align": "center"
         },
         {
           "type": "spacer",
@@ -732,7 +732,7 @@
           "color": "#64748B",
           "sizeDp": 12,
           "weight": "500",
-          "align": "left"
+          "align": "center"
         }
       ],
       "footer": [
