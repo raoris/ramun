@@ -53,6 +53,10 @@ class ConfigValidator {
     'stats',
     'container',
     'row',
+    'field',
+    'progress',
+    'badge',
+    'image',
   };
 
   /// Typed entries accepted under `navigation.actions`.
@@ -65,6 +69,7 @@ class ConfigValidator {
     'logout',
     'refresh_data',
     'clear_data',
+    'submit_form',
   };
 
   /// Action ids handled directly by the built-in dispatcher.
@@ -74,6 +79,7 @@ class ConfigValidator {
     'logout',
     'refresh_data',
     'clear_data',
+    'submit_form',
   };
 
   /// Screen ids handled outside the config `screens` array.
@@ -379,6 +385,10 @@ class ConfigValidator {
       }
       if (!componentTypes.contains(type)) {
         errors.add('$source[$index] has unsupported component type: $type');
+      }
+      if (type == 'field' &&
+          asString(Map<String, dynamic>.from(entry)['bind']).isEmpty) {
+        errors.add('$source[$index] field is missing bind key');
       }
       final children = Map<String, dynamic>.from(entry)['children'];
       if (children is List) {

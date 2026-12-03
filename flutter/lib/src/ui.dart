@@ -34,6 +34,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   Patient? _editingPatient;
   bool _loading = true;
   int _dataVersion = 0;
+  final Map<String, String> _formData = <String, String>{};
 
   @override
   void initState() {
@@ -140,6 +141,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
           setState(() => _dataVersion++);
           _showSnack(configured.value.isEmpty ? 'Refreshed' : configured.value);
           return;
+        case 'submit_form':
+          _submitForm(configured.value);
+          return;
         default:
           return _handleBuiltin(configured.target.isEmpty
               ? resolved
@@ -164,6 +168,46 @@ class _AlsefaAppState extends State<AlsefaApp> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Validates required `field` components of the current screen, then
+  /// reports success with the action's `value` message. Form values stay
+  /// in `_formData` for later `{{form:key}}` rendering.
+  void _submitForm(String message) {
+    final config = _config;
+    final screen = config?.screenById(_screen);
+    if (screen == null) {
+      _showSnack(message.isEmpty ? 'Submitted' : message);
+      return;
+    }
+    final missing = <String>[];
+    void check(Map<String, dynamic> map) {
+      if (asString(map['type']) == 'field' && asBool(map['required'])) {
+        final bind = asString(map['bind']);
+        final value =
+            bind.isEmpty ? '' : (_formData[bind] ?? asString(map['initial']));
+        if (value.trim().isEmpty) {
+          missing.add(asString(map['label'], bind.isEmpty ? 'field' : bind));
+        }
+      }
+    }
+
+    void walk(List<dynamic>? components) {
+      for (final component in components ?? const <dynamic>[]) {
+        if (component is! Map) continue;
+        final map = Map<String, dynamic>.from(component);
+        check(map);
+        if (map['children'] is List) walk(map['children'] as List);
+      }
+    }
+
+    walk(<dynamic>[for (final component in screen.components) component.json]);
+    walk(<dynamic>[for (final component in screen.footer) component.json]);
+    if (missing.isNotEmpty) {
+      _showSnack('Please fill: ${missing.join(', ')}');
+      return;
+    }
+    _showSnack(message.isEmpty ? 'Submitted' : message);
   }
 
   Future<void> _openUrl(String url) async {
@@ -204,6 +248,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
     if (action == 'refresh_data') {
       setState(() => _dataVersion++);
       _showSnack('Refreshed');
+      return;
+    }
+    if (action == 'submit_form') {
+      _submitForm('');
       return;
     }
     if (action == 'clear_data') {
@@ -421,6 +469,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
         onAction: _handleAction,
         dataProvider: _resolveData,
         dataVersion: _dataVersion,
+        formData: _formData,
+        onFormChange: (key, value) => setState(() => _formData[key] = value),
       );
     }
     if (_screen == 'home') {

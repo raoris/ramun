@@ -3,7 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 import 'shell.dart';
-import 'ui_kit.dart' show formatMoney, iconForAction, toAmount;
+import 'ui_kit.dart' show fieldDecoration, formatMoney, iconForAction, toAmount;
 
 class ServerDrivenScreen extends StatefulWidget {
   const ServerDrivenScreen({
@@ -13,6 +13,8 @@ class ServerDrivenScreen extends StatefulWidget {
     required this.onAction,
     this.dataProvider,
     this.dataVersion = 0,
+    this.formData,
+    this.onFormChange,
   });
 
   final RemoteConfig config;
@@ -25,6 +27,13 @@ class ServerDrivenScreen extends StatefulWidget {
 
   /// Bumped by `refresh_data` actions to invalidate cached source futures.
   final int dataVersion;
+
+  /// Shared form state for `field` components (`bind` key → value).
+  /// Owned by the app shell so it survives rebuilds and screen switches.
+  final Map<String, String>? formData;
+
+  /// Called by `field` components whenever the user types.
+  final void Function(String key, String value)? onFormChange;
 
   @override
   State<ServerDrivenScreen> createState() => _ServerDrivenScreenState();
@@ -229,10 +238,23 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       case 'divider':
         return Divider(
           height: asInt(component.json['heightDp'], 24).toDouble(),
+          thickness: asDouble(component.json['thicknessDp'], 1),
+          indent: asDouble(component.json['indentDp'], 0),
+          endIndent: asDouble(component.json['endIndentDp'], 0),
           color: _color(component.json, config.palette.border),
         );
       case 'spacer':
-        return SizedBox(height: asInt(component.json['heightDp'], 16).toDouble());
+        // `heightDp` alone → vertical gap (default 16); `widthDp` alone →
+        // horizontal gap (row-safe); both → exact SizedBox.
+        final json = component.json;
+        final hasWidth = json['widthDp'] != null;
+        final height = json['heightDp'] != null
+            ? asInt(json['heightDp'], 16).toDouble()
+            : (hasWidth ? 0.0 : 16.0);
+        return SizedBox(
+          width: asInt(json['widthDp'], 0).toDouble(),
+          height: height,
+        );
       case 'version':
         return _version(component.json);
       case 'stats':
@@ -241,6 +263,14 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         return _container(component.json);
       case 'row':
         return _row(component.json);
+      case 'field':
+        return _field(component.json);
+      case 'progress':
+        return _progress(component.json);
+      case 'badge':
+        return _badge(component.json);
+      case 'image':
+        return _image(component.json);
       default:
         return _text(component.json);
     }
@@ -297,6 +327,201 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       default:
         return CrossAxisAlignment.center;
     }
+  }
+
+  /// Text input bound to the shared form map. Stateful so the controller
+  /// (and cursor) survives rebuilds triggered by typing.
+  Widget _field(Map<String, dynamic> json) {
+    final bind = asString(json['bind']);
+    final initial = widget.formData?[bind] ?? asString(json['initial']);
+    return _FormField(
+      json: json,
+      initial: initial,
+      palette: config.palette,
+      onChanged: (value) {
+        if (bind.isEmpty) return;
+        widget.onFormChange?.call(bind, value);
+      },
+    );
+  }
+
+  /// Determinate/indeterminate progress. `value` may be a literal or a
+  /// `{{key}}` template resolved against the component's data source;
+  /// values are divided by `max` (default 1) so `0..100` works too.
+  Widget _progress(Map<String, dynamic> json) {
+    final source = asString(json['data']);
+    final palette = config.palette;
+    Widget bar(double? value) {
+      final color = _color(json, palette.primary);
+      if (asString(json['style']) == 'circular') {
+        return SizedBox(
+          width: asInt(json['sizeDp'], 40).toDouble(),
+          height: asInt(json['sizeDp'], 40).toDouble(),
+          child: CircularProgressIndicator(
+            value: value,
+            color: color,
+            backgroundColor: _colorValue(json, 'backgroundColor', palette.border),
+            strokeWidth: asDouble(json['thicknessDp'], 4),
+          ),
+        );
+      }
+      return LinearProgressIndicator(
+        value: value,
+        minHeight: asDouble(json['thicknessDp'], 6),
+        color: color,
+        backgroundColor: _colorValue(json, 'backgroundColor', palette.border),
+        borderRadius: BorderRadius.circular(asDouble(json['cornerRadiusDp'], 8)),
+      );
+    }
+
+    final label = _resolve(asString(json['label']));
+    Widget body;
+    final rawValue = json['value'];
+    if (rawValue == null) {
+      body = bar(null);
+    } else {
+      final max = asDouble(json['max'], 1);
+      double? parsed;
+      if (source.isNotEmpty && widget.dataProvider != null) {
+        body = FutureBuilder<Map<String, dynamic>>(
+          future: _data(source),
+          builder: (context, snapshot) {
+            final text = _resolve('${rawValue}', snapshot.data);
+            final value = double.tryParse(text);
+            return bar(value == null || max <= 0
+                ? null
+                : (value / max).clamp(0.0, 1.0).toDouble());
+          },
+        );
+      } else {
+        parsed = double.tryParse(_resolve('${rawValue}'));
+        body = bar(parsed == null || max <= 0
+            ? null
+            : (parsed / max).clamp(0.0, 1.0).toDouble());
+      }
+    }
+    if (label.isEmpty) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: palette.muted, fontSize: 12),
+        ),
+        const SizedBox(height: 6),
+        body,
+      ],
+    );
+  }
+
+  /// Status pill. `tone` picks semantic colors; explicit `color` /
+  /// `backgroundColor` override them.
+  Widget _badge(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final label = _resolve(asString(json['label'], asString(json['text'])));
+    Color background;
+    Color foreground;
+    switch (asString(json['tone'], 'primary')) {
+      case 'success':
+        background = const Color(0xFFE6F4EA);
+        foreground = const Color(0xFF137333);
+        break;
+      case 'warning':
+        background = const Color(0xFFFEF7E0);
+        foreground = const Color(0xFFB06000);
+        break;
+      case 'danger':
+        background = const Color(0xFFFCE8E6);
+        foreground = const Color(0xFFC5221F);
+        break;
+      case 'muted':
+        background = palette.surface;
+        foreground = palette.muted;
+        break;
+      default:
+        background = palette.primary.withOpacity(0.12);
+        foreground = palette.primary;
+    }
+    if (json['backgroundColor'] != null) {
+      background = _colorValue(json, 'backgroundColor', background);
+    }
+    if (json['color'] != null) foreground = _colorValue(json, 'color', foreground);
+    final fontSize = asDouble(json['sizeDp'], 11);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: asDouble(json['paddingHDp'], 10),
+        vertical: asDouble(json['paddingVDp'], 4),
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(asDouble(json['cornerRadiusDp'], 999)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: foreground,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  /// Raster image from network URL or bundled asset with a graceful
+  /// icon fallback when the source is missing or fails to load.
+  Widget _image(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final url = _resolve(asString(json['url']));
+    final asset = asString(json['asset']);
+    final height = asDouble(json['heightDp'], 120);
+    final width = json['widthDp'] != null ? asDouble(json['widthDp'], 0) : null;
+    final radius = asDouble(json['cornerRadiusDp'], 8);
+    final fit = asString(json['fit'], 'cover');
+    final imageFit = fit == 'contain'
+        ? BoxFit.contain
+        : fit == 'fill'
+            ? BoxFit.fill
+            : BoxFit.cover;
+    final fallback = Center(
+      child: Icon(
+        iconFor(asString(json['icon'], 'ic_placeholder')),
+        size: asDouble(json['iconSizeDp'], 36),
+        color: palette.muted,
+      ),
+    );
+    Widget child;
+    if (asset.isNotEmpty) {
+      child = Image.asset(
+        asset,
+        fit: imageFit,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    } else if (url.startsWith('http')) {
+      child = Image.network(
+        url,
+        fit: imageFit,
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : fallback,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    } else {
+      child = fallback;
+    }
+    final clipped = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: width == null || width <= 0 ? double.infinity : width,
+        height: height,
+        child: child,
+      ),
+    );
+    if (width != null && width > 0) {
+      return Align(
+        alignment: _alignment(asString(json['align'], 'left')),
+        child: clipped,
+      );
+    }
+    return clipped;
   }
 
   Widget _version(Map<String, dynamic> json) {
@@ -625,8 +850,43 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final palette = config.palette;
     final action = asString(json['action']);
     final radius = asInt(json['cornerRadiusDp'], 10).toDouble();
+    final padding = asDouble(json['paddingDp'], 14);
+    // Generic content card: any nested components, no avatar/title layout.
+    final children = asList(json['children']);
+    if (children.isNotEmpty) {
+      final gap = asDouble(json['spacingDp'], 8);
+      final built = children
+          .map((child) => UiComponent.fromJson(asMap(child)))
+          .where((component) => _isVisible(component.json))
+          .toList();
+      final card = Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(padding),
+        decoration: BoxDecoration(
+          color: _color(json, palette.surface),
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: palette.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < built.length; index++) ...[
+              _buildComponent(built[index]),
+              if (index < built.length - 1 && gap > 0) SizedBox(height: gap),
+            ],
+          ],
+        ),
+      );
+      if (action.isEmpty) return card;
+      return InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: () => onAction(action),
+        child: card,
+      );
+    }
+    final iconName = asString(json['icon']);
     final card = Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         color: _color(json, palette.surface),
         borderRadius: BorderRadius.circular(radius),
@@ -635,16 +895,18 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: palette.primary.withOpacity(0.12),
-            child: Icon(
-              iconFor(asString(json['icon'], 'ic_placeholder')),
-              size: 22,
-              color: palette.primary,
+          if (iconName.isNotEmpty) ...[
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: palette.primary.withOpacity(0.12),
+              child: Icon(
+                iconFor(iconName),
+                size: 22,
+                color: palette.primary,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -653,7 +915,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   asString(json['title']),
                   style: TextStyle(
                     color: _color(json, palette.onSurface),
-                    fontSize: 15,
+                    fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -948,6 +1210,13 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       RegExp(r'\{\{money:(\w+)\}\}'),
       (match) => formatMoney(data == null ? 0 : toAmount(data[match[1]!])),
     );
+    final formData = widget.formData;
+    if (formData != null) {
+      out = out.replaceAllMapped(
+        RegExp(r'\{\{form:(\w+)\}\}'),
+        (match) => formData[match[1]!] ?? '',
+      );
+    }
     if (data != null) {
       out = out.replaceAllMapped(
         RegExp(r'\{\{(\w+)\}\}'),
@@ -1011,5 +1280,133 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       default:
         return Alignment.centerLeft;
     }
+  }
+}
+
+/// Self-contained text input used by the `field` component. Keeps its own
+/// [TextEditingController] so typing never loses cursor/selection state,
+/// while mirroring every keystroke into the shared form map.
+class _FormField extends StatefulWidget {
+  const _FormField({
+    required this.json,
+    required this.initial,
+    required this.palette,
+    required this.onChanged,
+  });
+
+  final Map<String, dynamic> json;
+  final String initial;
+  final Palette palette;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_FormField> createState() => _FormFieldState();
+}
+
+class _FormFieldState extends State<_FormField> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+  bool _pickingDate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FormField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sync external changes (e.g. form reset) without clobbering typing.
+    if (widget.initial != oldWidget.initial &&
+        widget.initial != _controller.text &&
+        !_focusNode.hasFocus) {
+      _controller.text = widget.initial;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  TextInputType _keyboardType(String type) {
+    switch (type) {
+      case 'number':
+        return TextInputType.number;
+      case 'phone':
+        return TextInputType.phone;
+      case 'email':
+        return TextInputType.emailAddress;
+      case 'date':
+        return TextInputType.datetime;
+      default:
+        return TextInputType.text;
+    }
+  }
+
+  Future<void> _pickDate() async {
+    if (_pickingDate) return;
+    _pickingDate = true;
+    try {
+      final now = DateTime.now();
+      final initial = DateTime.tryParse(_controller.text) ??
+          DateTime(now.year, now.month, now.day);
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: initial.isAfter(now) ? now : initial,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(now.year + 5, 12, 31),
+      );
+      if (picked != null && mounted) {
+        final text =
+            '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+        _controller.text = text;
+        widget.onChanged(text);
+      }
+    } finally {
+      _pickingDate = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final json = widget.json;
+    final type = asString(json['inputType'], 'text');
+    final isDate = type == 'date';
+    final label = asString(json['label']);
+    final isRequired = asBool(json['required']);
+    final palette = widget.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              isRequired ? '$label *' : label,
+              style: TextStyle(
+                color: palette.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          readOnly: isDate,
+          obscureText: type == 'password',
+          maxLines: asBool(json['multiline']) ? 4 : 1,
+          keyboardType: isDate ? TextInputType.datetime : _keyboardType(type),
+          onTap: isDate ? _pickDate : null,
+          onChanged: widget.onChanged,
+          decoration: fieldDecoration(palette, asString(json['hint'])),
+        ),
+      ],
+    );
   }
 }
