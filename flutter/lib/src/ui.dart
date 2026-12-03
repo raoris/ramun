@@ -18,6 +18,7 @@ import 'placeholder_screen.dart';
 import 'profile.dart';
 import 'server_ui.dart';
 import 'shell.dart';
+import 'swipe_pager.dart';
 import 'update.dart';
 
 class AlsefaApp extends StatefulWidget {
@@ -37,6 +38,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   bool _loading = true;
   int _dataVersion = 0;
   final Map<String, String> _formData = <String, String>{};
+  final Map<String, int> _pageIndexes = <String, int>{};
 
   @override
   void initState() {
@@ -473,6 +475,45 @@ class _AlsefaAppState extends State<AlsefaApp> {
       );
     }
     final configured = config.screenById(_screen);
+    final swipe = configured?.swipe;
+    if (swipe != null && swipe.hasPages) {
+      if (!swipe.enabled) {
+        // Swipe disabled → render the first visible page statically.
+        for (final page in swipe.pages) {
+          if (page.visible && page.screen.isNotEmpty) {
+            return _buildScreenFor(config, page.screen);
+          }
+        }
+      } else {
+        // Module pager: one reusable PageView per module; page index is
+        // kept in the shell so it survives navigating away and back.
+        return ModulePager(
+          config: config,
+          swipe: swipe,
+          moduleId: _screen,
+          initialPage: _pageIndexes[_screen] ?? 0,
+          onPageChanged: (index) => _pageIndexes[_screen] = index,
+          pageBuilder: (screenId) => _buildScreenFor(config, screenId),
+        );
+      }
+    }
+    return _buildScreenFor(config, _screen);
+  }
+
+  /// Renders one screen id (used both for the current screen and for
+  /// module-pager pages). Pages skip their own swipe config so pagers
+  /// never nest.
+  Widget _buildScreenFor(RemoteConfig config, String screenId) {
+    final repository = _repository;
+    if (repository == null) {
+      return Center(
+        child: Text(
+          'Local storage is not available.',
+          style: TextStyle(color: config.palette.muted),
+        ),
+      );
+    }
+    final configured = config.screenById(screenId);
     if (configured != null &&
         (configured.components.isNotEmpty || configured.silent)) {
       return ServerDrivenScreen(
@@ -485,10 +526,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
         onFormChange: (key, value) => setState(() => _formData[key] = value),
       );
     }
-    if (_screen == 'home') {
+    if (screenId == 'home') {
       return HomeView(config: config, onAction: _handleAction);
     }
-    if (_screen == 'patient_registration') {
+    if (screenId == 'patient_registration') {
       return PatientRegistrationScreen(
         config: config,
         repository: repository,
@@ -496,22 +537,22 @@ class _AlsefaAppState extends State<AlsefaApp> {
         onSaved: () => _handleAction('patients'),
       );
     }
-    if (_screen == 'files_media') {
+    if (screenId == 'files_media') {
       return FilesMediaScreen(config: config, repository: repository);
     }
-    if (_screen == 'backup_restore') {
+    if (screenId == 'backup_restore') {
       return BackupRestoreScreen(config: config, repository: repository);
     }
-    if (_screen == 'profile') {
+    if (screenId == 'profile') {
       return ProfileScreen(
         config: config,
         onAction: _handleAction,
       );
     }
-    final screen = config.screenById(_screen) ??
+    final screen = config.screenById(screenId) ??
         ScreenConfig(
-          id: _screen,
-          title: _screen.replaceAll('_', ' '),
+          id: screenId,
+          title: screenId.replaceAll('_', ' '),
           message: 'This feature will be available soon.',
           icon: 'ic_placeholder',
           actions: const <ActionConfig>[],

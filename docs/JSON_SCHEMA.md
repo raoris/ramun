@@ -98,6 +98,44 @@ Unknown types **reject the payload** (safe fallback to last-known-good), includi
 
 **Actions:** built-ins now include `refresh_data` (invalidate data cache; nav action may set snackbar `value`), `clear_data` (confirm + wipe local DB) and `submit_form` (validates required `field` bindings of the current screen, then shows the nav action's `value`; form values persist for `{{form:key}}`).
 
+## Swipe (module pager)
+
+Any screen can become a horizontally swipeable module: a single reusable
+Dart `PageView` engine (`swipe_pager.dart::ModulePager`) renders the
+listed pages. Swipe direction works both ways (left↔right). Page order,
+ids, visibility and enable/disable are pure JSON — add, remove or
+reorder pages without rebuilding the APK (referenced screens must
+already exist with components or be known screens).
+
+```json
+"swipe": {
+  "enabled": true,
+  "indicator": true,
+  "pages": [
+    {"screen": "patients_list", "visible": true},
+    {"screen": "patient_registration"},
+    {"screen": "reports", "visible": false}
+  ]
+}
+```
+
+| Key | Type | Description |
+|---|---|---|
+| `enabled` | bool (default true) | `false` → no swiping; first visible page renders statically |
+| `indicator` | bool (default true) | Dots overlay at the bottom center of the pager |
+| `pages[].screen` | string | **Required.** Screen id rendered as that page |
+| `pages[].visible` | bool (default true) | Hidden pages are skipped entirely |
+
+Rules:
+- Each module keeps its **own** page index (stored in the app shell), so
+  switching modules and coming back restores the exact page.
+- Each page keeps its **vertical scroll position** (`PageStorageKey`)
+  and form state (shared `formData`) across page/module switches.
+- Pages render **without their own swipe config** — pagers never nest.
+- Unknown page screen ids are a validation **warning** (placeholder
+  renders). Unknown component types remain hard errors.
+- Zero config change for existing screens: no `swipe` key → no pager.
+
 ## Module object (Phase 2 schema, Phase 3 activation)
 
 ```json

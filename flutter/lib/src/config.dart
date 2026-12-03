@@ -392,7 +392,9 @@ class ScreenConfig {
     this.centerX = false,
     this.spacing = 12,
     this.silent = false,
-  }) : padding = padding ?? ScreenPadding();
+    SwipeConfig? swipe,
+  })  : padding = padding ?? ScreenPadding(),
+        swipe = swipe ?? const SwipeConfig();
 
   factory ScreenConfig.fromJson(Map<String, dynamic> json) => ScreenConfig(
         id: asString(json['id']),
@@ -413,6 +415,7 @@ class ScreenConfig {
         centerX: asBool(json['centerX'], false),
         spacing: asDouble(json['spacingDp'], 12),
         silent: asBool(json['silent'], false),
+        swipe: SwipeConfig.fromJson(asMap(json['swipe'])),
       );
 
   final String id;
@@ -427,6 +430,46 @@ class ScreenConfig {
   final bool centerX;
   final double spacing;
   final bool silent;
+
+  /// Horizontal page-swipe configuration (module pager).
+  final SwipeConfig swipe;
+}
+
+/// One swipeable page inside a module: renders the referenced screen.
+class SwipePage {
+  SwipePage({required this.screen, this.visible = true});
+
+  factory SwipePage.fromJson(Map<String, dynamic> json) => SwipePage(
+        screen: asString(json['screen']),
+        visible: asBool(json['visible'], true),
+      );
+
+  final String screen;
+  final bool visible;
+}
+
+/// `swipe` block of a screen: turns the screen into a PageView whose
+/// pages are other screens. Order/visibility/enabled are JSON-only.
+class SwipeConfig {
+  SwipeConfig({
+    this.enabled = true,
+    this.indicator = true,
+    this.pages = const <SwipePage>[],
+  });
+
+  factory SwipeConfig.fromJson(Map<String, dynamic> json) => SwipeConfig(
+        enabled: asBool(json['enabled'], true),
+        indicator: asBool(json['indicator'], true),
+        pages: asList(json['pages'])
+            .map((page) => SwipePage.fromJson(asMap(page)))
+            .toList(),
+      );
+
+  final bool enabled;
+  final bool indicator;
+  final List<SwipePage> pages;
+
+  bool get hasPages => pages.any((page) => page.visible);
 }
 
 class RemoteConfig {

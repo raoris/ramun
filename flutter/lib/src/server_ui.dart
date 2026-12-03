@@ -87,6 +87,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         .toList();
     if (footer.isEmpty) {
       return SingleChildScrollView(
+        key: PageStorageKey<String>('scroll_${screen.id}'),
         padding: screen.padding.asInsets,
         child: Center(child: _constrain(column)),
       );
@@ -99,6 +100,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                key: PageStorageKey<String>('scroll_${screen.id}'),
                 padding: screen.padding.asInsets,
                 child: column,
               ),

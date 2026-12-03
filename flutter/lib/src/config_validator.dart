@@ -122,6 +122,7 @@ class ConfigValidator {
     }
 
     final screenIds = <String>{};
+    final pendingPageRefs = <MapEntry<String, String>>[];
     final screensRaw = json['screens'];
     if (screensRaw is! List) {
       errors.add('screens must be an array');
@@ -157,6 +158,45 @@ class ConfigValidator {
         if (screen['maxWidth'] != null && _int(screen['maxWidth']) == null) {
           errors.add('screens[$id].maxWidth must be an integer');
         }
+        final swipeRaw = screen['swipe'];
+        if (swipeRaw != null) {
+          if (swipeRaw is! Map) {
+            errors.add('screens[$id].swipe must be an object');
+          } else {
+            final swipe = Map<String, dynamic>.from(swipeRaw);
+            if (swipe['enabled'] != null && swipe['enabled'] is! bool) {
+              errors.add('screens[$id].swipe.enabled must be a boolean');
+            }
+            if (swipe['indicator'] != null && swipe['indicator'] is! bool) {
+              errors.add('screens[$id].swipe.indicator must be a boolean');
+            }
+            final pages = swipe['pages'];
+            if (pages != null && pages is! List) {
+              errors.add('screens[$id].swipe.pages must be an array');
+            } else if (pages is List) {
+              for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+                final page = pages[pageIndex];
+                if (page is! Map) {
+                  errors.add(
+                    'screens[$id].swipe.pages[$pageIndex] must be an object',
+                  );
+                  continue;
+                }
+                final target = asString(asMap(page)['screen']);
+                if (target.isEmpty) {
+                  errors.add(
+                    'screens[$id].swipe.pages[$pageIndex] is missing screen',
+                  );
+                  continue;
+                }
+                pendingPageRefs.add(MapEntry(
+                  'screens[$id].swipe.pages[$pageIndex]',
+                  target,
+                ));
+              }
+            }
+          }
+        }
         final screenActions = screen['actions'];
         if (screenActions != null && screenActions is! List) {
           errors.add('screens[$id].actions must be an array');
@@ -167,6 +207,15 @@ class ConfigValidator {
             }
           }
         }
+      }
+    }
+
+    // Swipe page targets must point at real screens (warning: the
+    // renderer falls back to a placeholder for unknown ids).
+    for (final ref in pendingPageRefs) {
+      if (!screenIds.contains(ref.value) &&
+          !implicitScreenIds.contains(ref.value)) {
+        warnings.add('${ref.key} references unknown screen: ${ref.value}');
       }
     }
 
