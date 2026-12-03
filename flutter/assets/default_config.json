@@ -256,7 +256,29 @@
             }
           ]
         }
-      ]
+      ],
+      "swipe": {
+        "enabled": true,
+        "indicator": true,
+        "pages": [
+          {
+            "screen": "home",
+            "visible": true
+          },
+          {
+            "screen": "book_appointment",
+            "visible": true
+          },
+          {
+            "screen": "patient_registration",
+            "visible": true
+          },
+          {
+            "screen": "profile",
+            "visible": true
+          }
+        ]
+      }
     },
     {
       "id": "book_appointment",
