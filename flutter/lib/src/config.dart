@@ -247,17 +247,29 @@ class BottomNavConfig {
 }
 
 class NavAction {
-  NavAction({required this.type, required this.target, required this.value});
+  NavAction({
+    required this.type,
+    required this.target,
+    required this.value,
+    this.pageScreen = '',
+    this.page = -1,
+  });
 
   factory NavAction.fromJson(Map<String, dynamic> json) => NavAction(
         type: asString(json['type'], 'go'),
         target: asString(json['target'], asString(json['action'])),
         value: asString(json['value']),
+        pageScreen: asString(json['pageScreen']),
+        page: asInt(json['page'], -1),
       );
 
   final String type;
   final String target;
   final String value;
+
+  /// Optional swipe-page target within [target]'s swipe module.
+  final String pageScreen;
+  final int page;
 }
 
 class NavigationConfig {

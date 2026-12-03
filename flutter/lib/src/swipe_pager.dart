@@ -60,6 +60,22 @@ class _ModulePagerState extends State<ModulePager> {
   }
 
   @override
+  void didUpdateWidget(covariant ModulePager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final count = _pages.length;
+    if (count == 0) return;
+    final target = widget.initialPage.clamp(0, count - 1).toInt();
+    if (target != _index && _controller.hasClients) {
+      _controller.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+      _index = target;
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

@@ -130,7 +130,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
     if (configured != null) {
       switch (configured.type) {
         case 'go':
-          setState(() => _screen = configured.target);
+          _goTo(configured.target,
+              pageScreen: configured.pageScreen, page: configured.page);
           return;
         case 'message':
           _showSnack(configured.value.isEmpty ? resolved : configured.value);
@@ -156,6 +157,61 @@ class _AlsefaAppState extends State<AlsefaApp> {
       }
     }
     await _handleBuiltin(resolved);
+  }
+
+  /// Navigate to [target] screen. If [pageScreen]/[page] is provided and
+  /// the target is a swipe module, jump to that page.
+  void _goTo(String target, {String pageScreen = '', int page = -1}) {
+    final config = _config;
+    var pageIndex = page;
+    if (pageIndex < 0 && pageScreen.isNotEmpty && config != null) {
+      final screen = config.screenById(target);
+      final pages = screen?.swipe.pages
+              .where((p) => p.visible && p.screen.isNotEmpty)
+              .toList() ??
+          const <SwipePage>[];
+      for (var i = 0; i < pages.length; i++) {
+        if (pages[i].screen == pageScreen) {
+          pageIndex = i;
+          break;
+        }
+      }
+    }
+    setState(() {
+      _screen = target;
+      if (pageIndex >= 0) _pageIndexes[target] = pageIndex;
+    });
+  }
+
+  /// Resolve the bottom-nav/rail selection id for the current screen.
+  /// When inside a swipe module, highlight the item whose nav action
+  /// targets the active page.
+  String _effectiveNavCurrent(RemoteConfig config) {
+    final screen = config.screenById(_screen);
+    if (screen == null || !screen.swipe.hasPages) return _screen;
+    final pages = screen.swipe.pages
+        .where((p) => p.visible && p.screen.isNotEmpty)
+        .toList();
+    final index =
+        (_pageIndexes[_screen] ?? 0).clamp(0, pages.isEmpty ? 0 : pages.length - 1);
+    final currentPageScreen = pages.isEmpty ? '' : pages[index].screen;
+    for (final item in config.bottomNavigation.items) {
+      final navAction = config.navigation.actions[item.action];
+      if (navAction != null &&
+          navAction.type == 'go' &&
+          navAction.target == _screen &&
+          navAction.pageScreen == currentPageScreen) {
+        return item.id;
+      }
+      if (item.action == currentPageScreen || item.id == currentPageScreen) {
+        return item.id;
+      }
+    }
+    // Fallback: if current page screen itself is a nav item id
+    for (final item in config.bottomNavigation.items) {
+      if (item.id == currentPageScreen) return item.id;
+    }
+    return _screen;
   }
 
   String _resolveAlias(RemoteConfig config, String action) {
@@ -394,6 +450,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
         final extendedRail = constraints.maxWidth >= 1400;
+        final navCurrent = _effectiveNavCurrent(config);
         final screen = Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -410,7 +467,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
               screen,
               AlsefaBottomNav(
                 config: config,
-                current: _screen,
+                current: navCurrent,
                 onNavigate: _handleAction,
               ),
             ],
@@ -420,7 +477,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
           children: [
             AlsefaRail(
               config: config,
-              current: _screen,
+              current: navCurrent,
               extended: extendedRail,
               onNavigate: _handleAction,
             ),

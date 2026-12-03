@@ -117,28 +117,28 @@
         "id": "home",
         "label": "Home",
         "icon": "ic_home",
-        "action": "home",
+        "action": "nav_home",
         "visible": true
       },
       {
         "id": "appointments",
         "label": "Appointments",
         "icon": "ic_appointments",
-        "action": "appointments",
+        "action": "nav_appointments",
         "visible": true
       },
       {
         "id": "patients",
         "label": "Patients",
         "icon": "ic_patients",
-        "action": "patients",
+        "action": "nav_patients",
         "visible": true
       },
       {
         "id": "profile",
         "label": "Profile",
         "icon": "ic_profile",
-        "action": "profile",
+        "action": "nav_profile",
         "visible": true
       }
     ]
@@ -169,6 +169,26 @@
       "refresh_dashboard": {
         "type": "refresh_data",
         "value": "Overview refreshed"
+      },
+      "nav_home": {
+        "type": "go",
+        "target": "home",
+        "pageScreen": "home"
+      },
+      "nav_appointments": {
+        "type": "go",
+        "target": "home",
+        "pageScreen": "book_appointment"
+      },
+      "nav_patients": {
+        "type": "go",
+        "target": "home",
+        "pageScreen": "patient_registration"
+      },
+      "nav_profile": {
+        "type": "go",
+        "target": "home",
+        "pageScreen": "profile"
       }
     }
   },
