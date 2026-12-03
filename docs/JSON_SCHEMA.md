@@ -36,6 +36,7 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `maxWidth` | int | 960 | **New** — inner content max width; `0` = unconstrained (full width, e.g. home) |
 | `centerX` | bool | false | **New** — horizontally center inner content |
 | `spacingDp` | int | 12 | **New** — gap between consecutive components (home: 8) |
+| `silent` | bool | false | **New** — render nothing (retired stub screens) |
 
 ## Navigation object
 

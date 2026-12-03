@@ -18,6 +18,8 @@ class ServerDrivenScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `silent` screens intentionally render nothing (retired stubs).
+    if (screen.silent) return const SizedBox.shrink();
     final components =
         screen.components.where((component) => _isVisible(component.json)).toList();
     final column = Column(

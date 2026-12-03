@@ -341,20 +341,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
     );
   }
 
-  void _startNewPatient() {
-    setState(() {
-      _editingPatient = null;
-      _screen = 'patient_registration';
-    });
-  }
-
-  void _editPatient(Patient patient) {
-    setState(() {
-      _editingPatient = patient;
-      _screen = 'patient_registration';
-    });
-  }
-
   Widget _buildScreen(RemoteConfig config) {
     final repository = _repository;
     if (repository == null) {
@@ -366,7 +352,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
       );
     }
     final configured = config.screenById(_screen);
-    if (configured != null && configured.components.isNotEmpty) {
+    if (configured != null &&
+        (configured.components.isNotEmpty || configured.silent)) {
       return ServerDrivenScreen(
         config: config,
         screen: configured,
@@ -390,26 +377,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
         patient: _editingPatient,
         onSaved: () => _handleAction('patients'),
       );
-    }
-    if (_screen == 'patients') {
-      return PatientsManagementScreen(
-        config: config,
-        repository: repository,
-        onRegister: _startNewPatient,
-        onEdit: _editPatient,
-      );
-    }
-    if (_screen == 'appointments' || _screen == 'schedule') {
-      return ScheduleScreen(config: config, repository: repository);
-    }
-    if (_screen == 'treatment_plans' || _screen == 'treatment_management') {
-      return TreatmentScreen(config: config, repository: repository);
-    }
-    if (_screen == 'patient_progress' || _screen == 'patient_accounts') {
-      return PatientAccountsScreen(config: config, repository: repository);
-    }
-    if (_screen == 'financial_reports') {
-      return FinancialReportsScreen(config: config, repository: repository);
     }
     if (_screen == 'files_media') {
       return FilesMediaScreen(config: config, repository: repository);

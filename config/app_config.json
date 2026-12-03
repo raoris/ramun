@@ -437,7 +437,8 @@
       "title": "Treatment Plans",
       "message": "Review your personalized treatment plan, sessions and recovery milestones.",
       "icon": "ic_treatment",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "exercise_library",
@@ -451,7 +452,8 @@
       "title": "Patient Progress",
       "message": "Track mobility goals, completed sessions and measured progress over time.",
       "icon": "ic_progress",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "contact_us",
@@ -603,14 +605,16 @@
           "action": "book_appointment",
           "style": "primary"
         }
-      ]
+      ],
+      "silent": true
     },
     {
       "id": "patients",
       "title": "Patients",
       "message": "Patient records and care overview for the Alsefa care team.",
       "icon": "ic_patients",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "profile",
@@ -749,28 +753,32 @@
       "title": "Schedule & Rush-Hour Tracker",
       "message": "Patient arrivals, session times and rush-hour activity.",
       "icon": "ic_schedule",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "treatment_management",
       "title": "Treatment Management",
       "message": "Assessments, therapy plans and daily session completion.",
       "icon": "ic_treatment",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "patient_accounts",
       "title": "Patient Accounts",
       "message": "Payments, dues, advances and transaction history.",
       "icon": "ic_accounts",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "financial_reports",
       "title": "Financial Reports",
       "message": "Income, expenses and net balance reports.",
       "icon": "ic_finance",
-      "actions": []
+      "actions": [],
+      "silent": true
     },
     {
       "id": "files_media",
