@@ -141,7 +141,8 @@
         "action": "nav_profile",
         "visible": true
       }
-    ]
+    ],
+    "backgroundOpacity": 0.3
   },
   "navigation": {
     "startScreen": "home",

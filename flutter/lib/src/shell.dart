@@ -162,7 +162,9 @@ class AlsefaBottomNav extends StatelessWidget {
       height: config.bottomNavigation.height + 12,
       child: NavigationBar(
         height: config.bottomNavigation.height + 12,
-        backgroundColor: palette.surface,
+        backgroundColor: palette.surface.withOpacity(
+          config.bottomNavigation.backgroundOpacity.clamp(0.0, 1.0).toDouble(),
+        ),
         indicatorColor: palette.primary.withOpacity(0.14),
         selectedIndex: index < 0 ? 0 : index,
         onDestinationSelected: (value) => onNavigate(items[value].action),

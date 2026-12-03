@@ -233,16 +233,22 @@ class GridConfig {
 }
 
 class BottomNavConfig {
-  BottomNavConfig({required this.height, required this.items});
+  BottomNavConfig({
+    required this.height,
+    required this.items,
+    this.backgroundOpacity = 1.0,
+  });
 
   factory BottomNavConfig.fromJson(Map<String, dynamic> json) => BottomNavConfig(
         height: asInt(json['heightDp'], 56).toDouble(),
+        backgroundOpacity: asDouble(json['backgroundOpacity'], 1.0),
         items: asList(json['items'])
             .map((item) => NavItem.fromJson(asMap(item)))
             .toList(),
       );
 
   final double height;
+  final double backgroundOpacity;
   final List<NavItem> items;
 }
 
