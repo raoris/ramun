@@ -328,7 +328,8 @@
             "visible": true
           }
         ],
-        "indicatorBottomDp": 1
+        "indicatorBottomDp": 1,
+        "indicatorBgOpacity": 0.3
       }
     },
     {
@@ -1167,7 +1168,8 @@
             "screen": "about_alsefa",
             "visible": true
           }
-        ]
+        ],
+        "indicatorBgOpacity": 0.3
       }
     }
   ],
