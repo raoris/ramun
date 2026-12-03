@@ -454,12 +454,24 @@ class SwipeConfig {
   const SwipeConfig({
     this.enabled = true,
     this.indicator = true,
+    this.indicatorBottomDp = 3,
+    this.indicatorDotDp = 7,
+    this.indicatorGapDp = 4,
+    this.indicatorPaddingHDp = 10,
+    this.indicatorPaddingVDp = 6,
+    this.indicatorBgOpacity = 0.92,
     this.pages = const <SwipePage>[],
   });
 
   factory SwipeConfig.fromJson(Map<String, dynamic> json) => SwipeConfig(
         enabled: asBool(json['enabled'], true),
         indicator: asBool(json['indicator'], true),
+        indicatorBottomDp: asDouble(json['indicatorBottomDp'], 3),
+        indicatorDotDp: asDouble(json['indicatorDotDp'], 7),
+        indicatorGapDp: asDouble(json['indicatorGapDp'], 4),
+        indicatorPaddingHDp: asDouble(json['indicatorPaddingHDp'], 10),
+        indicatorPaddingVDp: asDouble(json['indicatorPaddingVDp'], 6),
+        indicatorBgOpacity: asDouble(json['indicatorBgOpacity'], 0.92),
         pages: asList(json['pages'])
             .map((page) => SwipePage.fromJson(asMap(page)))
             .toList(),
@@ -467,6 +479,12 @@ class SwipeConfig {
 
   final bool enabled;
   final bool indicator;
+  final double indicatorBottomDp;
+  final double indicatorDotDp;
+  final double indicatorGapDp;
+  final double indicatorPaddingHDp;
+  final double indicatorPaddingVDp;
+  final double indicatorBgOpacity;
   final List<SwipePage> pages;
 
   bool get hasPages => pages.any((page) => page.visible);

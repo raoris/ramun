@@ -123,6 +123,11 @@ already exist with components or be known screens).
 |---|---|---|
 | `enabled` | bool (default true) | `false` → no swiping; first visible page renders statically |
 | `indicator` | bool (default true) | Dots overlay at the bottom center of the pager |
+| `indicatorBottomDp` | number (default 3) | Bottom offset of indicator overlay |
+| `indicatorDotDp` | number (default 7) | Dot diameter |
+| `indicatorGapDp` | number (default 4) | Touch-padding around each dot |
+| `indicatorPaddingHDp` / `indicatorPaddingVDp` | number | Inner padding of indicator pill (defaults 10/6) |
+| `indicatorBgOpacity` | number (0..1, default 0.92) | Indicator pill background opacity |
 | `pages[].screen` | string | **Required.** Screen id rendered as that page |
 | `pages[].visible` | bool (default true) | Hidden pages are skipped entirely |
 

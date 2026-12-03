@@ -93,13 +93,17 @@ class _ModulePagerState extends State<ModulePager> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 1,
+            bottom: widget.swipe.indicatorBottomDp,
             child: Center(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.swipe.indicatorPaddingHDp,
+                  vertical: widget.swipe.indicatorPaddingVDp,
+                ),
                 decoration: BoxDecoration(
-                  color: palette.surface.withOpacity(0.92),
+                  color: palette.surface.withOpacity(
+                    widget.swipe.indicatorBgOpacity.clamp(0.0, 1.0).toDouble(),
+                  ),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: palette.border),
                 ),
@@ -115,10 +119,10 @@ class _ModulePagerState extends State<ModulePager> {
                           curve: Curves.easeOutCubic,
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(4),
+                          padding: EdgeInsets.all(widget.swipe.indicatorGapDp),
                           child: Container(
-                            width: 7,
-                            height: 7,
+                            width: widget.swipe.indicatorDotDp,
+                            height: widget.swipe.indicatorDotDp,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: i == _index

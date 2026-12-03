@@ -277,7 +277,8 @@
             "screen": "profile",
             "visible": true
           }
-        ]
+        ],
+        "indicatorBottomDp": 1
       }
     },
     {
