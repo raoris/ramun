@@ -549,7 +549,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
           swipe: swipe,
           moduleId: _screen,
           initialPage: _pageIndexes[_screen] ?? 0,
-          onPageChanged: (index) => _pageIndexes[_screen] = index,
+          onPageChanged: (index) =>
+              setState(() => _pageIndexes[_screen] = index),
           pageBuilder: (screenId) => _buildScreenFor(config, screenId),
         );
       }
