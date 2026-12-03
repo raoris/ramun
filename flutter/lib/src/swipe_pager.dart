@@ -93,7 +93,7 @@ class _ModulePagerState extends State<ModulePager> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 3,
+            bottom: 1,
             child: Center(
               child: Container(
                 padding:
