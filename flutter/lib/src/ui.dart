@@ -192,8 +192,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
     final pages = screen.swipe.pages
         .where((p) => p.visible && p.screen.isNotEmpty)
         .toList();
-    final index =
-        (_pageIndexes[_screen] ?? 0).clamp(0, pages.isEmpty ? 0 : pages.length - 1);
+    final index = (_pageIndexes[_screen] ?? 0)
+        .clamp(0, pages.isEmpty ? 0 : pages.length - 1)
+        .toInt();
     final currentPageScreen = pages.isEmpty ? '' : pages[index].screen;
     for (final item in config.bottomNavigation.items) {
       final navAction = config.navigation.actions[item.action];
