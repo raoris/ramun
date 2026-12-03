@@ -165,6 +165,10 @@
       "refresh_settings": {
         "type": "refresh_data",
         "value": "Settings refreshed"
+      },
+      "refresh_dashboard": {
+        "type": "refresh_data",
+        "value": "Overview refreshed"
       }
     }
   },
@@ -750,7 +754,128 @@
       "title": "Management Dashboard",
       "message": "Clinic activity, patient counts and financial overview.",
       "icon": "ic_dashboard",
-      "actions": []
+      "actions": [],
+      "maxWidth": 0,
+      "spacingDp": 0,
+      "padding": {
+        "top": 12,
+        "bottom": 24,
+        "horizontal": 16
+      },
+      "components": [
+        {
+          "type": "row",
+          "gapDp": 8,
+          "children": [
+            {
+              "type": "heading",
+              "text": "Overview",
+              "color": "$primary",
+              "sizeDp": 15,
+              "weight": "700",
+              "align": "left",
+              "paddingDp": 8,
+              "flex": 1
+            },
+            {
+              "type": "button",
+              "label": "Refresh",
+              "action": "refresh_dashboard",
+              "style": "secondary",
+              "icon": "ic_refresh",
+              "iconSizeDp": 16,
+              "color": "$secondary",
+              "borderColor": "$border",
+              "heightDp": 44,
+              "cornerRadiusDp": 8,
+              "fullWidth": false
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "stats",
+          "data": "dashboard_summary",
+          "loading": true,
+          "columns": 2,
+          "responsiveColumns": {
+            "900": 4,
+            "560": 3
+          },
+          "aspectRatio": 1.8,
+          "spacingDp": 8,
+          "items": [
+            {
+              "label": "Patients",
+              "value": "{{patients}}"
+            },
+            {
+              "label": "Today visits",
+              "value": "{{todayVisits}}"
+            },
+            {
+              "label": "Today sessions",
+              "value": "{{todaySessions}}"
+            },
+            {
+              "label": "Completed sessions",
+              "value": "{{completedSessions}}"
+            },
+            {
+              "label": "Documents",
+              "value": "{{documents}}"
+            },
+            {
+              "label": "Treatments",
+              "value": "{{treatments}}"
+            },
+            {
+              "label": "Income",
+              "value": "{{money:income}}"
+            },
+            {
+              "label": "Expenses",
+              "value": "{{money:expenses}}"
+            },
+            {
+              "label": "Net balance",
+              "value": "{{money:balance}}"
+            },
+            {
+              "label": "Pending sync",
+              "value": "{{pendingSync}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 16
+        },
+        {
+          "type": "heading",
+          "text": "Quick modules",
+          "color": "$primary",
+          "sizeDp": 15,
+          "weight": "700",
+          "align": "left",
+          "paddingDp": 8
+        },
+        {
+          "type": "grid",
+          "source": "grid",
+          "style": "tonal",
+          "iconFor": "action",
+          "aspectRatio": 1.9,
+          "responsiveColumns": {
+            "900": 4,
+            "560": 3,
+            "0": 2
+          }
+        }
+      ]
     },
     {
       "id": "schedule",

@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 import 'shell.dart';
+import 'ui_kit.dart' show formatMoney, iconForAction, toAmount;
 
 class ServerDrivenScreen extends StatefulWidget {
   const ServerDrivenScreen({
@@ -238,8 +239,63 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         return _stats(component.json);
       case 'container':
         return _container(component.json);
+      case 'row':
+        return _row(component.json);
       default:
         return _text(component.json);
+    }
+  }
+
+  Widget _row(Map<String, dynamic> json) {
+    final children = asList(json['children'])
+        .map((child) => UiComponent.fromJson(asMap(child)))
+        .where((component) => _isVisible(component.json))
+        .toList();
+    final gap = asDouble(json['gapDp'], 8);
+    return Row(
+      mainAxisAlignment: _mainAxisAlignment(asString(json['justify'])),
+      crossAxisAlignment: _crossAxisAlignment(asString(json['align'], 'center')),
+      children: [
+        for (var index = 0; index < children.length; index++) ...[
+          if (index > 0 && gap > 0) SizedBox(width: gap),
+          _rowChild(children[index]),
+        ],
+      ],
+    );
+  }
+
+  Widget _rowChild(UiComponent component) {
+    final flex = asInt(component.json['flex'], 0);
+    final child = _buildComponent(component);
+    if (flex > 0) return Expanded(flex: flex, child: child);
+    return child;
+  }
+
+  MainAxisAlignment _mainAxisAlignment(String value) {
+    switch (value) {
+      case 'center':
+        return MainAxisAlignment.center;
+      case 'end':
+        return MainAxisAlignment.end;
+      case 'spaceBetween':
+        return MainAxisAlignment.spaceBetween;
+      case 'spaceAround':
+        return MainAxisAlignment.spaceAround;
+      case 'spaceEvenly':
+        return MainAxisAlignment.spaceEvenly;
+      default:
+        return MainAxisAlignment.start;
+    }
+  }
+
+  CrossAxisAlignment _crossAxisAlignment(String value) {
+    switch (value) {
+      case 'start':
+        return CrossAxisAlignment.start;
+      case 'end':
+        return CrossAxisAlignment.end;
+      default:
+        return CrossAxisAlignment.center;
     }
   }
 
@@ -286,11 +342,35 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
   Widget _stats(Map<String, dynamic> json) {
     final source = asString(json['data']);
     if (source.isEmpty || widget.dataProvider == null) {
-      return _statsGrid(json, null);
+      return _statsGrid(json, source.isEmpty ? null : <String, dynamic>{});
     }
     return FutureBuilder<Map<String, dynamic>>(
       future: _data(source),
-      builder: (context, snapshot) => _statsGrid(json, snapshot.data),
+      builder: (context, snapshot) {
+        // First load with `loading: true` shows a progress card; refreshes
+        // keep the previous values on screen (matches the legacy dashboard).
+        if (asBool(json['loading'], false) &&
+            snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          final palette = config.palette;
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius:
+                  BorderRadius.circular(asDouble(json['cornerRadiusDp'], 8)),
+              border: Border.all(color: palette.border),
+            ),
+            child: LinearProgressIndicator(
+              minHeight: 3,
+              color: palette.primary,
+              backgroundColor: palette.border,
+            ),
+          );
+        }
+        return _statsGrid(json, snapshot.data ?? <String, dynamic>{});
+      },
     );
   }
 
@@ -389,7 +469,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         : level == 3
             ? 18
             : 22;
-    return Text(
+    final text = Text(
       _resolve(asString(json['text'])),
       textAlign: _textAlign(asString(json['align'], 'left')),
       style: TextStyle(
@@ -399,6 +479,12 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         letterSpacing: asDouble(json['letterSpacing']),
         height: 1.2,
       ),
+    );
+    final padding = asDouble(json['paddingDp'], 0);
+    if (padding <= 0) return text;
+    return Padding(
+      padding: EdgeInsets.only(bottom: padding),
+      child: text,
     );
   }
 
@@ -606,7 +692,10 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(iconFor(iconName), size: 18),
+              Icon(
+                iconFor(iconName),
+                size: asInt(json['iconSizeDp'], 18).toDouble(),
+              ),
               const SizedBox(width: 8),
               Text(label),
             ],
@@ -707,6 +796,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final grid = GridConfig.fromJson(data);
     final items = grid.items.where((item) => item.visible).toList();
     if (items.isEmpty) return const SizedBox.shrink();
+    final tonal = asString(data['style']) == 'tonal';
+    final iconFromAction = asString(data['iconFor']) == 'action';
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns =
@@ -723,6 +814,35 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           ),
           itemBuilder: (context, index) {
             final item = items[index];
+            final iconData = iconFromAction
+                ? iconForAction(item.action)
+                : iconFor(item.icon);
+            if (tonal) {
+              return FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.primary.withOpacity(0.12),
+                  foregroundColor: palette.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(grid.cornerRadius),
+                  ),
+                ),
+                onPressed: () => onAction(item.action),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(iconData, size: 22),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ],
+                ),
+              );
+            }
             return Material(
               color: Colors.transparent,
               child: InkWell(
@@ -738,7 +858,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(iconFor(item.icon), size: 32, color: palette.primary),
+                      Icon(iconData, size: 32, color: palette.primary),
                       const SizedBox(height: 8),
                       Text(
                         item.label,
@@ -814,7 +934,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     return colorFromHex(value, fallback);
   }
 
-  /// Resolves `{{feature:name}}` and `{{key}}` templates in component text.
+  /// Resolves `{{feature:name}}`, `{{money:key}}` and `{{key}}` templates
+  /// in component text. Money values are formatted exactly like the legacy
+  /// `formatMoney` helper (`৳` + two decimals).
   String _resolve(String text, [Map<String, dynamic>? data]) {
     if (!text.contains('{{')) return text;
     var out = text.replaceAllMapped(
@@ -822,10 +944,23 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       (match) =>
           config.featureEnabled(match[1]!) ? 'configured' : 'ready for integration',
     );
+    out = out.replaceAllMapped(
+      RegExp(r'\{\{money:(\w+)\}\}'),
+      (match) => formatMoney(data == null ? 0 : toAmount(data[match[1]!])),
+    );
     if (data != null) {
       out = out.replaceAllMapped(
         RegExp(r'\{\{(\w+)\}\}'),
-        (match) => '${data[match[1]!] ?? ''}',
+        (match) {
+          final value = data[match[1]!];
+          if (value == null) return '0';
+          if (value is double) {
+            return value == value.roundToDouble()
+                ? '${value.toInt()}'
+                : '$value';
+          }
+          return '$value';
+        },
       );
     }
     return out;

@@ -65,27 +65,29 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `feature` | string | Visible only if `features[name]` is true |
 | `action` | string | Tap action (validated against screens/aliases/actions) |
 | `source` | `banner \| grid` | Merge top-level `banner`/`grid` section; **source wins** over component keys (inline copies kept as fallback for APKs < v1.0.75) |
-| `responsiveColumns` | object | grid only: `{"1300":8,"900":6,"600":4}` — width≥key → columns, desc order, else `columns` |
+| `responsiveColumns` | object | grid/stats: `{"1300":8,"900":6,"600":4}` — width≥key → columns, desc order, else `columns` |
 | `color`, `backgroundColor`, `borderColor` | hex string | Palette overrides |
 | `paddingDp`, `marginDp`, `cornerRadiusDp`, `sizeDp` | int | Layout/styling (Phase 4 standardization) |
 
-**Registered types (14 built-ins):**
-`heading, text, icon, banner, card, button, buttons, grid, list, divider, spacer, version, stats, container`
-Unknown types **reject the payload** (safe fallback to last-known-good).
+**Registered types (15 built-ins):**
+`heading, text, icon, banner, card, button, buttons, grid, list, divider, spacer, version, stats, container, row`
+Unknown types **reject the payload** (safe fallback to last-known-good), including nested `children[]`.
 
 **Notable component props:**
 - `icon`: `circle`, `containerDp`, `background`, `borderColor`, `borderWidth`, `shadow` (avatar-style circle, e.g. profile)
-- `heading`/`text`: `letterSpacing`
-- `button`: `color`, `foregroundColor`, `borderColor`, `heightDp`, `cornerRadiusDp`, `fontSizeDp`, `weight` (all opt-in; absent → Material defaults)
+- `heading`/`text`: `letterSpacing`; `heading` also `paddingDp` (bottom padding, e.g. 8 to match legacy section titles)
+- `button`: `color`, `foregroundColor`, `borderColor`, `heightDp`, `cornerRadiusDp`, `fontSizeDp`, `weight`, `iconSizeDp`, `fullWidth`, `align` (all opt-in; absent → Material defaults)
+- `grid`: `style: "tonal"` (FilledButton.tonal tiles, e.g. dashboard quick modules), `iconFor: "action"` (derive icon from action name via legacy `iconForAction` mapping), `aspectRatio`, plus merged `source` keys
+- `row`: `children[]` (recursive components), `justify` (`start|center|end|spaceBetween|spaceAround|spaceEvenly`), `align` (`start|center|end`), `gapDp` (8); child `flex` (int > 0 → `Expanded`)
 - `version`: shows `Version <PackageInfo.version>` (`package_info_plus`)
-- `stats`: `data` (source id), `items[{label,value,labelSizeDp,valueSizeDp}]`, `columns`, `responsiveColumns`, `aspectRatio` (default 2.2), `spacingDp`
+- `stats`: `data` (source id), `items[{label,value,labelSizeDp,valueSizeDp}]`, `columns`, `responsiveColumns`, `aspectRatio` (default 2.2), `spacingDp`, `loading` (progress card on first load while data is pending)
 - `container`: `children[]` (recursive components), `paddingDp`(14), `cornerRadiusDp`(8), `color`, `borderColor`, `spacingDp`
 
 **Color tokens:** any `color`/`borderColor` may use `$primary $secondary $accent $surface $background $onSurface $onPrimary $muted $border` (theme palette, dark-mode safe) instead of a hex.
 
-**Templates:** `text`/`heading`/`button` labels and `stats` values support `{{feature:name}}` (→ `configured`/`ready for integration`) and `{{key}}` (from the component's `data` source map).
+**Templates:** `text`/`heading`/`button` labels and `stats` values support `{{feature:name}}` (→ `configured`/`ready for integration`), `{{key}}` (from the component's `data` source map; doubles format as whole numbers when integral), and `{{money:key}}` (→ `৳` + two decimals, identical to legacy `formatMoney`).
 
-**Data sources (registered in `ui.dart::_resolveData`):** `backup_status` → `{offline_mode, pending_sync}`. More sources are added as screens migrate.
+**Data sources (registered in `ui.dart::_resolveData`):** `backup_status` → `{offline_mode, pending_sync}`, `dashboard_summary` → `{patients, todayVisits, todaySessions, completedSessions, documents, treatments, income, expenses, balance, pendingSync, …}`. More sources are added as screens migrate.
 
 **Actions:** built-ins now include `refresh_data` (invalidate data cache; nav action may set snackbar `value`) and `clear_data` (confirm + wipe local DB).
 

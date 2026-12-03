@@ -395,6 +395,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
           'offline_mode': 'Active',
           'pending_sync': await repository.pendingSyncCount(),
         };
+      case 'dashboard_summary':
+        return Map<String, dynamic>.from(await repository.dashboardSummary());
       default:
         return <String, dynamic>{};
     }
@@ -423,13 +425,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     if (_screen == 'home') {
       return HomeView(config: config, onAction: _handleAction);
-    }
-    if (_screen == 'dashboard') {
-      return DashboardOverviewScreen(
-        config: config,
-        repository: repository,
-        onAction: _handleAction,
-      );
     }
     if (_screen == 'patient_registration') {
       return PatientRegistrationScreen(

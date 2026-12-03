@@ -50,6 +50,9 @@ class ConfigValidator {
     'divider',
     'spacer',
     'version',
+    'stats',
+    'container',
+    'row',
   };
 
   /// Typed entries accepted under `navigation.actions`.
@@ -376,6 +379,14 @@ class ConfigValidator {
       }
       if (!componentTypes.contains(type)) {
         errors.add('$source[$index] has unsupported component type: $type');
+      }
+      final children = Map<String, dynamic>.from(entry)['children'];
+      if (children is List) {
+        _validateComponentList(
+          children,
+          '$source[$index].children',
+          errors,
+        );
       }
     }
   }
