@@ -69,42 +69,42 @@
         "id": "patient_registration",
         "label": "Patient Registration",
         "icon": "ic_registration",
-        "action": "patient_registration",
+        "action": "home_mod_patient_registration",
         "visible": true
       },
       {
         "id": "schedule",
         "label": "Schedule & Appointment",
         "icon": "ic_schedule",
-        "action": "schedule",
+        "action": "home_mod_schedule",
         "visible": true
       },
       {
         "id": "treatment_plans",
         "label": "Treatment Plan",
         "icon": "ic_treatment",
-        "action": "treatment_plans",
+        "action": "home_mod_treatment_plans",
         "visible": true
       },
       {
         "id": "patient_accounts",
         "label": "Patient Accounts",
         "icon": "ic_accounts",
-        "action": "patient_accounts",
+        "action": "home_mod_patient_accounts",
         "visible": true
       },
       {
         "id": "financial_reports",
         "label": "Accounts Summary & Reports",
         "icon": "ic_finance",
-        "action": "financial_reports",
+        "action": "home_mod_financial_reports",
         "visible": true
       },
       {
         "id": "about_alsefa",
         "label": "About Us",
         "icon": "ic_about",
-        "action": "about_alsefa",
+        "action": "home_mod_about_alsefa",
         "visible": true
       }
     ]
@@ -189,6 +189,36 @@
         "type": "go",
         "target": "home",
         "pageScreen": "profile"
+      },
+      "home_mod_patient_registration": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "patient_registration"
+      },
+      "home_mod_schedule": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "schedule"
+      },
+      "home_mod_treatment_plans": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "treatment_plans"
+      },
+      "home_mod_patient_accounts": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "patient_accounts"
+      },
+      "home_mod_financial_reports": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "financial_reports"
+      },
+      "home_mod_about_alsefa": {
+        "type": "go",
+        "target": "home_modules",
+        "pageScreen": "about_alsefa"
       }
     }
   },
@@ -1100,6 +1130,45 @@
           "cornerRadiusDp": 8
         }
       ]
+    },
+    {
+      "id": "home_modules",
+      "title": "Modules",
+      "message": "",
+      "icon": "ic_home",
+      "actions": [],
+      "components": [],
+      "swipe": {
+        "enabled": true,
+        "indicator": true,
+        "indicatorBottomDp": 1,
+        "pages": [
+          {
+            "screen": "patient_registration",
+            "visible": true
+          },
+          {
+            "screen": "schedule",
+            "visible": true
+          },
+          {
+            "screen": "treatment_plans",
+            "visible": true
+          },
+          {
+            "screen": "patient_accounts",
+            "visible": true
+          },
+          {
+            "screen": "financial_reports",
+            "visible": true
+          },
+          {
+            "screen": "about_alsefa",
+            "visible": true
+          }
+        ]
+      }
     }
   ],
   "components": [
