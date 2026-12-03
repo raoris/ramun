@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'config.dart';
 import 'configservice.dart';
+import 'data/record_store.dart';
 import 'data/repository.dart';
 import 'home_view.dart';
 import 'modules_ui.dart';
@@ -29,6 +30,7 @@ class AlsefaApp extends StatefulWidget {
 class _AlsefaAppState extends State<AlsefaApp> {
   ConfigService? _service;
   AlsefaRepository? _repository;
+  RecordStore? _recordStore;
   RemoteConfig? _config;
   String _screen = '';
   Patient? _editingPatient;
@@ -54,6 +56,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
       _service = ConfigService(preferences);
       final repository = await SqliteRepository.create();
       _repository = repository;
+      _recordStore = RecordStore(repository);
       final legacy = LegacyPatientStore(preferences);
       final legacyRecords = legacy.records();
       if (legacyRecords.isNotEmpty) {
@@ -434,7 +437,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
     );
   }
 
-  Future<Map<String, dynamic>> _resolveData(String source) async {
+  Future<Map<String, dynamic>> _resolveData(String source, String query) async {
     final repository = _repository;
     if (repository == null) return <String, dynamic>{};
     switch (source) {
@@ -446,6 +449,15 @@ class _AlsefaAppState extends State<AlsefaApp> {
       case 'dashboard_summary':
         return Map<String, dynamic>.from(await repository.dashboardSummary());
       default:
+        final store = _recordStore;
+        if (store != null && RecordStore.entities.contains(source)) {
+          final items = await store.list(
+            source,
+            query: query,
+            patientId: _formData['patientId'],
+          );
+          return <String, dynamic>{'items': items};
+        }
         return <String, dynamic>{};
     }
   }

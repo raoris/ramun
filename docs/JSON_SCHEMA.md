@@ -93,7 +93,7 @@ Unknown types **reject the payload** (safe fallback to last-known-good), includi
 
 **Templates:** `text`/`heading`/`button` labels and `stats` values support `{{feature:name}}` (→ `configured`/`ready for integration`), `{{key}}` (from the component's `data` source map; doubles format as whole numbers when integral), `{{money:key}}` (→ `৳` + two decimals, identical to legacy `formatMoney`), and `{{form:key}}` (live value of a `field` bound to `key`).
 
-**Data sources (registered in `ui.dart::_resolveData`):** `backup_status` → `{offline_mode, pending_sync}`, `dashboard_summary` → `{patients, todayVisits, todaySessions, completedSessions, documents, treatments, income, expenses, balance, pendingSync, …}`. More sources are added as screens migrate.
+**Data sources (registered in `ui.dart::_resolveData` + `RecordStore`):** `backup_status` → `{offline_mode, pending_sync}`, `dashboard_summary` → `{patients, todayVisits, todaySessions, completedSessions, documents, treatments, income, expenses, balance, pendingSync, …}`, and entity lists `patients`, `documents`, `visits`, `treatments`, `sessions`, `ledger` → `{items: [row, …]}` (search text from `q_<source>` form key; patient-owned entities scoped by the `patientId` form key). More sources are added as screens migrate.
 
 **Actions:** built-ins now include `refresh_data` (invalidate data cache; nav action may set snackbar `value`), `clear_data` (confirm + wipe local DB) and `submit_form` (validates required `field` bindings of the current screen, then shows the nav action's `value`; form values persist for `{{form:key}}`).
 

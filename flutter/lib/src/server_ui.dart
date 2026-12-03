@@ -21,9 +21,11 @@ class ServerDrivenScreen extends StatefulWidget {
   final ScreenConfig screen;
   final void Function(String) onAction;
 
-  /// Resolves a named data source (e.g. `backup_status`) into a map that
-  /// components can read through `{{key}}` templates.
-  final Future<Map<String, dynamic>> Function(String source)? dataProvider;
+  /// Resolves a named data source (e.g. `backup_status`, `patients`) into
+  /// a map that components can read through `{{key}}` templates. `query`
+  /// carries the live search text bound to the source (`q_<source>`).
+  final Future<Map<String, dynamic>> Function(String source, String query)?
+      dataProvider;
 
   /// Bumped by `refresh_data` actions to invalidate cached source futures.
   final int dataVersion;
@@ -57,7 +59,11 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     if (provider == null || source.isEmpty) {
       return Future<Map<String, dynamic>>.value(<String, dynamic>{});
     }
-    return _dataFutures.putIfAbsent(source, () => provider(source));
+    // Search text for this source lives in the shared form map under
+    // `q_<source>`; the cache key includes it so typing refetches.
+    final query = widget.formData?['q_$source'] ?? '';
+    final key = '$source|$query';
+    return _dataFutures.putIfAbsent(key, () => provider(source, query));
   }
 
   @override
@@ -1145,6 +1151,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
   }
 
   Widget _list(Map<String, dynamic> json) {
+    final source = asString(json['source']);
+    if (source.isNotEmpty) return _dynamicList(json, source);
     final items = asList(json['items']);
     return Column(
       children: [
@@ -1159,6 +1167,146 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
               }),
             ),
       ],
+    );
+  }
+
+  /// List bound to a data source. Rows render from templates resolved
+  /// against each record; `search` adds a live filter field (bound to
+  /// `q_<source>`); `rowAction` taps the whole row (optional `setForm`
+  /// copies row values into the form before navigating); `rowActions`
+  /// adds trailing icon buttons with optional `confirm` dialogs.
+  Widget _dynamicList(Map<String, dynamic> json, String source) {
+    final search = asBool(json['search']);
+    final searchBind = 'q_$source';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (search) ...[
+          _FormField(
+            json: <String, dynamic>{
+              'label': asString(json['searchLabel'], 'Search'),
+              'hint': asString(json['searchHint'], 'Type to search...'),
+              'bind': searchBind,
+            },
+            initial: widget.formData?[searchBind] ?? '',
+            palette: config.palette,
+            onChanged: (value) => widget.onFormChange?.call(searchBind, value),
+          ),
+          const SizedBox(height: 8),
+        ],
+        FutureBuilder<Map<String, dynamic>>(
+          future: _data(source),
+          builder: (context, snapshot) {
+            final raw = snapshot.data?['items'];
+            final rows = raw is List ? raw : const <dynamic>[];
+            if (rows.isEmpty) {
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: LinearProgressIndicator(minHeight: 3),
+                );
+              }
+              return Text(
+                _resolve(asString(json['emptyText'], 'No records found.')),
+                style: TextStyle(color: config.palette.muted, fontSize: 12),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final row in rows)
+                  if (row is Map)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _listItem(json, Map<String, dynamic>.from(row)),
+                    ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _listItem(Map<String, dynamic> json, Map<String, dynamic> row) {
+    final card = _card(<String, dynamic>{
+      'title': _resolve(asString(json['title'], '{{name}}'), row),
+      'subtitle': _resolve(
+        asString(json['subtitle'], asString(json['body'])),
+        row,
+      ),
+      'icon': _resolve(asString(json['icon']), row),
+      if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
+      if (json['cornerRadiusDp'] != null)
+        'cornerRadiusDp': json['cornerRadiusDp'],
+      if (json['paddingDp'] != null) 'paddingDp': json['paddingDp'],
+    });
+    final rowAction = asMap(json['rowAction']);
+    Widget content = card;
+    if (rowAction.isNotEmpty) {
+      content = InkWell(
+        borderRadius: BorderRadius.circular(asInt(json['cornerRadiusDp'], 10).toDouble()),
+        onTap: () {
+          asMap(rowAction['setForm']).forEach((key, template) {
+            widget.onFormChange?.call(key, _resolve('$template', row));
+          });
+          final action = asString(rowAction['action']);
+          if (action.isNotEmpty) onAction(action);
+        },
+        child: card,
+      );
+    }
+    final rowActions = asList(json['rowActions']);
+    if (rowActions.isEmpty) return content;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: content),
+        for (final entry in rowActions)
+          _rowActionButton(asMap(entry), row),
+      ],
+    );
+  }
+
+  Widget _rowActionButton(Map<String, dynamic> entry, Map<String, dynamic> row) {
+    final action = _resolve(asString(entry['action']), row);
+    final confirm = _resolve(asString(entry['confirm']), row);
+    return IconButton(
+      tooltip: _resolve(asString(entry['tooltip'], action), row),
+      icon: Icon(
+        iconFor(_resolve(asString(entry['icon'], 'ic_settings'), row)),
+        size: asInt(entry['sizeDp'], 20).toDouble(),
+        color: _color(entry, config.palette.primary),
+      ),
+      onPressed: () async {
+        if (confirm.isNotEmpty) {
+          final palette = config.palette;
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              backgroundColor: palette.surface,
+              title: Text(asString(entry['confirmTitle'], 'Please confirm')),
+              content: Text(confirm),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true || !mounted) return;
+        }
+        asMap(entry['setForm']).forEach((key, template) {
+          widget.onFormChange?.call(key, _resolve('$template', row));
+        });
+        if (action.isNotEmpty) onAction(action);
+      },
     );
   }
 
