@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 import 'shell.dart';
@@ -19,49 +20,57 @@ class ServerDrivenScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final components =
         screen.components.where((component) => _isVisible(component.json)).toList();
-    final content = SingleChildScrollView(
-      padding: screen.padding.asInsets,
-      child: Center(
-        child: _constrain(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (components.isEmpty) _fallback(),
-              for (var index = 0; index < components.length; index++) ...[
-                _buildComponent(components[index]),
-                if (index < components.length - 1)
-                  SizedBox(height: screen.spacing),
-              ],
-            ],
-          ),
-        ),
-      ),
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (components.isEmpty) _fallback(),
+        for (var index = 0; index < components.length; index++) ...[
+          _buildComponent(components[index]),
+          if (index < components.length - 1) SizedBox(height: screen.spacing),
+        ],
+      ],
     );
     final footer = screen.footer
         .where((component) => _isVisible(component.json))
         .toList();
-    if (footer.isEmpty) return content;
-    return Column(
-      children: [
-        Expanded(child: content),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            screen.padding.horizontal,
-            8,
-            screen.padding.horizontal,
-            screen.padding.bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < footer.length; index++) ...[
-                _buildComponent(footer[index]),
-                if (index < footer.length - 1) const SizedBox(height: 8),
-              ],
-            ],
-          ),
+    if (footer.isEmpty) {
+      return SingleChildScrollView(
+        padding: screen.padding.asInsets,
+        child: Center(child: _constrain(column)),
+      );
+    }
+    // Pinned footer: constrain the whole block so scroll area and footer
+    // share the same centered width (e.g. profile 410).
+    return Center(
+      child: _constrain(
+        Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: screen.padding.asInsets,
+                child: column,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                screen.padding.horizontal,
+                8,
+                screen.padding.horizontal,
+                screen.padding.bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < footer.length; index++) ...[
+                    _buildComponent(footer[index]),
+                    if (index < footer.length - 1) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -187,9 +196,30 @@ class ServerDrivenScreen extends StatelessWidget {
         );
       case 'spacer':
         return SizedBox(height: asInt(component.json['heightDp'], 16).toDouble());
+      case 'version':
+        return _version(component.json);
       default:
         return _text(component.json);
     }
+  }
+
+  Widget _version(Map<String, dynamic> json) {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final version = snapshot.data?.version ?? '';
+        return Text(
+          version.isEmpty ? 'Version' : 'Version $version',
+          textAlign: _textAlign(asString(json['align'], 'left')),
+          style: TextStyle(
+            color: _color(json, config.palette.muted),
+            fontSize: asInt(json['sizeDp'], 12).toDouble(),
+            fontWeight:
+                _fontWeight(asString(json['weight'], '500'), FontWeight.w500),
+          ),
+        );
+      },
+    );
   }
 
   Widget _heading(Map<String, dynamic> json) {
@@ -206,6 +236,7 @@ class ServerDrivenScreen extends StatelessWidget {
         color: _color(json, config.palette.onSurface),
         fontSize: asInt(json['sizeDp'], fallbackSize).toDouble(),
         fontWeight: _fontWeight(asString(json['weight'], '700'), FontWeight.w700),
+        letterSpacing: asDouble(json['letterSpacing']),
         height: 1.2,
       ),
     );
@@ -231,13 +262,47 @@ class ServerDrivenScreen extends StatelessWidget {
   }
 
   Widget _icon(Map<String, dynamic> json) {
+    final icon = Icon(
+      iconFor(asString(json['icon'], 'ic_placeholder')),
+      size: asInt(json['sizeDp'], 40).toDouble(),
+      color: _color(json, config.palette.primary),
+    );
+    Widget child = icon;
+    if (asBool(json['circle'])) {
+      final diameter = asInt(json['containerDp'], 90).toDouble();
+      child = Container(
+        width: diameter,
+        height: diameter,
+        decoration: BoxDecoration(
+          color: json['background'] != null
+              ? colorFromHex(asString(json['background']), Colors.white)
+              : Colors.white,
+          shape: BoxShape.circle,
+          border: json['borderColor'] != null
+              ? Border.all(
+                  color: colorFromHex(
+                    asString(json['borderColor']),
+                    config.palette.border,
+                  ),
+                  width: asDouble(json['borderWidth'], 2),
+                )
+              : null,
+          boxShadow: asBool(json['shadow'])
+              ? const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Center(child: icon),
+      );
+    }
     return Align(
       alignment: _alignment(asString(json['align'], 'center')),
-      child: Icon(
-        iconFor(asString(json['icon'], 'ic_placeholder')),
-        size: asInt(json['sizeDp'], 40).toDouble(),
-        color: _color(json, config.palette.primary),
-      ),
+      child: child,
     );
   }
 
@@ -386,17 +451,49 @@ class ServerDrivenScreen extends StatelessWidget {
               Text(label),
             ],
           );
+    // All overrides are opt-in: absent keys keep the Material defaults that
+    // existing screens were designed with.
+    final heightDp = asInt(json['heightDp'], 0);
+    final radiusDp = asInt(json['cornerRadiusDp'], -1);
+    final minimumSize =
+        heightDp > 0 ? Size.fromHeight(heightDp.toDouble()) : null;
+    final shape = radiusDp >= 0
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusDp.toDouble()),
+          )
+        : null;
+    TextStyle? textStyle;
+    if (json['fontSizeDp'] != null || asString(json['weight']).isNotEmpty) {
+      textStyle = TextStyle(
+        fontSize: asInt(json['fontSizeDp'], 14).toDouble(),
+        fontWeight: _fontWeight(asString(json['weight']), FontWeight.w500),
+      );
+    }
     Widget button;
     switch (style) {
       case 'secondary':
-        button = OutlinedButton(onPressed: onPressed, child: content);
+        button = OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: json['color'] != null ? _color(json, palette.primary) : null,
+            minimumSize: minimumSize,
+            shape: shape,
+            textStyle: textStyle,
+          ),
+          onPressed: onPressed,
+          child: content,
+        );
         break;
       case 'text':
         button = TextButton(onPressed: onPressed, child: content);
         break;
       case 'danger':
         button = FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.red.shade700,
+            minimumSize: minimumSize,
+            shape: shape,
+            textStyle: textStyle,
+          ),
           onPressed: onPressed,
           child: content,
         );
@@ -404,8 +501,13 @@ class ServerDrivenScreen extends StatelessWidget {
       default:
         button = FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: palette.primary,
-            foregroundColor: palette.onPrimary,
+            backgroundColor: _color(json, palette.primary),
+            foregroundColor: json['foregroundColor'] != null
+                ? colorFromHex(asString(json['foregroundColor']), palette.onPrimary)
+                : palette.onPrimary,
+            minimumSize: minimumSize,
+            shape: shape,
+            textStyle: textStyle,
           ),
           onPressed: onPressed,
           child: content,

@@ -668,6 +668,73 @@
           "action": "settings",
           "style": "secondary"
         }
+      ],
+      "maxWidth": 410,
+      "padding": {
+        "top": 25,
+        "bottom": 24,
+        "horizontal": 20
+      },
+      "spacingDp": 0,
+      "components": [
+        {
+          "type": "icon",
+          "icon": "ic_accessibility",
+          "circle": true,
+          "containerDp": 90,
+          "sizeDp": 46,
+          "color": "#00796B",
+          "background": "#FFFFFF",
+          "borderColor": "#00796B",
+          "borderWidth": 2,
+          "shadow": true,
+          "align": "center"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 12
+        },
+        {
+          "type": "heading",
+          "text": "ALSEFA",
+          "color": "#005B52",
+          "sizeDp": 24,
+          "weight": "800",
+          "letterSpacing": 0.5,
+          "align": "left"
+        },
+        {
+          "type": "text",
+          "text": "Physiotherapy Center",
+          "color": "#00796B",
+          "sizeDp": 15,
+          "weight": "600",
+          "align": "left"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 5
+        },
+        {
+          "type": "version",
+          "color": "#64748B",
+          "sizeDp": 12,
+          "weight": "500",
+          "align": "left"
+        }
+      ],
+      "footer": [
+        {
+          "type": "button",
+          "label": "Logout",
+          "action": "logout",
+          "color": "#1034A6",
+          "heightDp": 48,
+          "cornerRadiusDp": 12,
+          "fontSizeDp": 15,
+          "weight": "600",
+          "fullWidth": true
+        }
       ]
     },
     {

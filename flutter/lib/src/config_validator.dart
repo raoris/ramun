@@ -49,6 +49,7 @@ class ConfigValidator {
     'list',
     'divider',
     'spacer',
+    'version',
   };
 
   /// Typed entries accepted under `navigation.actions`.

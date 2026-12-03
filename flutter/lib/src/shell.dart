@@ -37,6 +37,8 @@ IconData iconFor(String name) {
       return Icons.medical_services_rounded;
     case 'ic_banner_physio':
       return Icons.accessibility_new_rounded;
+    case 'ic_accessibility':
+      return Icons.accessibility_new_rounded;
     case 'ic_schedule':
       return Icons.schedule_rounded;
     case 'ic_finance':

@@ -68,9 +68,15 @@ All remote configuration is ECDSA/RSA verified (`config/app_config.sig`) and the
 | `color`, `backgroundColor`, `borderColor` | hex string | Palette overrides |
 | `paddingDp`, `marginDp`, `cornerRadiusDp`, `sizeDp` | int | Layout/styling (Phase 4 standardization) |
 
-**Registered types (Phase 2 — 11 built-ins):**
-`heading, text, icon, banner, card, button, buttons, grid, list, divider, spacer`
+**Registered types (12 built-ins):**
+`heading, text, icon, banner, card, button, buttons, grid, list, divider, spacer, version`
 Unknown types **reject the payload** (safe fallback to last-known-good).
+
+**Notable component props:**
+- `icon`: `circle`, `containerDp`, `background`, `borderColor`, `borderWidth`, `shadow` (avatar-style circle, e.g. profile)
+- `heading`/`text`: `letterSpacing`
+- `button`: `color`, `foregroundColor`, `heightDp`, `cornerRadiusDp`, `fontSizeDp`, `weight` (all opt-in; absent → Material defaults)
+- `version`: shows `Version <PackageInfo.version>` (`package_info_plus`)
 
 ## Module object (Phase 2 schema, Phase 3 activation)
 
