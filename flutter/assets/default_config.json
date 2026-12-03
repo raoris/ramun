@@ -740,24 +740,13 @@
           "type": "button",
           "label": "Logout",
           "action": "logout",
-          "color": "#00000000",
+          "color": "#80000000",
+          "foregroundColor": "#FFFFFF",
           "heightDp": 48,
           "cornerRadiusDp": 12,
           "fontSizeDp": 15,
           "weight": "600",
-          "fullWidth": true,
-          "foregroundColor": "#000000"
-        },
-        {
-          "type": "text",
-          "text": "Alsefa therapy center",
-          "align": "center",
-          "color": "$muted",
-          "sizeDp": 12
-        },
-        {
-          "type": "version",
-          "align": "center"
+          "fullWidth": true
         }
       ]
     },
