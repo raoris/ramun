@@ -740,7 +740,7 @@
           "type": "button",
           "label": "Logout",
           "action": "logout",
-          "color": "#1034A6",
+          "color": "#000000",
           "heightDp": 48,
           "cornerRadiusDp": 12,
           "fontSizeDp": 15,
