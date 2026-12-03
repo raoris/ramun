@@ -161,6 +161,10 @@
       "visit_website": {
         "type": "url",
         "value": "https://github.com/raoris/ramun"
+      },
+      "refresh_settings": {
+        "type": "refresh_data",
+        "value": "Settings refreshed"
       }
     }
   },
@@ -797,9 +801,136 @@
     {
       "id": "settings",
       "title": "Settings",
-      "message": "Offline status, sync readiness and local data controls.",
+      "message": "",
       "icon": "ic_settings",
-      "actions": []
+      "actions": [],
+      "maxWidth": 0,
+      "padding": {
+        "top": 12,
+        "bottom": 24,
+        "horizontal": 16
+      },
+      "spacingDp": 0,
+      "components": [
+        {
+          "type": "heading",
+          "text": "Settings",
+          "color": "$primary",
+          "sizeDp": 15,
+          "weight": "700",
+          "align": "left"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "stats",
+          "data": "backup_status",
+          "columns": 1,
+          "responsiveColumns": {
+            "700": 2
+          },
+          "aspectRatio": 2.2,
+          "spacingDp": 8,
+          "items": [
+            {
+              "label": "Offline mode",
+              "value": "{{offline_mode}}"
+            },
+            {
+              "label": "Pending sync",
+              "value": "{{pending_sync}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 16
+        },
+        {
+          "type": "heading",
+          "text": "Readiness",
+          "color": "$primary",
+          "sizeDp": 15,
+          "weight": "700",
+          "align": "left"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "container",
+          "children": [
+            {
+              "type": "text",
+              "text": "Cloud sync: {{feature:cloud_sync}}",
+              "sizeDp": 12
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "text",
+              "text": "Authentication: {{feature:authentication}}",
+              "sizeDp": 12
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "text",
+              "text": "Roles & permissions: {{feature:roles}}",
+              "sizeDp": 12
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 16
+        },
+        {
+          "type": "container",
+          "children": [
+            {
+              "type": "text",
+              "text": "Clear all locally stored data from this device.",
+              "sizeDp": 12,
+              "muted": true
+            },
+            {
+              "type": "spacer",
+              "heightDp": 12
+            },
+            {
+              "type": "button",
+              "label": "Clear local data",
+              "action": "clear_data",
+              "color": "$secondary",
+              "heightDp": 44,
+              "cornerRadiusDp": 8
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 12
+        },
+        {
+          "type": "button",
+          "label": "Refresh status",
+          "action": "refresh_settings",
+          "style": "secondary",
+          "icon": "ic_refresh",
+          "color": "$secondary",
+          "borderColor": "$border",
+          "heightDp": 44,
+          "cornerRadiusDp": 8
+        }
+      ]
     }
   ],
   "components": [

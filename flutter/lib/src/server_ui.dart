@@ -4,17 +4,51 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'config.dart';
 import 'shell.dart';
 
-class ServerDrivenScreen extends StatelessWidget {
+class ServerDrivenScreen extends StatefulWidget {
   const ServerDrivenScreen({
     super.key,
     required this.config,
     required this.screen,
     required this.onAction,
+    this.dataProvider,
+    this.dataVersion = 0,
   });
 
   final RemoteConfig config;
   final ScreenConfig screen;
   final void Function(String) onAction;
+
+  /// Resolves a named data source (e.g. `backup_status`) into a map that
+  /// components can read through `{{key}}` templates.
+  final Future<Map<String, dynamic>> Function(String source)? dataProvider;
+
+  /// Bumped by `refresh_data` actions to invalidate cached source futures.
+  final int dataVersion;
+
+  @override
+  State<ServerDrivenScreen> createState() => _ServerDrivenScreenState();
+}
+
+class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
+  final Map<String, Future<Map<String, dynamic>>> _dataFutures = {};
+
+  RemoteConfig get config => widget.config;
+  ScreenConfig get screen => widget.screen;
+  void Function(String) get onAction => widget.onAction;
+
+  @override
+  void didUpdateWidget(covariant ServerDrivenScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dataVersion != widget.dataVersion) _dataFutures.clear();
+  }
+
+  Future<Map<String, dynamic>> _data(String source) {
+    final provider = widget.dataProvider;
+    if (provider == null || source.isEmpty) {
+      return Future<Map<String, dynamic>>.value(<String, dynamic>{});
+    }
+    return _dataFutures.putIfAbsent(source, () => provider(source));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,6 +234,10 @@ class ServerDrivenScreen extends StatelessWidget {
         return SizedBox(height: asInt(component.json['heightDp'], 16).toDouble());
       case 'version':
         return _version(component.json);
+      case 'stats':
+        return _stats(component.json);
+      case 'container':
+        return _container(component.json);
       default:
         return _text(component.json);
     }
@@ -224,6 +262,126 @@ class ServerDrivenScreen extends StatelessWidget {
     );
   }
 
+  /// Responsive column resolution shared by `grid` and `stats`.
+  int _responsiveColumns(Map<String, dynamic> json, double width, int fallback) {
+    final responsive = asMap(json['responsiveColumns']);
+    if (responsive.isNotEmpty) {
+      final breakpoints = responsive.entries
+          .map((entry) => MapEntry(
+                double.tryParse(entry.key) ?? 0,
+                asInt(entry.value, fallback),
+              ))
+          .toList()
+        ..sort((a, b) => b.key.compareTo(a.key));
+      for (final breakpoint in breakpoints) {
+        if (width >= breakpoint.key) return breakpoint.value;
+      }
+      return fallback;
+    }
+    if (width >= 900) return 6;
+    if (width >= 600) return 4;
+    return fallback;
+  }
+
+  Widget _stats(Map<String, dynamic> json) {
+    final source = asString(json['data']);
+    if (source.isEmpty || widget.dataProvider == null) {
+      return _statsGrid(json, null);
+    }
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _data(source),
+      builder: (context, snapshot) => _statsGrid(json, snapshot.data),
+    );
+  }
+
+  Widget _statsGrid(Map<String, dynamic> json, Map<String, dynamic>? data) {
+    final palette = config.palette;
+    final items = asList(json['items']);
+    if (items.isEmpty) return const SizedBox.shrink();
+    final spacing = asDouble(json['spacingDp'], 8);
+    final radius = asDouble(json['cornerRadiusDp'], 8);
+    final aspect = asDouble(json['aspectRatio'], 2.2);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = _responsiveColumns(
+            json, constraints.maxWidth, asInt(json['columns'], 1));
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns < 1 ? 1 : columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio: aspect,
+          ),
+          itemBuilder: (context, index) {
+            final item = asMap(items[index]);
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(color: palette.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _resolve(asString(item['label']), data),
+                    style: TextStyle(
+                      color: palette.muted,
+                      fontSize: asInt(item['labelSizeDp'], 11).toDouble(),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _resolve(asString(item['value']), data),
+                    style: TextStyle(
+                      color: palette.primary,
+                      fontSize: asInt(item['valueSizeDp'], 18).toDouble(),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _container(Map<String, dynamic> json) {
+    final palette = config.palette;
+    final children = asList(json['children'])
+        .map((child) => UiComponent.fromJson(asMap(child)))
+        .where((component) => _isVisible(component.json))
+        .toList();
+    final gap = asDouble(json['spacingDp'], 0);
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(asDouble(json['paddingDp'], 14)),
+      decoration: BoxDecoration(
+        color: _color(json, palette.surface),
+        borderRadius: BorderRadius.circular(asDouble(json['cornerRadiusDp'], 8)),
+        border:
+            Border.all(color: _colorValue(json, 'borderColor', palette.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < children.length; index++) ...[
+            _buildComponent(children[index]),
+            if (index < children.length - 1 && gap > 0)
+              SizedBox(height: gap),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _heading(Map<String, dynamic> json) {
     final level = asInt(json['level'], 2);
     final fallbackSize = level == 1
@@ -232,7 +390,7 @@ class ServerDrivenScreen extends StatelessWidget {
             ? 18
             : 22;
     return Text(
-      asString(json['text']),
+      _resolve(asString(json['text'])),
       textAlign: _textAlign(asString(json['align'], 'left')),
       style: TextStyle(
         color: _color(json, config.palette.onSurface),
@@ -247,7 +405,7 @@ class ServerDrivenScreen extends StatelessWidget {
   Widget _text(Map<String, dynamic> json) {
     final maxLines = asInt(json['maxLines'], 0);
     return Text(
-      asString(json['text']),
+      _resolve(asString(json['text'])),
       textAlign: _textAlign(asString(json['align'], 'left')),
       maxLines: maxLines > 0 ? maxLines : null,
       overflow: maxLines > 0 ? TextOverflow.ellipsis : TextOverflow.clip,
@@ -439,7 +597,7 @@ class ServerDrivenScreen extends StatelessWidget {
   Widget _button(Map<String, dynamic> json) {
     final palette = config.palette;
     final action = asString(json['action']);
-    final label = asString(json['label'], 'Continue');
+    final label = _resolve(asString(json['label'], 'Continue'));
     final iconName = asString(json['icon']);
     final style = asString(json['style'], 'primary');
     final onPressed = action.isEmpty ? null : () => onAction(action);
@@ -477,6 +635,9 @@ class ServerDrivenScreen extends StatelessWidget {
         button = OutlinedButton(
           style: OutlinedButton.styleFrom(
             foregroundColor: json['color'] != null ? _color(json, palette.primary) : null,
+            side: json['borderColor'] != null
+                ? BorderSide(color: _colorValue(json, 'borderColor', palette.border))
+                : null,
             minimumSize: minimumSize,
             shape: shape,
             textStyle: textStyle,
@@ -546,33 +707,10 @@ class ServerDrivenScreen extends StatelessWidget {
     final grid = GridConfig.fromJson(data);
     final items = grid.items.where((item) => item.visible).toList();
     if (items.isEmpty) return const SizedBox.shrink();
-    final responsive = asMap(data['responsiveColumns']);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        int columns;
-        if (responsive.isNotEmpty) {
-          final breakpoints = responsive.entries
-              .map((entry) => MapEntry(
-                    double.tryParse(entry.key) ?? 0,
-                    asInt(entry.value, grid.columns),
-                  ))
-              .toList()
-            ..sort((a, b) => b.key.compareTo(a.key));
-          columns = grid.columns;
-          for (final breakpoint in breakpoints) {
-            if (width >= breakpoint.key) {
-              columns = breakpoint.value;
-              break;
-            }
-          }
-        } else if (width >= 900) {
-          columns = 6;
-        } else if (width >= 600) {
-          columns = 4;
-        } else {
-          columns = grid.columns;
-        }
+        final columns =
+            _responsiveColumns(data, constraints.maxWidth, grid.columns);
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -642,9 +780,55 @@ class ServerDrivenScreen extends StatelessWidget {
     );
   }
 
-  Color _color(Map<String, dynamic> json, Color fallback) {
-    final value = asString(json['color']);
-    return value.isEmpty ? fallback : colorFromHex(value, fallback);
+  Color _color(Map<String, dynamic> json, Color fallback) =>
+      _colorValue(json, 'color', fallback);
+
+  Color _colorValue(Map<String, dynamic> json, String key, Color fallback) {
+    final value = asString(json[key]);
+    if (value.isEmpty) return fallback;
+    if (value.startsWith(r'$')) {
+      final palette = config.palette;
+      switch (value.substring(1)) {
+        case 'primary':
+          return palette.primary;
+        case 'secondary':
+          return palette.secondary;
+        case 'accent':
+          return palette.accent;
+        case 'surface':
+          return palette.surface;
+        case 'background':
+          return palette.background;
+        case 'onSurface':
+          return palette.onSurface;
+        case 'onPrimary':
+          return palette.onPrimary;
+        case 'muted':
+          return palette.muted;
+        case 'border':
+          return palette.border;
+        default:
+          return fallback;
+      }
+    }
+    return colorFromHex(value, fallback);
+  }
+
+  /// Resolves `{{feature:name}}` and `{{key}}` templates in component text.
+  String _resolve(String text, [Map<String, dynamic>? data]) {
+    if (!text.contains('{{')) return text;
+    var out = text.replaceAllMapped(
+      RegExp(r'\{\{feature:(\w+)\}\}'),
+      (match) =>
+          config.featureEnabled(match[1]!) ? 'configured' : 'ready for integration',
+    );
+    if (data != null) {
+      out = out.replaceAllMapped(
+        RegExp(r'\{\{(\w+)\}\}'),
+        (match) => '${data[match[1]!] ?? ''}',
+      );
+    }
+    return out;
   }
 
   FontWeight _fontWeight(

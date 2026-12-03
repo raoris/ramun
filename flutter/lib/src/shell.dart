@@ -49,6 +49,8 @@ IconData iconFor(String name) {
       return Icons.backup_rounded;
     case 'ic_settings':
       return Icons.settings_rounded;
+    case 'ic_refresh':
+      return Icons.refresh_rounded;
     case 'ic_accounts':
       return Icons.receipt_long_rounded;
     case 'ic_dashboard':

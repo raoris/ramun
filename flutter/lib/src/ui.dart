@@ -33,6 +33,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   String _screen = '';
   Patient? _editingPatient;
   bool _loading = true;
+  int _dataVersion = 0;
 
   @override
   void initState() {
@@ -135,6 +136,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
         case 'update_app':
         case 'logout':
           return _handleBuiltin(configured.type);
+        case 'refresh_data':
+          setState(() => _dataVersion++);
+          _showSnack(configured.value.isEmpty ? 'Refreshed' : configured.value);
+          return;
         default:
           return _handleBuiltin(configured.target.isEmpty
               ? resolved
@@ -194,6 +199,46 @@ class _AlsefaAppState extends State<AlsefaApp> {
         ..showSnackBar(
           SnackBar(content: Text(_updateMessage(status))),
         );
+      return;
+    }
+    if (action == 'refresh_data') {
+      setState(() => _dataVersion++);
+      _showSnack('Refreshed');
+      return;
+    }
+    if (action == 'clear_data') {
+      final config = _config;
+      final palette = config?.palette;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: palette?.surface,
+          title: const Text('Clear local data?'),
+          content: const Text(
+            'This removes all locally stored patients, documents, visits, '
+            'treatments, sessions, payments and sync records.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Clear data'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      try {
+        await _repository?.clearAll();
+        if (!mounted) return;
+        setState(() => _dataVersion++);
+        _showSnack('Local data cleared');
+      } catch (error) {
+        _showSnack('Error: $error');
+      }
       return;
     }
     if (action == 'logout') {
@@ -341,6 +386,20 @@ class _AlsefaAppState extends State<AlsefaApp> {
     );
   }
 
+  Future<Map<String, dynamic>> _resolveData(String source) async {
+    final repository = _repository;
+    if (repository == null) return <String, dynamic>{};
+    switch (source) {
+      case 'backup_status':
+        return <String, dynamic>{
+          'offline_mode': 'Active',
+          'pending_sync': await repository.pendingSyncCount(),
+        };
+      default:
+        return <String, dynamic>{};
+    }
+  }
+
   Widget _buildScreen(RemoteConfig config) {
     final repository = _repository;
     if (repository == null) {
@@ -358,6 +417,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
         config: config,
         screen: configured,
         onAction: _handleAction,
+        dataProvider: _resolveData,
+        dataVersion: _dataVersion,
       );
     }
     if (_screen == 'home') {
@@ -389,9 +450,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
         config: config,
         onAction: _handleAction,
       );
-    }
-    if (_screen == 'settings') {
-      return SettingsScreen(config: config, repository: repository);
     }
     final screen = config.screenById(_screen) ??
         ScreenConfig(

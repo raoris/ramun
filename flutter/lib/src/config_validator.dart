@@ -60,6 +60,8 @@ class ConfigValidator {
     'refresh',
     'update_app',
     'logout',
+    'refresh_data',
+    'clear_data',
   };
 
   /// Action ids handled directly by the built-in dispatcher.
@@ -67,6 +69,8 @@ class ConfigValidator {
     'refresh',
     'update_app',
     'logout',
+    'refresh_data',
+    'clear_data',
   };
 
   /// Screen ids handled outside the config `screens` array.
