@@ -36,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               child: _ActionButton(
                 label: 'Logout',
-                color: const Color(0xFFDC2626),
+                color: const Color(0xFF1034A6),
                 onPressed: () => onAction('logout'),
               ),
             ),
