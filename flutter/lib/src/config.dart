@@ -437,7 +437,7 @@ class ScreenConfig {
 
 /// One swipeable page inside a module: renders the referenced screen.
 class SwipePage {
-  SwipePage({required this.screen, this.visible = true});
+  const SwipePage({required this.screen, this.visible = true});
 
   factory SwipePage.fromJson(Map<String, dynamic> json) => SwipePage(
         screen: asString(json['screen']),
@@ -451,7 +451,7 @@ class SwipePage {
 /// `swipe` block of a screen: turns the screen into a PageView whose
 /// pages are other screens. Order/visibility/enabled are JSON-only.
 class SwipeConfig {
-  SwipeConfig({
+  const SwipeConfig({
     this.enabled = true,
     this.indicator = true,
     this.pages = const <SwipePage>[],
