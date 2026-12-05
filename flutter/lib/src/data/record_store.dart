@@ -1,6 +1,12 @@
 import 'models.dart';
 import 'repository.dart';
 
+String _localTimeNow() {
+  final now = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${now.year.toString().padLeft(4, '0')}-${two(now.month)}-${two(now.day)} ${two(now.hour)}:${two(now.minute)}';
+}
+
 /// Generic entity access for the JSON engine. Written once — which
 /// entities appear in lists, and how they are filtered, is driven by
 /// config from then on.
@@ -91,6 +97,17 @@ class RecordStore {
     data['syncStatus'] = (data['syncStatus'] ?? '').toString().trim().isEmpty
         ? 'pending'
         : data['syncStatus'];
+    if (entity == 'patients') {
+      data['firstFee'] = (data['firstFee'] ?? '').toString().trim().isEmpty
+          ? 300
+          : data['firstFee'];
+      data['recordedAt'] = (data['recordedAt'] ?? '').toString().trim().isEmpty
+          ? now
+          : data['recordedAt'];
+      data['preferredTime'] = (data['preferredTime'] ?? '').toString().trim().isEmpty
+          ? _localTimeNow()
+          : data['preferredTime'];
+    }
     switch (entity) {
       case 'patients':
         await _repo.savePatient(Patient.fromJson(data));
