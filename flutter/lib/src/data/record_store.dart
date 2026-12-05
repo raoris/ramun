@@ -86,7 +86,7 @@ class RecordStore {
 
   /// Save (insert/update) a row. Missing id/createdAt/updatedAt are
   /// filled automatically for supported entities.
-  Future<void> save(String entity, Map<String, dynamic> row) async {
+  Future<Map<String, dynamic>> save(String entity, Map<String, dynamic> row) async {
     final data = Map<String, dynamic>.from(row);
     final now = nowIso();
     data['id'] = (data['id'] ?? '').toString().trim().isEmpty ? newId() : data['id'];
@@ -110,23 +110,29 @@ class RecordStore {
     }
     switch (entity) {
       case 'patients':
-        await _repo.savePatient(Patient.fromJson(data));
-        return;
+        final saved = Patient.fromJson(data);
+        await _repo.savePatient(saved);
+        return saved.toJson();
       case 'documents':
-        await _repo.saveDocument(DocumentRecord.fromJson(data));
-        return;
+        final saved = DocumentRecord.fromJson(data);
+        await _repo.saveDocument(saved);
+        return saved.toJson();
       case 'visits':
-        await _repo.saveVisit(Visit.fromJson(data));
-        return;
+        final saved = Visit.fromJson(data);
+        await _repo.saveVisit(saved);
+        return saved.toJson();
       case 'treatments':
-        await _repo.saveTreatment(Treatment.fromJson(data));
-        return;
+        final saved = Treatment.fromJson(data);
+        await _repo.saveTreatment(saved);
+        return saved.toJson();
       case 'sessions':
-        await _repo.saveSession(SessionRecord.fromJson(data));
-        return;
+        final saved = SessionRecord.fromJson(data);
+        await _repo.saveSession(saved);
+        return saved.toJson();
       case 'ledger':
-        await _repo.saveLedger(LedgerEntry.fromJson(data));
-        return;
+        final saved = LedgerEntry.fromJson(data);
+        await _repo.saveLedger(saved);
+        return saved.toJson();
       default:
         throw ArgumentError('Unknown record entity: $entity');
     }

@@ -224,7 +224,8 @@
       "save_patient": {
         "type": "save_record",
         "target": "patients",
-        "value": "Patient saved"
+        "value": "Patient saved",
+        "pageScreen": "patients"
       },
       "delete_document": {
         "type": "delete_record",
@@ -856,10 +857,62 @@
     {
       "id": "patients",
       "title": "Patients",
-      "message": "Patient records and care overview for the Alsefa care team.",
       "icon": "ic_patients",
       "actions": [],
-      "silent": true
+      "silent": false,
+      "message": "",
+      "padding": {
+        "top": 12,
+        "bottom": 24,
+        "horizontal": 16
+      },
+      "spacingDp": 8,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "heading",
+          "text": "Patients",
+          "color": "$primary",
+          "sizeDp": 18,
+          "weight": "700"
+        },
+        {
+          "type": "text",
+          "text": "Registered patients. Tap to open account.",
+          "sizeDp": 12,
+          "color": "$muted"
+        },
+        {
+          "type": "list",
+          "source": "patients",
+          "search": true,
+          "searchLabel": "Search",
+          "searchHint": "Name, phone, diagnosis...",
+          "title": "{{name}}",
+          "subtitle": "{{phone}}  •  {{diagnosis}}",
+          "icon": "ic_profile",
+          "emptyText": "No patients registered yet.",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "name": "{{name}}",
+              "age": "{{age}}",
+              "gender": "{{gender}}",
+              "bp": "{{bp}}",
+              "address": "{{address}}",
+              "phone": "{{phone}}",
+              "weightKg": "{{weightKg}}",
+              "diagnosis": "{{diagnosis}}",
+              "regularFee": "{{regularFee}}",
+              "firstFee": "{{firstFee}}",
+              "initialPayment": "{{initialPayment}}",
+              "preferredTime": "{{preferredTime}}",
+              "createdAt": "{{createdAt}}"
+            },
+            "action": "patient_accounts"
+          }
+        }
+      ]
     },
     {
       "id": "profile",
@@ -1134,10 +1187,42 @@
     {
       "id": "patient_accounts",
       "title": "Patient Accounts",
-      "message": "Payments, dues, advances and transaction history.",
+      "message": "",
       "icon": "ic_accounts",
       "actions": [],
-      "silent": true
+      "silent": false,
+      "components": [],
+      "padding": {
+        "top": 0,
+        "bottom": 0,
+        "horizontal": 0
+      },
+      "spacingDp": 0,
+      "maxWidth": 0,
+      "swipe": {
+        "enabled": true,
+        "indicator": true,
+        "indicatorBottomDp": 1,
+        "indicatorBgOpacity": 0.3,
+        "pages": [
+          {
+            "screen": "patient_account_overview",
+            "visible": true
+          },
+          {
+            "screen": "patient_account_treatment",
+            "visible": true
+          },
+          {
+            "screen": "patient_account_payment",
+            "visible": true
+          },
+          {
+            "screen": "patient_account_report",
+            "visible": true
+          }
+        ]
+      }
     },
     {
       "id": "financial_reports",
@@ -1510,6 +1595,578 @@
         ],
         "indicatorBgOpacity": 0.3
       }
+    },
+    {
+      "id": "patient_account_overview",
+      "title": "Overview",
+      "icon": "ic_patients",
+      "message": "",
+      "actions": [],
+      "padding": {
+        "top": 10,
+        "bottom": 16,
+        "horizontal": 10
+      },
+      "spacingDp": 8,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "card",
+          "paddingDp": 10,
+          "children": [
+            {
+              "type": "row",
+              "gapDp": 10,
+              "children": [
+                {
+                  "type": "icon",
+                  "icon": "ic_profile",
+                  "circle": true,
+                  "containerDp": 56,
+                  "sizeDp": 30,
+                  "color": "$primary",
+                  "background": "#D8F0FF",
+                  "borderColor": "$border",
+                  "borderWidth": 1
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
+                    {
+                      "type": "heading",
+                      "text": "{{form:name}}",
+                      "sizeDp": 15,
+                      "weight": "700",
+                      "color": "$primary"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Phone: {{form:phone}}",
+                      "sizeDp": 11,
+                      "color": "$muted"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Address: {{form:address}}",
+                      "sizeDp": 11,
+                      "color": "$muted"
+                    },
+                    {
+                      "type": "badge",
+                      "label": "Active",
+                      "tone": "success"
+                    }
+                  ],
+                  "flex": 1
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Patient ID",
+                      "sizeDp": 9,
+                      "color": "$muted"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:id}}",
+                      "sizeDp": 10,
+                      "weight": "700",
+                      "color": "$primary"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Reg. Date",
+                      "sizeDp": 9,
+                      "color": "$muted"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:createdAt}}",
+                      "sizeDp": 9,
+                      "color": "$onSurface"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Personal Information",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Full Name: {{form:name}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Age: {{form:age}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Gender: {{form:gender}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Weight (kg): {{form:weightKg}}",
+                  "sizeDp": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Contact Information",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Phone Number: {{form:phone}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Address: {{form:address}}",
+                  "sizeDp": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Medical Information",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Diagnosis: {{form:diagnosis}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Blood Pressure: {{form:bp}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Preferred Time: {{form:preferredTime}}",
+                  "sizeDp": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "columns": 2,
+          "spacingDp": 8,
+          "cornerRadiusDp": 8,
+          "items": []
+        },
+        {
+          "type": "stats",
+          "data": "dashboard_summary",
+          "columns": 2,
+          "responsiveColumns": {
+            "900": 4,
+            "560": 2
+          },
+          "aspectRatio": 2.2,
+          "spacingDp": 8,
+          "items": [
+            {
+              "label": "Regular Fee",
+              "value": "{{money:income}}"
+            },
+            {
+              "label": "Pending Sync",
+              "value": "{{pendingSync}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patient_account_treatment",
+      "title": "Treatment",
+      "icon": "ic_treatment",
+      "message": "",
+      "actions": [],
+      "padding": {
+        "top": 10,
+        "bottom": 16,
+        "horizontal": 10
+      },
+      "spacingDp": 8,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Treatment Information",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Diagnosis: {{form:diagnosis}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Treatment Plan: Physiotherapy",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Patient: {{form:name}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Preferred Time: {{form:preferredTime}}",
+                  "sizeDp": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Case History & Media",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Medical notes, treatment records, images, videos and attached documents.",
+                  "sizeDp": 12,
+                  "color": "$muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patient_account_payment",
+      "title": "Payment",
+      "icon": "ic_accounts",
+      "message": "",
+      "actions": [],
+      "padding": {
+        "top": 10,
+        "bottom": 16,
+        "horizontal": 10
+      },
+      "spacingDp": 8,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Patient Account",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Regular Fee: {{form:regularFee}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "First Day Fee: {{form:firstFee}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Initial Payment: {{form:initialPayment}}",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Patient: {{form:name}} ({{form:id}})",
+                  "sizeDp": 11,
+                  "color": "$muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Payment History",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Payment date, receipt number, amount and payment method.",
+                  "sizeDp": 12,
+                  "color": "$muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patient_account_report",
+      "title": "Report",
+      "icon": "ic_finance",
+      "message": "",
+      "actions": [],
+      "padding": {
+        "top": 10,
+        "bottom": 16,
+        "horizontal": 10
+      },
+      "spacingDp": 8,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Patient Reports",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "$secondary"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "spacingDp": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Treatment Report: Available",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Payment Report: Available",
+                  "sizeDp": 11
+                },
+                {
+                  "type": "text",
+                  "text": "Medical Report: Available",
+                  "sizeDp": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Report export/print can be connected as actions.",
+          "sizeDp": 11,
+          "color": "$muted"
+        }
+      ]
     }
   ],
   "components": [

@@ -370,8 +370,14 @@ class _AlsefaAppState extends State<AlsefaApp> {
       return;
     }
     try {
-      await store.save(entity, Map<String, dynamic>.from(_formData));
-      _formData.clear();
+      final saved = await store.save(entity, Map<String, dynamic>.from(_formData));
+      if (action.pageScreen.isNotEmpty) {
+        _formData
+          ..clear()
+          ..addAll(saved);
+      } else {
+        _formData.clear();
+      }
       if (mounted) setState(() => _dataVersion++);
       _showSnack(action.value.isEmpty ? 'Saved' : action.value);
       if (action.pageScreen.isNotEmpty) {
