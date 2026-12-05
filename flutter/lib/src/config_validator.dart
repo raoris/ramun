@@ -70,6 +70,12 @@ class ConfigValidator {
     'refresh_data',
     'clear_data',
     'submit_form',
+    'save_record',
+    'delete_record',
+    'clear_form',
+    'pick_document',
+    'export_backup',
+    'import_backup',
   };
 
   /// Action ids handled directly by the built-in dispatcher.

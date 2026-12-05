@@ -9,12 +9,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'config.dart';
 import 'configservice.dart';
 import 'data/record_store.dart';
+import 'data/backup_service.dart';
+import 'data/document_service.dart';
 import 'data/repository.dart';
 import 'home_view.dart';
-import 'modules_ui.dart';
 import 'paper_background.dart';
 import 'patient.dart';
-import 'patient_registration_screen.dart';
 import 'placeholder_screen.dart';
 import 'profile.dart';
 import 'server_ui.dart';
@@ -198,6 +198,24 @@ class _AlsefaAppState extends State<AlsefaApp> {
         case 'submit_form':
           _submitForm(configured.value);
           return;
+        case 'save_record':
+          await _saveRecord(configured);
+          return;
+        case 'delete_record':
+          await _deleteRecord(configured);
+          return;
+        case 'clear_form':
+          _clearForm(configured.value);
+          return;
+        case 'pick_document':
+          await _pickDocumentAction(configured);
+          return;
+        case 'export_backup':
+          await _exportBackupAction(configured);
+          return;
+        case 'import_backup':
+          await _importBackupAction(configured);
+          return;
         default:
           return _handleBuiltin(configured.target.isEmpty
               ? resolved
@@ -284,13 +302,19 @@ class _AlsefaAppState extends State<AlsefaApp> {
   /// reports success with the action's `value` message. Form values stay
   /// in `_formData` for later `{{form:key}}` rendering.
   void _submitForm(String message) {
-    final config = _config;
-    final screen = config?.screenById(_screen);
-    if (screen == null) {
-      _showSnack(message.isEmpty ? 'Submitted' : message);
+    final missing = _missingRequiredFields();
+    if (missing.isNotEmpty) {
+      _showSnack('Please fill: ${missing.join(', ')}');
       return;
     }
+    _showSnack(message.isEmpty ? 'Submitted' : message);
+  }
+
+  List<String> _missingRequiredFields() {
+    final config = _config;
+    final screen = config?.screenById(_screen);
     final missing = <String>[];
+    if (screen == null) return missing;
     void check(Map<String, dynamic> map) {
       if (asString(map['type']) == 'field' && asBool(map['required'])) {
         final bind = asString(map['bind']);
@@ -313,11 +337,107 @@ class _AlsefaAppState extends State<AlsefaApp> {
 
     walk(<dynamic>[for (final component in screen.components) component.json]);
     walk(<dynamic>[for (final component in screen.footer) component.json]);
+    return missing;
+  }
+
+  void _clearForm(String value) {
+    final keys = value
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    setState(() {
+      if (keys.isEmpty) {
+        _formData.clear();
+      } else {
+        for (final key in keys) {
+          _formData.remove(key);
+        }
+      }
+    });
+  }
+
+  Future<void> _saveRecord(NavAction action) async {
+    final store = _recordStore;
+    final entity = action.target.trim();
+    if (store == null || entity.isEmpty) {
+      _showSnack('Save is not configured');
+      return;
+    }
+    final missing = _missingRequiredFields();
     if (missing.isNotEmpty) {
       _showSnack('Please fill: ${missing.join(', ')}');
       return;
     }
-    _showSnack(message.isEmpty ? 'Submitted' : message);
+    try {
+      await store.save(entity, Map<String, dynamic>.from(_formData));
+      _formData.clear();
+      if (mounted) setState(() => _dataVersion++);
+      _showSnack(action.value.isEmpty ? 'Saved' : action.value);
+      if (action.pageScreen.isNotEmpty) {
+        _goTo(action.pageScreen);
+      }
+    } catch (error) {
+      _showSnack('Save failed: $error');
+    }
+  }
+
+  Future<void> _deleteRecord(NavAction action) async {
+    final store = _recordStore;
+    final entity = action.target.trim();
+    final id = (_formData['id'] ?? '').trim();
+    if (store == null || entity.isEmpty || id.isEmpty) {
+      _showSnack('Delete is not configured');
+      return;
+    }
+    try {
+      await store.delete(entity, id);
+      setState(() => _dataVersion++);
+      _showSnack(action.value.isEmpty ? 'Deleted' : action.value);
+    } catch (error) {
+      _showSnack('Delete failed: $error');
+    }
+  }
+
+  Future<void> _exportBackupAction(NavAction action) async {
+    final repository = _repository;
+    if (repository == null) { _showSnack('Local storage unavailable'); return; }
+    try {
+      final path = await BackupService.exportToDocuments(repository);
+      _showSnack(action.value.isEmpty ? 'Backup exported to $path' : action.value);
+    } catch (error) {
+      _showSnack('Export failed: $error');
+    }
+  }
+
+  Future<void> _importBackupAction(NavAction action) async {
+    final repository = _repository;
+    if (repository == null) { _showSnack('Local storage unavailable'); return; }
+    try {
+      final count = await BackupService.restoreFromPicker(repository);
+      if (mounted) setState(() => _dataVersion++);
+      _showSnack(count == 0 ? 'No backup selected' : (action.value.isEmpty ? 'Restored $count records' : action.value));
+    } catch (error) {
+      _showSnack('Restore failed: $error');
+    }
+  }
+
+  Future<void> _pickDocumentAction(NavAction action) async {
+    final repository = _repository;
+    final patientId = (_formData['patientId'] ?? _formData['id'] ?? '').trim();
+    if (repository == null || patientId.isEmpty) {
+      _showSnack('Select a patient first');
+      return;
+    }
+    try {
+      final document = await DocumentService.pickForPatient(patientId, repository);
+      setState(() => _dataVersion++);
+      _showSnack(document == null
+          ? 'No file selected'
+          : (action.value.isEmpty ? 'Document saved: ${document.name}' : action.value));
+    } catch (error) {
+      _showSnack('Upload failed: $error');
+    }
   }
 
   Future<void> _openUrl(String url) async {
@@ -362,6 +482,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     if (action == 'submit_form') {
       _submitForm('');
+      return;
+    }
+    if (action == 'clear_form') {
+      _clearForm('');
       return;
     }
     if (action == 'clear_data') {
@@ -657,20 +781,6 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     if (screenId == 'home') {
       return HomeView(config: config, onAction: _handleAction);
-    }
-    if (screenId == 'patient_registration') {
-      return PatientRegistrationScreen(
-        config: config,
-        repository: repository,
-        patient: _editingPatient,
-        onSaved: () => _handleAction('patients'),
-      );
-    }
-    if (screenId == 'files_media') {
-      return FilesMediaScreen(config: config, repository: repository);
-    }
-    if (screenId == 'backup_restore') {
-      return BackupRestoreScreen(config: config, repository: repository);
     }
     if (screenId == 'profile') {
       return ProfileScreen(

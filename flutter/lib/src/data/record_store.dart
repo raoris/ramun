@@ -77,4 +77,57 @@ class RecordStore {
             row.values.any((value) => value.toString().toLowerCase().contains(q)))
         .toList();
   }
+
+  /// Save (insert/update) a row. Missing id/createdAt/updatedAt are
+  /// filled automatically for supported entities.
+  Future<void> save(String entity, Map<String, dynamic> row) async {
+    final data = Map<String, dynamic>.from(row);
+    final now = nowIso();
+    data['id'] = (data['id'] ?? '').toString().trim().isEmpty ? newId() : data['id'];
+    data['createdAt'] = (data['createdAt'] ?? '').toString().trim().isEmpty
+        ? now
+        : data['createdAt'];
+    data['updatedAt'] = now;
+    data['syncStatus'] = (data['syncStatus'] ?? '').toString().trim().isEmpty
+        ? 'pending'
+        : data['syncStatus'];
+    switch (entity) {
+      case 'patients':
+        await _repo.savePatient(Patient.fromJson(data));
+        return;
+      case 'documents':
+        await _repo.saveDocument(DocumentRecord.fromJson(data));
+        return;
+      case 'visits':
+        await _repo.saveVisit(Visit.fromJson(data));
+        return;
+      case 'treatments':
+        await _repo.saveTreatment(Treatment.fromJson(data));
+        return;
+      case 'sessions':
+        await _repo.saveSession(SessionRecord.fromJson(data));
+        return;
+      case 'ledger':
+        await _repo.saveLedger(LedgerEntry.fromJson(data));
+        return;
+      default:
+        throw ArgumentError('Unknown record entity: $entity');
+    }
+  }
+
+  Future<void> delete(String entity, String id) async {
+    switch (entity) {
+      case 'patients':
+        await _repo.deletePatient(id);
+        return;
+      case 'documents':
+        await _repo.deleteDocument(id);
+        return;
+      case 'ledger':
+        await _repo.deleteLedger(id);
+        return;
+      default:
+        throw ArgumentError('Delete not supported for entity: $entity');
+    }
+  }
 }
