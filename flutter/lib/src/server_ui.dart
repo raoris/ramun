@@ -1526,14 +1526,21 @@ class _FormFieldState extends State<_FormField> {
   Widget build(BuildContext context) {
     final json = widget.json;
     final type = asString(json['inputType'], 'text');
+    final options = asList(json['options'])
+        .map((e) => e.toString())
+        .where((e) => e.trim().isNotEmpty)
+        .toList();
+    final isChoice = type == 'choice' || type == 'radio' || options.isNotEmpty;
     final isDate = type == 'date';
     final label = asString(json['label']);
+    final showLabel = asBool(json['showLabel'], true);
     final isRequired = asBool(json['required']);
     final palette = widget.palette;
+    final hint = asString(json['hint'], label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (label.isNotEmpty)
+        if (showLabel && label.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
@@ -1545,17 +1552,79 @@ class _FormFieldState extends State<_FormField> {
               ),
             ),
           ),
-        TextField(
-          controller: _controller,
-          focusNode: _focusNode,
-          readOnly: isDate,
-          obscureText: type == 'password',
-          maxLines: asBool(json['multiline']) ? 4 : 1,
-          keyboardType: isDate ? TextInputType.datetime : _keyboardType(type),
-          onTap: isDate ? _pickDate : null,
-          onChanged: widget.onChanged,
-          decoration: fieldDecoration(palette, asString(json['hint'])),
-        ),
+        if (isChoice)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    _controller.text = option;
+                    widget.onChanged(option);
+                    setState(() {});
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _controller.text == option
+                            ? palette.primary
+                            : palette.border,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _controller.text == option
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded,
+                          size: 18,
+                          color: _controller.text == option
+                              ? palette.primary
+                              : palette.muted,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          option,
+                          style: TextStyle(
+                            color: _controller.text == option
+                                ? palette.primary
+                                : palette.onSurface,
+                            fontSize: 13,
+                            fontWeight: _controller.text == option
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (options.isEmpty)
+                Text(
+                  hint,
+                  style: TextStyle(color: palette.muted, fontSize: 13),
+                ),
+            ],
+          )
+        else
+          TextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            readOnly: isDate,
+            obscureText: type == 'password',
+            maxLines: asBool(json['multiline']) ? 4 : 1,
+            keyboardType: isDate ? TextInputType.datetime : _keyboardType(type),
+            onTap: isDate ? _pickDate : null,
+            onChanged: widget.onChanged,
+            decoration: fieldDecoration(palette, hint),
+          ),
       ],
     );
   }
