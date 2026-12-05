@@ -40,6 +40,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   int _dataVersion = 0;
   final Map<String, String> _formData = <String, String>{};
   final Map<String, int> _pageIndexes = <String, int>{};
+  DateTime? _lastBackPress;
 
   @override
   void initState() {
@@ -130,26 +131,44 @@ class _AlsefaAppState extends State<AlsefaApp> {
       _handleAction(start);
       return;
     }
-    final exit = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Exit app?'),
-        content: const Text('Do you want to close ALSEFA?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Exit'),
-          ),
-        ],
-      ),
-    );
-    if (exit == true) {
-      await SystemNavigator.pop();
+    final currentPage = _currentPageScreen(_screen);
+    if (currentPage != null && currentPage != start) {
+      setState(() => _pageIndexes[_screen] = _pageIndexFor(_screen, start));
+      return;
     }
+    final now = DateTime.now();
+    if (_lastBackPress == null ||
+        now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
+      _lastBackPress = now;
+      _showSnack('Press back again to exit');
+      return;
+    }
+    await SystemNavigator.pop();
+  }
+
+  String? _currentPageScreen(String screenId) {
+    final screen = _config?.screenById(screenId);
+    if (screen == null || !screen.swipe.hasPages) return null;
+    final pages = screen.swipe.pages
+        .where((p) => p.visible && p.screen.isNotEmpty)
+        .toList();
+    if (pages.isEmpty) return null;
+    final index = (_pageIndexes[screenId] ?? 0)
+        .clamp(0, pages.length - 1)
+        .toInt();
+    return pages[index].screen;
+  }
+
+  int _pageIndexFor(String screenId, String pageScreen) {
+    final screen = _config?.screenById(screenId);
+    final pages = screen?.swipe.pages
+            .where((p) => p.visible && p.screen.isNotEmpty)
+            .toList() ??
+        const <SwipePage>[];
+    for (var i = 0; i < pages.length; i++) {
+      if (pages[i].screen == pageScreen) return i;
+    }
+    return 0;
   }
 
   Future<void> _handleAction(String action) async {
