@@ -578,14 +578,6 @@
         },
         {
           "type": "field",
-          "bind": "bp",
-          "hint": "Blood pressure",
-          "required": true,
-          "showLabel": false,
-          "inputType": "number"
-        },
-        {
-          "type": "field",
           "bind": "address",
           "hint": "Address",
           "required": true,
@@ -619,6 +611,14 @@
             "Male",
             "Female"
           ]
+        },
+        {
+          "type": "field",
+          "bind": "bp",
+          "hint": "Blood pressure",
+          "required": true,
+          "showLabel": false,
+          "inputType": "number"
         },
         {
           "type": "field",
