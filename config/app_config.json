@@ -225,7 +225,7 @@
         "type": "save_record",
         "target": "patients",
         "value": "Patient saved",
-        "pageScreen": "patients"
+        "pageScreen": "patient_accounts"
       },
       "delete_document": {
         "type": "delete_record",
