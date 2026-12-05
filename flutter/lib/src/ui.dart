@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -121,6 +122,34 @@ class _AlsefaAppState extends State<AlsefaApp> {
         const SnackBar(content: Text('A newer app version is available.')),
       );
     });
+  }
+
+  Future<void> _handleSystemBack() async {
+    final start = _config?.navigation.startScreen ?? 'home';
+    if (_screen != start) {
+      _handleAction(start);
+      return;
+    }
+    final exit = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Exit app?'),
+        content: const Text('Do you want to close ALSEFA?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+    if (exit == true) {
+      await SystemNavigator.pop();
+    }
   }
 
   Future<void> _handleAction(String action) async {
@@ -435,11 +464,18 @@ class _AlsefaAppState extends State<AlsefaApp> {
         ),
         scaffoldBackgroundColor: palette.background,
       ),
-      home: Scaffold(
-        backgroundColor: palette.background,
-        body: SafeArea(
-          child: PaperBackground(
-            child: _buildBody(config),
+      home: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          unawaited(_handleSystemBack());
+        },
+        child: Scaffold(
+          backgroundColor: palette.background,
+          body: SafeArea(
+            child: PaperBackground(
+              child: _buildBody(config),
+            ),
           ),
         ),
       ),
