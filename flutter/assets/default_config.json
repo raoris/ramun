@@ -565,14 +565,14 @@
           "type": "field",
           "bind": "name",
           "label": "Full name",
-          "hint": "e.g. Ahmed Khan",
+          "hint": "Patient name",
           "required": true
         },
         {
           "type": "field",
           "bind": "age",
           "label": "Age",
-          "hint": "e.g. 32",
+          "hint": "Age",
           "inputType": "number",
           "required": true
         },
@@ -580,14 +580,14 @@
           "type": "field",
           "bind": "bp",
           "label": "Blood pressure",
-          "hint": "e.g. 120/80 mmHg",
+          "hint": "Blood pressure",
           "required": true
         },
         {
           "type": "field",
           "bind": "address",
           "label": "Address",
-          "hint": "e.g. House 12, Main Street",
+          "hint": "Address",
           "required": true,
           "multiline": true
         },
@@ -595,7 +595,7 @@
           "type": "field",
           "bind": "phone",
           "label": "Phone number",
-          "hint": "e.g. 0300 1234567",
+          "hint": "Phone number",
           "inputType": "phone",
           "required": true
         },
@@ -603,7 +603,7 @@
           "type": "field",
           "bind": "weightKg",
           "label": "Weight in kg",
-          "hint": "e.g. 68.5",
+          "hint": "Weight in kg",
           "inputType": "number",
           "required": true
         },
@@ -611,42 +611,42 @@
           "type": "field",
           "bind": "gender",
           "label": "Gender",
-          "hint": "e.g. Female",
+          "hint": "Gender",
           "required": true
         },
         {
           "type": "field",
           "bind": "diagnosis",
           "label": "Diagnosis / condition",
-          "hint": "e.g. Frozen shoulder",
+          "hint": "Diagnosis / condition",
           "required": true
         },
         {
           "type": "field",
           "bind": "regularFee",
           "label": "Regular session fee",
-          "hint": "e.g. 500",
+          "hint": "Regular session fee",
           "inputType": "number"
         },
         {
           "type": "field",
           "bind": "firstFee",
           "label": "First day fee",
-          "hint": "Default 300",
+          "hint": "First day fee",
           "inputType": "number"
         },
         {
           "type": "field",
           "bind": "initialPayment",
           "label": "Initial payment",
-          "hint": "e.g. 300",
+          "hint": "Initial payment",
           "inputType": "number"
         },
         {
           "type": "field",
           "bind": "preferredTime",
           "label": "Preferred time",
-          "hint": "e.g. 10:30 AM",
+          "hint": "Preferred time",
           "required": true
         },
         {
