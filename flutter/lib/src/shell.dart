@@ -65,10 +65,14 @@ class AlsefaHeader extends StatelessWidget {
     super.key,
     required this.config,
     required this.onAction,
+    this.showBack = false,
+    this.onBack,
   });
 
   final RemoteConfig config;
   final void Function(String) onAction;
+  final bool showBack;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -80,15 +84,22 @@ class AlsefaHeader extends StatelessWidget {
       color: palette.surface,
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: palette.primary,
-            radius: 15,
-            child: Icon(
-              iconFor(header.logo),
-              size: 17,
-              color: palette.onPrimary,
+          if (showBack)
+            IconButton(
+              tooltip: 'Back',
+              icon: Icon(Icons.arrow_back_rounded, color: palette.primary),
+              onPressed: onBack,
+            )
+          else
+            CircleAvatar(
+              backgroundColor: palette.primary,
+              radius: 15,
+              child: Icon(
+                iconFor(header.logo),
+                size: 17,
+                color: palette.onPrimary,
+              ),
             ),
-          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

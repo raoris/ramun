@@ -453,6 +453,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
         final extendedRail = constraints.maxWidth >= 1400;
         final navCurrent = _effectiveNavCurrent(config);
         final showNav = _screen != 'home_modules';
+        final showBack = _screen == 'home_modules';
         final screen = Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -465,7 +466,12 @@ class _AlsefaAppState extends State<AlsefaApp> {
         if (!wide) {
           return Column(
             children: [
-              AlsefaHeader(config: config, onAction: _handleAction),
+                  AlsefaHeader(
+                    config: config,
+                    onAction: _handleAction,
+                    showBack: showBack,
+                    onBack: () => _handleAction('home'),
+                  ),
               screen,
               if (showNav)
                 AlsefaBottomNav(
@@ -490,7 +496,12 @@ class _AlsefaAppState extends State<AlsefaApp> {
             Expanded(
               child: Column(
                 children: [
-                  AlsefaHeader(config: config, onAction: _handleAction),
+              AlsefaHeader(
+                config: config,
+                onAction: _handleAction,
+                showBack: showBack,
+                onBack: () => _handleAction('home'),
+              ),
                   screen,
                 ],
               ),
