@@ -893,52 +893,132 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       );
     }
     final iconName = asString(json['icon']);
+    final chip = asString(json['chip']);
+    final detail = asString(json['detail']);
+    final footnote = asString(json['footnote']);
+    final iconStyle = asString(json['iconStyle'], 'circle');
+    final showChevron = asBool(json['chevron'], action.isNotEmpty);
     final card = Container(
-      padding: EdgeInsets.all(padding),
+      clipBehavior: chip.isNotEmpty ? Clip.antiAlias : Clip.none,
       decoration: BoxDecoration(
         color: _color(json, palette.surface),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: palette.border),
+        boxShadow: asBool(json['shadow'])
+            ? const [BoxShadow(color: Color(0x20000000), blurRadius: 5, offset: Offset(0, 2))]
+            : null,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          if (iconName.isNotEmpty) ...[
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: palette.primary.withOpacity(0.12),
-              child: Icon(
-                iconFor(iconName),
-                size: 22,
-                color: palette.primary,
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              padding,
+              chip.isNotEmpty ? padding + 10 : padding,
+              padding,
+              padding,
             ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  asString(json['title']),
-                  style: TextStyle(
-                    color: _color(json, palette.onSurface),
-                    fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
-                    fontWeight: FontWeight.w700,
+                if (iconName.isNotEmpty) ...[
+                  if (iconStyle == 'plain')
+                    SizedBox(
+                      width: asDouble(json['iconBoxDp'], 56),
+                      child: Center(
+                        child: Icon(
+                          iconFor(iconName),
+                          size: asInt(json['iconSizeDp'], 32).toDouble(),
+                          color: _colorValue(json, 'iconColor', palette.primary),
+                        ),
+                      ),
+                    )
+                  else
+                    CircleAvatar(
+                      radius: asDouble(json['avatarRadiusDp'], 20),
+                      backgroundColor: _colorValue(json, 'iconBackground', palette.primary.withOpacity(0.12)),
+                      child: Icon(
+                        iconFor(iconName),
+                        size: asInt(json['iconSizeDp'], 22).toDouble(),
+                        color: _colorValue(json, 'iconColor', palette.primary),
+                      ),
+                    ),
+                  SizedBox(width: asDouble(json['iconGapDp'], 12)),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        asString(json['title']),
+                        style: TextStyle(
+                          color: _color(json, palette.onSurface),
+                          fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
+                          fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
+                        ),
+                      ),
+                      if (asString(json['subtitle'], asString(json['body'])).isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          asString(json['subtitle'], asString(json['body'])),
+                          style: TextStyle(
+                            color: _colorValue(json, 'subtitleColor', palette.muted),
+                            fontSize: asInt(json['subtitleSizeDp'], 12).toDouble(),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                      if (detail.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          detail,
+                          style: TextStyle(
+                            color: _colorValue(json, 'detailColor', palette.muted),
+                            fontSize: asInt(json['detailSizeDp'], 11).toDouble(),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                      if (footnote.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          footnote,
+                          style: TextStyle(
+                            color: _colorValue(json, 'footnoteColor', palette.primary),
+                            fontSize: asInt(json['footnoteSizeDp'], 11).toDouble(),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (asString(json['subtitle'], asString(json['body'])).isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    asString(json['subtitle'], asString(json['body'])),
-                    style: TextStyle(color: palette.muted, fontSize: 12, height: 1.35),
-                  ),
-                ],
+                if (showChevron)
+                  Icon(Icons.chevron_right_rounded, color: palette.muted, size: 20),
               ],
             ),
           ),
-          if (action.isNotEmpty)
-            Icon(Icons.chevron_right_rounded, color: palette.muted, size: 20),
+          if (chip.isNotEmpty)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 72),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _colorValue(json, 'chipBackground', palette.surface),
+                  border: Border.all(color: _colorValue(json, 'chipColor', palette.primary)),
+                  borderRadius: const BorderRadius.only(bottomRight: Radius.circular(5)),
+                ),
+                child: Text(
+                  chip,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: _colorValue(json, 'chipColor', palette.primary),
+                    fontSize: asInt(json['chipSizeDp'], 9).toDouble(),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1238,11 +1318,33 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         asString(json['subtitle'], asString(json['body'])),
         row,
       ),
+      'detail': _resolve(asString(json['detail']), row),
+      'footnote': _resolve(asString(json['footnote']), row),
+      'chip': _resolve(asString(json['chip']), row),
       'icon': _resolve(asString(json['icon']), row),
       if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
-      if (json['cornerRadiusDp'] != null)
-        'cornerRadiusDp': json['cornerRadiusDp'],
+      if (json['titleWeight'] != null) 'titleWeight': json['titleWeight'],
+      if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
+      if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
+      if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],
+      if (json['detailColor'] != null) 'detailColor': json['detailColor'],
+      if (json['footnoteSizeDp'] != null) 'footnoteSizeDp': json['footnoteSizeDp'],
+      if (json['footnoteColor'] != null) 'footnoteColor': json['footnoteColor'],
+      if (json['chipColor'] != null) 'chipColor': json['chipColor'],
+      if (json['chipBackground'] != null) 'chipBackground': json['chipBackground'],
+      if (json['chipSizeDp'] != null) 'chipSizeDp': json['chipSizeDp'],
+      if (json['iconStyle'] != null) 'iconStyle': json['iconStyle'],
+      if (json['iconBoxDp'] != null) 'iconBoxDp': json['iconBoxDp'],
+      if (json['iconGapDp'] != null) 'iconGapDp': json['iconGapDp'],
+      if (json['iconColor'] != null) 'iconColor': json['iconColor'],
+      if (json['iconBackground'] != null) 'iconBackground': json['iconBackground'],
+      if (json['iconSizeDp'] != null) 'iconSizeDp': json['iconSizeDp'],
+      if (json['avatarRadiusDp'] != null) 'avatarRadiusDp': json['avatarRadiusDp'],
+      if (json['cornerRadiusDp'] != null) 'cornerRadiusDp': json['cornerRadiusDp'],
       if (json['paddingDp'] != null) 'paddingDp': json['paddingDp'],
+      if (json['shadow'] != null) 'shadow': json['shadow'],
+      if (json['color'] != null) 'color': json['color'],
+      if (json['chevron'] != null) 'chevron': json['chevron'],
     });
     final rowAction = asMap(json['rowAction']);
     Widget content = card;

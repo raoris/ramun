@@ -878,7 +878,7 @@
       "components": [
         {
           "type": "heading",
-          "text": "Patient Accounts",
+          "text": "Patients",
           "color": "$primary",
           "sizeDp": 18,
           "weight": "700"
@@ -894,11 +894,33 @@
           "source": "patients",
           "search": true,
           "searchLabel": "Search",
-          "searchHint": "Search by name or phone...",
+          "searchHint": "Search by name, phone or diagnosis...",
           "title": "{{name}}",
-          "subtitle": "{{phone}}  •  {{diagnosis}}",
-          "trailing": "{{gender}}",
+          "subtitle": "{{phone}}  •  {{gender}}",
+          "detail": "{{diagnosis}}",
+          "footnote": "{{address}}",
+          "chip": "{{id}}",
           "icon": "ic_profile",
+          "iconStyle": "plain",
+          "iconBoxDp": 56,
+          "iconGapDp": 8,
+          "iconSizeDp": 32,
+          "iconColor": "#417B69",
+          "chipColor": "#008577",
+          "chipBackground": "#FFFFFF",
+          "footnoteColor": "#008577",
+          "subtitleColor": "#888888",
+          "detailColor": "#777777",
+          "titleSizeDp": 14,
+          "titleWeight": "500",
+          "subtitleSizeDp": 11,
+          "detailSizeDp": 10,
+          "footnoteSizeDp": 10,
+          "cornerRadiusDp": 10,
+          "paddingDp": 10,
+          "shadow": true,
+          "color": "#FFFFFF",
+          "chevron": false,
           "emptyText": "No patients found",
           "rowAction": {
             "setForm": {
@@ -2208,11 +2230,33 @@
           "source": "patients",
           "search": true,
           "searchLabel": "Search",
-          "searchHint": "Search by name or phone...",
+          "searchHint": "Search by name, phone or diagnosis...",
           "title": "{{name}}",
-          "subtitle": "{{phone}}  •  {{diagnosis}}",
-          "trailing": "{{gender}}",
+          "subtitle": "{{phone}}  •  {{gender}}",
+          "detail": "{{diagnosis}}",
+          "footnote": "{{address}}",
+          "chip": "{{id}}",
           "icon": "ic_profile",
+          "iconStyle": "plain",
+          "iconBoxDp": 56,
+          "iconGapDp": 8,
+          "iconSizeDp": 32,
+          "iconColor": "#417B69",
+          "chipColor": "#008577",
+          "chipBackground": "#FFFFFF",
+          "footnoteColor": "#008577",
+          "subtitleColor": "#888888",
+          "detailColor": "#777777",
+          "titleSizeDp": 14,
+          "titleWeight": "500",
+          "subtitleSizeDp": 11,
+          "detailSizeDp": 10,
+          "footnoteSizeDp": 10,
+          "cornerRadiusDp": 10,
+          "paddingDp": 10,
+          "shadow": true,
+          "color": "#FFFFFF",
+          "chevron": false,
           "emptyText": "No patients found",
           "rowAction": {
             "setForm": {
@@ -2234,7 +2278,8 @@
             "action": "patient_account_detail"
           }
         }
-      ]
+      ],
+      "silent": false
     }
   ],
   "components": [
