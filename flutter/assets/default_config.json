@@ -869,7 +869,7 @@
       "silent": false,
       "message": "",
       "padding": {
-        "top": 12,
+        "top": 6,
         "bottom": 24,
         "horizontal": 12
       },
@@ -877,32 +877,19 @@
       "maxWidth": 0,
       "components": [
         {
-          "type": "heading",
-          "text": "Patients",
-          "color": "$primary",
-          "sizeDp": 18,
-          "weight": "700"
-        },
-        {
-          "type": "text",
-          "text": "Registered patients. Tap to open account.",
-          "sizeDp": 12,
-          "color": "$muted"
-        },
-        {
           "type": "list",
           "source": "patients",
           "search": true,
-          "searchLabel": "Search",
+          "searchShowLabel": false,
           "searchHint": "Search by name, phone or diagnosis...",
           "title": "{{name}}",
           "subtitle": "{{phone}}  •  {{gender}}",
           "detail": "{{diagnosis}}",
           "footnote": "{{address}}",
-          "chip": "{{id}}",
+          "chip": "Patient",
           "icon": "ic_profile",
           "iconStyle": "plain",
-          "iconBoxDp": 56,
+          "iconBoxDp": 66,
           "iconGapDp": 8,
           "iconSizeDp": 32,
           "iconColor": "#417B69",
@@ -2205,7 +2192,7 @@
       "message": "",
       "actions": [],
       "padding": {
-        "top": 12,
+        "top": 6,
         "bottom": 24,
         "horizontal": 12
       },
@@ -2213,32 +2200,19 @@
       "maxWidth": 0,
       "components": [
         {
-          "type": "heading",
-          "text": "Patient Accounts",
-          "color": "$primary",
-          "sizeDp": 18,
-          "weight": "700"
-        },
-        {
-          "type": "text",
-          "text": "Registered patients. Tap to open account.",
-          "sizeDp": 12,
-          "color": "$muted"
-        },
-        {
           "type": "list",
           "source": "patients",
           "search": true,
-          "searchLabel": "Search",
+          "searchShowLabel": false,
           "searchHint": "Search by name, phone or diagnosis...",
           "title": "{{name}}",
           "subtitle": "{{phone}}  •  {{gender}}",
           "detail": "{{diagnosis}}",
           "footnote": "{{address}}",
-          "chip": "{{id}}",
+          "chip": "Patient",
           "icon": "ic_profile",
           "iconStyle": "plain",
-          "iconBoxDp": 56,
+          "iconBoxDp": 66,
           "iconGapDp": 8,
           "iconSizeDp": 32,
           "iconColor": "#417B69",

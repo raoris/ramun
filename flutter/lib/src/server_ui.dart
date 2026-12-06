@@ -1269,6 +1269,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
               'label': asString(json['searchLabel'], 'Search'),
               'hint': asString(json['searchHint'], 'Type to search...'),
               'bind': searchBind,
+              'showLabel': json.containsKey('searchShowLabel') ? json['searchShowLabel'] : false,
             },
             initial: widget.formData?[searchBind] ?? '',
             palette: config.palette,
