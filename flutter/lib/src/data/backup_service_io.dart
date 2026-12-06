@@ -20,7 +20,18 @@ Future<String> exportBackupToDocuments(AlsefaRepository repo) async {
   await root.create(recursive: true);
   final name = 'alsefa-backup-${dateKey()}-${newId().substring(0, 8)}.json';
   final path = _joinPath(root.path, name);
-  await File(path).writeAsString(jsonEncode(payload));
+  final jsonText = jsonEncode(payload);
+  await File(path).writeAsString(jsonText);
+  // Best-effort copy to requested external folder when available.
+  for (final ext in const <String>['/home/kali/Desktop/external', '/storage/emulated/0/external']) {
+    try {
+      final dir = Directory(ext);
+      if (dir.existsSync()) {
+        await File(_joinPath(ext, name)).writeAsString(jsonText);
+        return _joinPath(ext, name);
+      }
+    } catch (_) {}
+  }
   return path;
 }
 
