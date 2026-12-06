@@ -128,7 +128,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   Future<void> _handleSystemBack() async {
     final start = _config?.navigation.startScreen ?? 'home';
     if (_screen != start) {
-      _handleAction(start);
+      _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : start);
       return;
     }
     final currentPage = _currentPageScreen(_screen);
@@ -637,8 +637,9 @@ class _AlsefaAppState extends State<AlsefaApp> {
         final wide = constraints.maxWidth >= 900;
         final extendedRail = constraints.maxWidth >= 1400;
         final navCurrent = _effectiveNavCurrent(config);
-        final showNav = _screen != 'home_modules';
-        final showBack = _screen == 'home_modules';
+        final startScreen = config.navigation.startScreen;
+        final showNav = _screen == startScreen;
+        final showBack = _screen != startScreen;
         final screen = Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -655,7 +656,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
                     config: config,
                     onAction: _handleAction,
                     showBack: showBack,
-                    onBack: () => _handleAction('home'),
+                    onBack: () => _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : 'home'),
                   ),
               screen,
               if (showNav)
@@ -685,7 +686,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
                 config: config,
                 onAction: _handleAction,
                 showBack: showBack,
-                onBack: () => _handleAction('home'),
+                onBack: () => _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : 'home'),
               ),
                   screen,
                 ],
