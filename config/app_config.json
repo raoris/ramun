@@ -208,8 +208,7 @@
       },
       "home_mod_patient_accounts": {
         "type": "go",
-        "target": "home_modules",
-        "pageScreen": "patient_accounts"
+        "target": "patient_accounts"
       },
       "home_mod_financial_reports": {
         "type": "go",
@@ -225,7 +224,7 @@
         "type": "save_record",
         "target": "patients",
         "value": "Patient saved",
-        "pageScreen": "patient_accounts"
+        "pageScreen": "patient_account_detail"
       },
       "delete_document": {
         "type": "delete_record",
@@ -250,6 +249,14 @@
         "type": "import_backup",
         "target": "backup",
         "value": "Backup restored"
+      },
+      "patient_accounts": {
+        "type": "go",
+        "target": "patient_accounts"
+      },
+      "patient_account_detail": {
+        "type": "go",
+        "target": "patient_account_detail"
       }
     }
   },
@@ -864,14 +871,14 @@
       "padding": {
         "top": 12,
         "bottom": 24,
-        "horizontal": 16
+        "horizontal": 12
       },
-      "spacingDp": 8,
+      "spacingDp": 7,
       "maxWidth": 0,
       "components": [
         {
           "type": "heading",
-          "text": "Patients",
+          "text": "Patient Accounts",
           "color": "$primary",
           "sizeDp": 18,
           "weight": "700"
@@ -887,11 +894,12 @@
           "source": "patients",
           "search": true,
           "searchLabel": "Search",
-          "searchHint": "Name, phone, diagnosis...",
+          "searchHint": "Search by name or phone...",
           "title": "{{name}}",
           "subtitle": "{{phone}}  •  {{diagnosis}}",
+          "trailing": "{{gender}}",
           "icon": "ic_profile",
-          "emptyText": "No patients registered yet.",
+          "emptyText": "No patients found",
           "rowAction": {
             "setForm": {
               "id": "{{id}}",
@@ -909,7 +917,7 @@
               "preferredTime": "{{preferredTime}}",
               "createdAt": "{{createdAt}}"
             },
-            "action": "patient_accounts"
+            "action": "patient_account_detail"
           }
         }
       ]
@@ -1185,8 +1193,8 @@
       "silent": true
     },
     {
-      "id": "patient_accounts",
-      "title": "Patient Accounts",
+      "id": "patient_account_detail",
+      "title": "Patient Account",
       "message": "",
       "icon": "ic_accounts",
       "actions": [],
@@ -2165,6 +2173,66 @@
           "text": "Report export/print can be connected as actions.",
           "sizeDp": 11,
           "color": "$muted"
+        }
+      ]
+    },
+    {
+      "id": "patient_accounts",
+      "title": "Patient Accounts",
+      "icon": "ic_accounts",
+      "message": "",
+      "actions": [],
+      "padding": {
+        "top": 12,
+        "bottom": 24,
+        "horizontal": 12
+      },
+      "spacingDp": 7,
+      "maxWidth": 0,
+      "components": [
+        {
+          "type": "heading",
+          "text": "Patient Accounts",
+          "color": "$primary",
+          "sizeDp": 18,
+          "weight": "700"
+        },
+        {
+          "type": "text",
+          "text": "Registered patients. Tap to open account.",
+          "sizeDp": 12,
+          "color": "$muted"
+        },
+        {
+          "type": "list",
+          "source": "patients",
+          "search": true,
+          "searchLabel": "Search",
+          "searchHint": "Search by name or phone...",
+          "title": "{{name}}",
+          "subtitle": "{{phone}}  •  {{diagnosis}}",
+          "trailing": "{{gender}}",
+          "icon": "ic_profile",
+          "emptyText": "No patients found",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "name": "{{name}}",
+              "age": "{{age}}",
+              "gender": "{{gender}}",
+              "bp": "{{bp}}",
+              "address": "{{address}}",
+              "phone": "{{phone}}",
+              "weightKg": "{{weightKg}}",
+              "diagnosis": "{{diagnosis}}",
+              "regularFee": "{{regularFee}}",
+              "firstFee": "{{firstFee}}",
+              "initialPayment": "{{initialPayment}}",
+              "preferredTime": "{{preferredTime}}",
+              "createdAt": "{{createdAt}}"
+            },
+            "action": "patient_account_detail"
+          }
         }
       ]
     }
