@@ -375,6 +375,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
         _formData
           ..clear()
           ..addAll(saved);
+        if ((_formData['patientId'] ?? '').toString().trim().isEmpty &&
+            (_formData['id'] ?? '').toString().trim().isNotEmpty) {
+          _formData['patientId'] = _formData['id'].toString();
+        }
       } else {
         _formData.clear();
       }
