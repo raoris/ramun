@@ -887,7 +887,8 @@
           "text": "Patient List",
           "color": "#008577",
           "sizeDp": 19,
-          "weight": "700"
+          "weight": "700",
+          "align": "left"
         },
         {
           "type": "button",
@@ -2674,7 +2675,8 @@
           "text": "Patient List",
           "color": "#008577",
           "sizeDp": 19,
-          "weight": "700"
+          "weight": "700",
+          "align": "left"
         },
         {
           "type": "button",
