@@ -1555,6 +1555,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
 /// while mirroring every keystroke into the shared form map.
 class _FormField extends StatefulWidget {
   const _FormField({
+    super.key,
     required this.json,
     required this.initial,
     required this.palette,
