@@ -953,7 +953,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                         asString(json['title']).trim().isEmpty ? 'Unnamed patient' : asString(json['title']),
                         textAlign: _textAlign(asString(json['titleAlign'], 'left')),
                         style: TextStyle(
-                          color: _color(json, palette.onSurface),
+                          color: _colorValue(json, 'titleColor', palette.onSurface),
                           fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
                           fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
                         ),
@@ -1339,6 +1339,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
       if (json['titleWeight'] != null) 'titleWeight': json['titleWeight'],
       if (json['titleAlign'] != null) 'titleAlign': json['titleAlign'],
+      if (json['titleColor'] != null) 'titleColor': json['titleColor'],
       if (json['contentAlign'] != null) 'contentAlign': json['contentAlign'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
