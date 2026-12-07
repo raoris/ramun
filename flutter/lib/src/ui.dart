@@ -192,6 +192,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
         case 'logout':
           return _handleBuiltin(configured.type);
         case 'refresh_data':
+          _pageIndexes.remove('home');
+          _pageIndexes.remove('home_modules');
           setState(() => _dataVersion++);
           _showSnack(configured.value.isEmpty ? 'Refreshed' : configured.value);
           return;

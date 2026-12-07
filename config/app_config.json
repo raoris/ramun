@@ -890,6 +890,15 @@
           "weight": "700"
         },
         {
+          "type": "button",
+          "label": "Refresh list",
+          "action": "refresh_data",
+          "style": "secondary",
+          "icon": "ic_refresh",
+          "heightDp": 38,
+          "fullWidth": false
+        },
+        {
           "type": "list",
           "source": "patients",
           "search": true,
@@ -2666,6 +2675,15 @@
           "color": "#008577",
           "sizeDp": 19,
           "weight": "700"
+        },
+        {
+          "type": "button",
+          "label": "Refresh list",
+          "action": "refresh_data",
+          "style": "secondary",
+          "icon": "ic_refresh",
+          "heightDp": 38,
+          "fullWidth": false
         },
         {
           "type": "list",
