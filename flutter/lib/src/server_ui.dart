@@ -999,8 +999,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           ),
           if (chip.isNotEmpty)
             Positioned(
-              top: 0,
-              left: 0,
+              top: asDouble(json['chipTopDp'], 0),
+              left: asDouble(json['chipLeftDp'], 0),
               child: Container(
                 constraints: const BoxConstraints(minWidth: 72),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1334,6 +1334,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['chipColor'] != null) 'chipColor': json['chipColor'],
       if (json['chipBackground'] != null) 'chipBackground': json['chipBackground'],
       if (json['chipSizeDp'] != null) 'chipSizeDp': json['chipSizeDp'],
+      if (json['chipTopDp'] != null) 'chipTopDp': json['chipTopDp'],
+      if (json['chipLeftDp'] != null) 'chipLeftDp': json['chipLeftDp'],
       if (json['iconStyle'] != null) 'iconStyle': json['iconStyle'],
       if (json['iconBoxDp'] != null) 'iconBoxDp': json['iconBoxDp'],
       if (json['iconGapDp'] != null) 'iconGapDp': json['iconGapDp'],

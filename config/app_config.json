@@ -947,7 +947,9 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          }
+          },
+          "chipTopDp": 5,
+          "chipLeftDp": 5
         }
       ]
     },
@@ -2727,7 +2729,9 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          }
+          },
+          "chipTopDp": 5,
+          "chipLeftDp": 5
         }
       ],
       "silent": false
