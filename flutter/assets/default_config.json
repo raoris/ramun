@@ -942,8 +942,8 @@
             },
             "action": "patient_account_detail"
           },
-          "chipTopDp": 5,
-          "chipLeftDp": 5
+          "chipTopDp": 3,
+          "chipLeftDp": 3
         }
       ]
     },
@@ -2718,8 +2718,8 @@
             },
             "action": "patient_account_detail"
           },
-          "chipTopDp": 5,
-          "chipLeftDp": 5
+          "chipTopDp": 3,
+          "chipLeftDp": 3
         }
       ],
       "silent": false
