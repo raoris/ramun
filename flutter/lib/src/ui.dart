@@ -247,7 +247,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
     final landing = (resolvedPageScreen.isNotEmpty ? resolvedPageScreen : target);
     final shouldClear = landing == 'patient_registration';
     setState(() {
-      if (shouldClear) _formData.clear();
+      if (shouldClear) {
+        _formData.clear();
+        _dataVersion++; // force ServerDrivenScreen form fields to rebuild/reset
+      }
       _screen = target;
       if (pageIndex >= 0) _pageIndexes[target] = pageIndex;
     });
@@ -387,7 +390,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
       } else {
         _formData.clear();
       }
-      // reset cached visible registration page index so next open is clean
+      // reset cached module page indexes so registration reopens clean
       _pageIndexes.remove('home');
       _pageIndexes.remove('home_modules');
       if (mounted) setState(() => _dataVersion++);
