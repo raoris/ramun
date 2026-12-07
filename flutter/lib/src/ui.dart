@@ -374,7 +374,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
       if (action.pageScreen.isNotEmpty) {
         _formData
           ..clear()
-          ..addAll(saved);
+          ..addAll(saved.map((key, value) => MapEntry(key, value?.toString() ?? '')));
         if ((_formData['patientId'] ?? '').toString().trim().isEmpty &&
             (_formData['id'] ?? '').toString().trim().isNotEmpty) {
           _formData['patientId'] = _formData['id'].toString();
