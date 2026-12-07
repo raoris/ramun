@@ -947,10 +947,11 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                 ],
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: _crossAxisAlignment(asString(json['contentAlign'], 'start')),
                     children: [
                       Text(
                         asString(json['title']).trim().isEmpty ? 'Unnamed patient' : asString(json['title']),
+                        textAlign: _textAlign(asString(json['titleAlign'], 'left')),
                         style: TextStyle(
                           color: _color(json, palette.onSurface),
                           fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
@@ -1337,6 +1338,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       'icon': _resolve(asString(json['icon']), row),
       if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
       if (json['titleWeight'] != null) 'titleWeight': json['titleWeight'],
+      if (json['titleAlign'] != null) 'titleAlign': json['titleAlign'],
+      if (json['contentAlign'] != null) 'contentAlign': json['contentAlign'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],

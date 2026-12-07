@@ -943,7 +943,9 @@
             "action": "patient_account_detail"
           },
           "chipTopDp": 3,
-          "chipLeftDp": 3
+          "chipLeftDp": 3,
+          "titleAlign": "center",
+          "contentAlign": "center"
         }
       ]
     },
@@ -2719,7 +2721,9 @@
             "action": "patient_account_detail"
           },
           "chipTopDp": 3,
-          "chipLeftDp": 3
+          "chipLeftDp": 3,
+          "titleAlign": "center",
+          "contentAlign": "center"
         }
       ],
       "silent": false
