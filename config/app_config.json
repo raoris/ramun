@@ -257,6 +257,10 @@
       "patient_account_detail": {
         "type": "go",
         "target": "patient_account_detail"
+      },
+      "patient_registration": {
+        "type": "go",
+        "target": "patient_registration"
       }
     }
   },
@@ -660,8 +664,8 @@
         {
           "type": "field",
           "bind": "preferredTime",
-          "hint": "Preferred time",
-          "required": true,
+          "hint": "Auto (now) if empty",
+          "required": false,
           "showLabel": false
         },
         {
