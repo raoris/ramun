@@ -208,7 +208,8 @@
       },
       "home_mod_patient_accounts": {
         "type": "go",
-        "target": "patient_accounts"
+        "target": "home_modules",
+        "pageScreen": "patient_accounts"
       },
       "home_mod_financial_reports": {
         "type": "go",
@@ -252,7 +253,8 @@
       },
       "patient_accounts": {
         "type": "go",
-        "target": "patient_accounts"
+        "target": "home_modules",
+        "pageScreen": "patient_accounts"
       },
       "patient_account_detail": {
         "type": "go",
@@ -329,7 +331,7 @@
               "id": "patient_accounts",
               "label": "Patient Accounts",
               "icon": "ic_accounts",
-              "action": "patient_accounts",
+              "action": "home_mod_patient_accounts",
               "visible": true
             },
             {
