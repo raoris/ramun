@@ -947,8 +947,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                 ],
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: _crossAxisAlignment(asString(json['contentAlign'], 'start')),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      SizedBox(height: chip.isNotEmpty ? 0 : 0),
                       Text(
                         asString(json['title']).trim().isEmpty ? 'Unnamed patient' : asString(json['title']),
                         textAlign: _textAlign(asString(json['titleAlign'], 'left')),
@@ -962,6 +963,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                         const SizedBox(height: 2),
                         Text(
                           asString(json['subtitle'], asString(json['body'])),
+                          textAlign: _textAlign(asString(json['contentTextAlign'], 'left')),
                           style: TextStyle(
                             color: _colorValue(json, 'subtitleColor', palette.muted),
                             fontSize: asInt(json['subtitleSizeDp'], 12).toDouble(),
@@ -973,6 +975,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                         const SizedBox(height: 2),
                         Text(
                           detail,
+                          textAlign: _textAlign(asString(json['contentTextAlign'], 'left')),
                           style: TextStyle(
                             color: _colorValue(json, 'detailColor', palette.muted),
                             fontSize: asInt(json['detailSizeDp'], 11).toDouble(),
@@ -984,6 +987,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                         const SizedBox(height: 3),
                         Text(
                           footnote,
+                          textAlign: _textAlign(asString(json['contentTextAlign'], 'left')),
                           style: TextStyle(
                             color: _colorValue(json, 'footnoteColor', palette.primary),
                             fontSize: asInt(json['footnoteSizeDp'], 11).toDouble(),
@@ -1341,6 +1345,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['titleAlign'] != null) 'titleAlign': json['titleAlign'],
       if (json['titleColor'] != null) 'titleColor': json['titleColor'],
       if (json['contentAlign'] != null) 'contentAlign': json['contentAlign'],
+      if (json['contentTextAlign'] != null) 'contentTextAlign': json['contentTextAlign'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],
