@@ -230,6 +230,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   void _goTo(String target, {String pageScreen = '', int page = -1}) {
     final config = _config;
     var pageIndex = page;
+    final resolvedPageScreen = pageScreen;
     if (pageIndex < 0 && pageScreen.isNotEmpty && config != null) {
       final screen = config.screenById(target);
       final pages = screen?.swipe.pages
@@ -243,7 +244,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
         }
       }
     }
+    final landing = (resolvedPageScreen.isNotEmpty ? resolvedPageScreen : target);
+    final shouldClear = landing == 'patient_registration';
     setState(() {
+      if (shouldClear) _formData.clear();
       _screen = target;
       if (pageIndex >= 0) _pageIndexes[target] = pageIndex;
     });
@@ -371,7 +375,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     try {
       final saved = await store.save(entity, Map<String, dynamic>.from(_formData));
-      if (action.pageScreen.isNotEmpty) {
+      final nextScreen = action.pageScreen;
+      if (nextScreen.isNotEmpty) {
         _formData
           ..clear()
           ..addAll(saved.map((key, value) => MapEntry(key, value?.toString() ?? '')));
@@ -382,10 +387,13 @@ class _AlsefaAppState extends State<AlsefaApp> {
       } else {
         _formData.clear();
       }
+      // reset cached visible registration page index so next open is clean
+      _pageIndexes.remove('home');
+      _pageIndexes.remove('home_modules');
       if (mounted) setState(() => _dataVersion++);
       _showSnack(action.value.isEmpty ? 'Saved' : action.value);
-      if (action.pageScreen.isNotEmpty) {
-        _goTo(action.pageScreen);
+      if (nextScreen.isNotEmpty) {
+        _goTo(nextScreen);
       }
     } catch (error) {
       _showSnack('Save failed: $error');

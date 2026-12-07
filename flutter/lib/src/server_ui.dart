@@ -1568,6 +1568,13 @@ class _FormFieldState extends State<_FormField> {
     super.initState();
     _controller = TextEditingController(text: widget.initial);
     _focusNode = FocusNode();
+    // Seed default/initial values into the shared form map so save_record
+    // includes them even when the user doesn't edit the field.
+    if (widget.initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onChanged(_controller.text);
+      });
+    }
   }
 
   @override
@@ -1578,6 +1585,11 @@ class _FormFieldState extends State<_FormField> {
         widget.initial != _controller.text &&
         !_focusNode.hasFocus) {
       _controller.text = widget.initial;
+      if (widget.initial.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.onChanged(_controller.text);
+        });
+      }
     }
   }
 
