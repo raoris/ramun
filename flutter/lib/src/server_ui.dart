@@ -914,7 +914,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(
               padding,
-              chip.isNotEmpty ? padding + 10 : padding,
+              chip.isNotEmpty ? padding + asDouble(json['chipReserveDp'], 0) : padding,
               padding,
               padding,
             ),
@@ -1346,6 +1346,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['titleColor'] != null) 'titleColor': json['titleColor'],
       if (json['contentAlign'] != null) 'contentAlign': json['contentAlign'],
       if (json['contentTextAlign'] != null) 'contentTextAlign': json['contentTextAlign'],
+      if (json['chipReserveDp'] != null) 'chipReserveDp': json['chipReserveDp'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],

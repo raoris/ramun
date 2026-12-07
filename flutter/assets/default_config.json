@@ -947,7 +947,8 @@
           "chipLeftDp": 3,
           "titleAlign": "right",
           "contentAlign": "start",
-          "contentTextAlign": "left"
+          "contentTextAlign": "left",
+          "chipReserveDp": 0
         }
       ]
     },
@@ -2727,7 +2728,8 @@
           "chipLeftDp": 3,
           "titleAlign": "right",
           "contentAlign": "start",
-          "contentTextAlign": "left"
+          "contentTextAlign": "left",
+          "chipReserveDp": 0
         }
       ],
       "silent": false
