@@ -914,18 +914,19 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(
               padding,
-              chip.isNotEmpty ? padding + asDouble(json['chipReserveDp'], 0) : padding,
+              chip.isNotEmpty ? asDouble(json['chipTopDp'], 0) : padding,
               padding,
               padding,
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (iconName.isNotEmpty) ...[
                   if (iconStyle == 'plain')
                     SizedBox(
                       width: asDouble(json['iconBoxDp'], 56),
-                      child: Center(
+                      child: Align(
+                        alignment: Alignment.topCenter,
                         child: Icon(
                           iconFor(iconName),
                           size: asInt(json['iconSizeDp'], 32).toDouble(),
@@ -949,7 +950,11 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(height: chip.isNotEmpty ? 0 : 0),
+                      SizedBox(
+                        height: chip.isNotEmpty
+                            ? asDouble(json['titleTopPadDp'], 0)
+                            : 0,
+                      ),
                       Text(
                         asString(json['title']).trim().isEmpty ? 'Unnamed patient' : asString(json['title']),
                         textAlign: _textAlign(asString(json['titleAlign'], 'left')),
@@ -1347,6 +1352,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['contentAlign'] != null) 'contentAlign': json['contentAlign'],
       if (json['contentTextAlign'] != null) 'contentTextAlign': json['contentTextAlign'],
       if (json['chipReserveDp'] != null) 'chipReserveDp': json['chipReserveDp'],
+      if (json['titleTopPadDp'] != null) 'titleTopPadDp': json['titleTopPadDp'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],

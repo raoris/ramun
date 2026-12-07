@@ -903,9 +903,9 @@
           "chip": "Active",
           "icon": "ic_profile",
           "iconStyle": "plain",
-          "iconBoxDp": 38,
+          "iconBoxDp": 72,
           "iconGapDp": 10,
-          "iconSizeDp": 23,
+          "iconSizeDp": 32,
           "iconColor": "#008577",
           "chipColor": "#008577",
           "chipBackground": "#FFFFFF",
@@ -948,7 +948,8 @@
           "titleAlign": "right",
           "contentAlign": "start",
           "contentTextAlign": "left",
-          "chipReserveDp": 0
+          "chipReserveDp": 0,
+          "titleTopPadDp": 0
         }
       ]
     },
@@ -2684,9 +2685,9 @@
           "chip": "Active",
           "icon": "ic_profile",
           "iconStyle": "plain",
-          "iconBoxDp": 38,
+          "iconBoxDp": 72,
           "iconGapDp": 10,
-          "iconSizeDp": 23,
+          "iconSizeDp": 32,
           "iconColor": "#008577",
           "chipColor": "#008577",
           "chipBackground": "#FFFFFF",
@@ -2729,7 +2730,8 @@
           "titleAlign": "right",
           "contentAlign": "start",
           "contentTextAlign": "left",
-          "chipReserveDp": 0
+          "chipReserveDp": 0,
+          "titleTopPadDp": 0
         }
       ],
       "silent": false
