@@ -377,7 +377,10 @@ class _AlsefaAppState extends State<AlsefaApp> {
       return;
     }
     try {
-      final saved = await store.save(entity, Map<String, dynamic>.from(_formData));
+      final formPayload = Map<String, dynamic>.from(_formData);
+      // ensure bound values are present as strings
+      formPayload.updateAll((k, v) => v?.toString() ?? '');
+      final saved = await store.save(entity, formPayload);
       final nextScreen = action.pageScreen;
       if (nextScreen.isNotEmpty) {
         _formData

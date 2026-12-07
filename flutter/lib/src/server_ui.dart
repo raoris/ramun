@@ -949,15 +949,14 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (asString(json['title']).trim().isNotEmpty)
-                        Text(
-                          asString(json['title']),
-                          style: TextStyle(
-                            color: _color(json, palette.onSurface),
-                            fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
-                            fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
-                          ),
+                      Text(
+                        asString(json['title']).trim().isEmpty ? 'Unnamed patient' : asString(json['title']),
+                        style: TextStyle(
+                          color: _color(json, palette.onSurface),
+                          fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
+                          fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
                         ),
+                      ),
                       if (asString(json['subtitle'], asString(json['body'])).isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(

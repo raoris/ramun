@@ -97,6 +97,10 @@ class RecordStore {
     data['syncStatus'] = (data['syncStatus'] ?? '').toString().trim().isEmpty
         ? 'pending'
         : data['syncStatus'];
+    // normalize common text fields
+    for (final key in const ['name','phone','address','gender','bp','diagnosis','preferredTime']) {
+      if (data.containsKey(key) && data[key] != null) data[key] = data[key].toString().trim();
+    }
     if (entity == 'patients') {
       data['firstFee'] = (data['firstFee'] ?? '').toString().trim().isEmpty
           ? 300
