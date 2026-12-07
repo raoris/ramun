@@ -1322,11 +1322,12 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final detail = _resolve(asString(json['detail']), row).trim();
     final footnote = _resolve(asString(json['footnote']), row).trim();
     final chip = _resolve(asString(json['chip']), row).trim();
-    final fallbackTitle = _resolve('{{name}}', row).trim().isNotEmpty
-        ? _resolve('{{name}}', row).trim()
-        : (_resolve('{{phone}}', row).trim().isNotEmpty
-            ? _resolve('{{phone}}', row).trim()
-            : _resolve('{{id}}', row).trim());
+    final rawName = (row['name'] ?? '').toString().trim();
+    final rawPhone = (row['phone'] ?? '').toString().trim();
+    final rawId = (row['id'] ?? '').toString().trim();
+    final fallbackTitle = rawName.isNotEmpty
+        ? rawName
+        : (rawPhone.isNotEmpty ? rawPhone : (rawId.isNotEmpty ? rawId : 'Unnamed patient'));
     final card = _card(<String, dynamic>{
       'title': title.isEmpty ? fallbackTitle : title,
       'subtitle': subtitle,
