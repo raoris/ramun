@@ -948,14 +948,15 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        asString(json['title']),
-                        style: TextStyle(
-                          color: _color(json, palette.onSurface),
-                          fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
-                          fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
+                      if (asString(json['title']).trim().isNotEmpty)
+                        Text(
+                          asString(json['title']),
+                          style: TextStyle(
+                            color: _color(json, palette.onSurface),
+                            fontSize: asInt(json['titleSizeDp'], 15).toDouble(),
+                            fontWeight: _fontWeight(asString(json['titleWeight'], '700'), FontWeight.w700),
+                          ),
                         ),
-                      ),
                       if (asString(json['subtitle'], asString(json['body'])).isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
@@ -1313,15 +1314,25 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
   }
 
   Widget _listItem(Map<String, dynamic> json, Map<String, dynamic> row) {
+    final title = _resolve(asString(json['title'], '{{name}}'), row).trim();
+    final subtitle = _resolve(
+      asString(json['subtitle'], asString(json['body'])),
+      row,
+    ).trim();
+    final detail = _resolve(asString(json['detail']), row).trim();
+    final footnote = _resolve(asString(json['footnote']), row).trim();
+    final chip = _resolve(asString(json['chip']), row).trim();
+    final fallbackTitle = _resolve('{{name}}', row).trim().isNotEmpty
+        ? _resolve('{{name}}', row).trim()
+        : (_resolve('{{phone}}', row).trim().isNotEmpty
+            ? _resolve('{{phone}}', row).trim()
+            : _resolve('{{id}}', row).trim());
     final card = _card(<String, dynamic>{
-      'title': _resolve(asString(json['title'], '{{name}}'), row),
-      'subtitle': _resolve(
-        asString(json['subtitle'], asString(json['body'])),
-        row,
-      ),
-      'detail': _resolve(asString(json['detail']), row),
-      'footnote': _resolve(asString(json['footnote']), row),
-      'chip': _resolve(asString(json['chip']), row),
+      'title': title.isEmpty ? fallbackTitle : title,
+      'subtitle': subtitle,
+      'detail': detail,
+      'footnote': footnote,
+      'chip': chip,
       'icon': _resolve(asString(json['icon']), row),
       if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
       if (json['titleWeight'] != null) 'titleWeight': json['titleWeight'],
