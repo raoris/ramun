@@ -766,8 +766,18 @@ class _AlsefaAppState extends State<AlsefaApp> {
           swipe: swipe,
           moduleId: _screen,
           initialPage: _pageIndexes[_screen] ?? 0,
-          onPageChanged: (index) =>
-              setState(() => _pageIndexes[_screen] = index),
+          onPageChanged: (index) {
+            final pages = swipe.pages.where((p) => p.visible && p.screen.isNotEmpty).toList();
+            final pageId = (index >= 0 && index < pages.length) ? pages[index].screen : '';
+            setState(() {
+              _pageIndexes[_screen] = index;
+              // Clear stale saved-record data when returning to registration.
+              if (pageId == 'patient_registration' && (_formData['id'] ?? '').trim().isNotEmpty) {
+                _formData.clear();
+                _dataVersion++;
+              }
+            });
+          },
           pageBuilder: (screenId) => _buildScreenFor(config, screenId),
         );
       }

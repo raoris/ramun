@@ -343,6 +343,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final bind = asString(json['bind']);
     final initial = widget.formData?[bind] ?? asString(json['initial']);
     return _FormField(
+      key: ValueKey('field:${widget.dataVersion}:$bind'),
       json: json,
       initial: initial,
       palette: config.palette,
