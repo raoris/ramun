@@ -925,13 +925,17 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                   if (iconStyle == 'plain')
                     SizedBox(
                       width: asDouble(json['iconBoxDp'], 56),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Icon(
-                          iconFor(iconName),
-                          size: asInt(json['iconSizeDp'], 32).toDouble(),
-                          color: _colorValue(json, 'iconColor', palette.primary),
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (chip.isNotEmpty)
+                            SizedBox(height: asDouble(json['iconTopPadDp'], 18)),
+                          Icon(
+                            iconFor(iconName),
+                            size: asInt(json['iconSizeDp'], 32).toDouble(),
+                            color: _colorValue(json, 'iconColor', palette.primary),
+                          ),
+                        ],
                       ),
                     )
                   else
@@ -1353,6 +1357,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['contentTextAlign'] != null) 'contentTextAlign': json['contentTextAlign'],
       if (json['chipReserveDp'] != null) 'chipReserveDp': json['chipReserveDp'],
       if (json['titleTopPadDp'] != null) 'titleTopPadDp': json['titleTopPadDp'],
+      if (json['iconTopPadDp'] != null) 'iconTopPadDp': json['iconTopPadDp'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],
