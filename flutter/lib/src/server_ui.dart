@@ -290,22 +290,33 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         .where((component) => _isVisible(component.json))
         .toList();
     final gap = asDouble(json['gapDp'], 8);
+    final wrap = asBool(json['wrap'], false);
+    final content = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0 && gap > 0) content.add(SizedBox(width: gap));
+      content.add(_rowChild(children[index], wrap: wrap));
+    }
+    if (wrap) {
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        crossAxisAlignment: _wrapCrossAxisAlignment(asString(json['align'], 'center')),
+        children: [
+          for (final c in children) _rowChild(c, wrap: true),
+        ],
+      );
+    }
     return Row(
       mainAxisAlignment: _mainAxisAlignment(asString(json['justify'])),
       crossAxisAlignment: _crossAxisAlignment(asString(json['align'], 'center')),
-      children: [
-        for (var index = 0; index < children.length; index++) ...[
-          if (index > 0 && gap > 0) SizedBox(width: gap),
-          _rowChild(children[index]),
-        ],
-      ],
+      children: content,
     );
   }
 
-  Widget _rowChild(UiComponent component) {
+  Widget _rowChild(UiComponent component, {bool wrap = false}) {
     final flex = asInt(component.json['flex'], 0);
     final child = _buildComponent(component);
-    if (flex > 0) return Expanded(flex: flex, child: child);
+    if (flex > 0 && !wrap) return Expanded(flex: flex, child: child);
     return child;
   }
 
@@ -334,6 +345,17 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         return CrossAxisAlignment.end;
       default:
         return CrossAxisAlignment.center;
+    }
+  }
+
+  WrapCrossAlignment _wrapCrossAxisAlignment(String value) {
+    switch (value) {
+      case 'start':
+        return WrapCrossAlignment.start;
+      case 'end':
+        return WrapCrossAlignment.end;
+      default:
+        return WrapCrossAlignment.center;
     }
   }
 

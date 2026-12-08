@@ -1702,7 +1702,7 @@
             {
               "type": "row",
               "gapDp": 9,
-              "align": "center",
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
@@ -1747,7 +1747,8 @@
                       "label": "Active",
                       "tone": "success"
                     }
-                  ]
+                  ],
+                  "minWidthDp": 180
                 },
                 {
                   "type": "container",
@@ -1783,9 +1784,11 @@
                       "color": "$onSurface",
                       "maxLines": 2
                     }
-                  ]
+                  ],
+                  "minWidthDp": 120
                 }
-              ]
+              ],
+              "wrap": true
             }
           ]
         },
@@ -2060,7 +2063,7 @@
             {
               "type": "row",
               "gapDp": 9,
-              "align": "center",
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
@@ -2105,7 +2108,8 @@
                       "label": "Active",
                       "tone": "success"
                     }
-                  ]
+                  ],
+                  "minWidthDp": 180
                 },
                 {
                   "type": "container",
@@ -2141,9 +2145,11 @@
                       "color": "$onSurface",
                       "maxLines": 2
                     }
-                  ]
+                  ],
+                  "minWidthDp": 120
                 }
-              ]
+              ],
+              "wrap": true
             }
           ]
         },
@@ -2298,7 +2304,7 @@
             {
               "type": "row",
               "gapDp": 9,
-              "align": "center",
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
@@ -2343,7 +2349,8 @@
                       "label": "Active",
                       "tone": "success"
                     }
-                  ]
+                  ],
+                  "minWidthDp": 180
                 },
                 {
                   "type": "container",
@@ -2379,9 +2386,11 @@
                       "color": "$onSurface",
                       "maxLines": 2
                     }
-                  ]
+                  ],
+                  "minWidthDp": 120
                 }
-              ]
+              ],
+              "wrap": true
             }
           ]
         },
@@ -2536,7 +2545,7 @@
             {
               "type": "row",
               "gapDp": 9,
-              "align": "center",
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
@@ -2581,7 +2590,8 @@
                       "label": "Active",
                       "tone": "success"
                     }
-                  ]
+                  ],
+                  "minWidthDp": 180
                 },
                 {
                   "type": "container",
@@ -2617,9 +2627,11 @@
                       "color": "$onSurface",
                       "maxLines": 2
                     }
-                  ]
+                  ],
+                  "minWidthDp": 120
                 }
-              ]
+              ],
+              "wrap": true
             }
           ]
         },
