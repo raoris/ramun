@@ -263,6 +263,14 @@
       "patient_registration": {
         "type": "go",
         "target": "patient_registration"
+      },
+      "call_patient": {
+        "type": "call_phone",
+        "target": "phone"
+      },
+      "whatsapp_patient": {
+        "type": "whatsapp",
+        "target": "phone"
       }
     }
   },
@@ -1734,10 +1742,40 @@
                       "color": "#8FDCE8"
                     },
                     {
-                      "type": "text",
-                      "text": "☎ {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5"
+                      "type": "row",
+                      "gapDp": 8,
+                      "align": "center",
+                      "wrap": true,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "☎ {{form:phone}}",
+                          "sizeDp": 10,
+                          "color": "#CFEFF5"
+                        },
+                        {
+                          "type": "button",
+                          "label": "Call",
+                          "action": "call_patient",
+                          "style": "secondary",
+                          "heightDp": 28,
+                          "fullWidth": false,
+                          "cornerRadiusDp": 6,
+                          "fontSizeDp": 9,
+                          "icon": "ic_phone"
+                        },
+                        {
+                          "type": "button",
+                          "label": "WhatsApp",
+                          "action": "whatsapp_patient",
+                          "style": "secondary",
+                          "heightDp": 28,
+                          "fullWidth": false,
+                          "cornerRadiusDp": 6,
+                          "fontSizeDp": 9,
+                          "icon": "ic_whatsapp"
+                        }
+                      ]
                     },
                     {
                       "type": "text",

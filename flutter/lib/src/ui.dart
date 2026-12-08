@@ -187,6 +187,12 @@ class _AlsefaAppState extends State<AlsefaApp> {
         case 'url':
           await _openUrl(configured.value);
           return;
+      case 'call_phone':
+          await _callPhoneAction(configured);
+          return;
+      case 'whatsapp':
+          await _whatsappAction(configured);
+          return;
         case 'refresh':
         case 'update_app':
         case 'logout':
@@ -475,6 +481,21 @@ class _AlsefaAppState extends State<AlsefaApp> {
     } catch (_) {
       _showSnack('Could not open $url');
     }
+  }
+
+  Future<void> _callPhoneAction(NavAction action) async {
+    final phone = (_formData['phone'] ?? '').trim();
+    if (phone.isEmpty) { _showSnack('No phone number'); return; }
+    final normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    await _openUrl('tel:$normalized');
+  }
+
+  Future<void> _whatsappAction(NavAction action) async {
+    final phone = (_formData['phone'] ?? '').trim();
+    if (phone.isEmpty) { _showSnack('No phone number'); return; }
+    var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('0')) digits = '88$digits'; // BD local common case
+    await _openUrl('https://wa.me/$digits');
   }
 
   Future<void> _handleBuiltin(String action) async {

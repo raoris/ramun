@@ -55,6 +55,11 @@ IconData iconFor(String name) {
       return Icons.receipt_long_rounded;
     case 'ic_dashboard':
       return Icons.dashboard_rounded;
+    case 'ic_phone':
+    case 'ic_call':
+      return Icons.call_rounded;
+    case 'ic_whatsapp':
+      return Icons.chat_rounded;
     default:
       return Icons.medical_services_rounded;
   }

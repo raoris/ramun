@@ -64,6 +64,8 @@ class ConfigValidator {
     'go',
     'message',
     'url',
+    'call_phone',
+    'whatsapp',
     'refresh',
     'update_app',
     'logout',
