@@ -1695,24 +1695,24 @@
       "components": [
         {
           "type": "card",
-          "paddingDp": 10,
-          "cornerRadiusDp": 12,
+          "paddingDp": 12,
+          "cornerRadiusDp": 14,
           "color": "#FFFFFF",
           "children": [
             {
               "type": "row",
-              "gapDp": 9,
-              "align": "start",
+              "gapDp": 12,
+              "align": "center",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 64,
-                  "sizeDp": 30,
+                  "containerDp": 58,
+                  "sizeDp": 28,
                   "color": "$primary",
-                  "background": "#D8F0FF",
-                  "borderColor": "$border",
+                  "background": "#E6F4FA",
+                  "borderColor": "#D6EAF2",
                   "borderWidth": 1
                 },
                 {
@@ -1720,36 +1720,73 @@
                   "paddingDp": 0,
                   "borderColor": "#00000000",
                   "color": "#00000000",
-                  "spacingDp": 3,
+                  "spacingDp": 4,
                   "flex": 1,
                   "children": [
                     {
                       "type": "heading",
                       "text": "{{form:name}}",
-                      "sizeDp": 16,
+                      "sizeDp": 18,
                       "weight": "700",
                       "color": "$primary"
                     },
                     {
-                      "type": "text",
-                      "text": "📞 {{form:phone}}",
-                      "sizeDp": 11,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "text",
-                      "text": "📍 {{form:address}}",
-                      "sizeDp": 11,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "badge",
-                      "label": "Active",
-                      "tone": "success"
+                      "type": "row",
+                      "gapDp": 8,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "badge",
+                          "label": "Active",
+                          "tone": "success"
+                        },
+                        {
+                          "type": "text",
+                          "text": "ID: {{form:id}}",
+                          "sizeDp": 10,
+                          "color": "$muted",
+                          "maxLines": 1
+                        }
+                      ]
                     }
-                  ],
-                  "minWidthDp": 180
-                },
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "text",
+              "text": "Phone: {{form:phone}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "text",
+              "text": "Address: {{form:address}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "row",
+              "gapDp": 12,
+              "align": "start",
+              "justify": "spaceBetween",
+              "children": [
                 {
                   "type": "container",
                   "paddingDp": 0,
@@ -1766,29 +1803,38 @@
                     {
                       "type": "text",
                       "text": "{{form:id}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "weight": "700",
                       "color": "$primary",
                       "maxLines": 1
-                    },
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
                     {
                       "type": "text",
-                      "text": "📅 Reg. Date",
+                      "text": "Reg. Date",
                       "sizeDp": 9,
-                      "color": "$muted"
+                      "color": "$muted",
+                      "align": "right"
                     },
                     {
                       "type": "text",
                       "text": "{{form:createdAt}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "$onSurface",
+                      "align": "right",
                       "maxLines": 2
                     }
-                  ],
-                  "minWidthDp": 120
+                  ]
                 }
-              ],
-              "wrap": true
+              ]
             }
           ]
         },
@@ -2056,24 +2102,24 @@
       "components": [
         {
           "type": "card",
-          "paddingDp": 10,
-          "cornerRadiusDp": 16,
+          "paddingDp": 12,
+          "cornerRadiusDp": 14,
           "color": "#FFFFFF",
           "children": [
             {
               "type": "row",
-              "gapDp": 9,
-              "align": "start",
+              "gapDp": 12,
+              "align": "center",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 63,
-                  "sizeDp": 30,
+                  "containerDp": 58,
+                  "sizeDp": 28,
                   "color": "$primary",
-                  "background": "#D8F0FF",
-                  "borderColor": "$border",
+                  "background": "#E6F4FA",
+                  "borderColor": "#D6EAF2",
                   "borderWidth": 1
                 },
                 {
@@ -2081,36 +2127,73 @@
                   "paddingDp": 0,
                   "borderColor": "#00000000",
                   "color": "#00000000",
-                  "spacingDp": 2,
+                  "spacingDp": 4,
                   "flex": 1,
                   "children": [
                     {
                       "type": "heading",
                       "text": "{{form:name}}",
-                      "sizeDp": 15,
+                      "sizeDp": 18,
                       "weight": "700",
                       "color": "$primary"
                     },
                     {
-                      "type": "text",
-                      "text": "📞 {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "text",
-                      "text": "📍 {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "badge",
-                      "label": "Active",
-                      "tone": "success"
+                      "type": "row",
+                      "gapDp": 8,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "badge",
+                          "label": "Active",
+                          "tone": "success"
+                        },
+                        {
+                          "type": "text",
+                          "text": "ID: {{form:id}}",
+                          "sizeDp": 10,
+                          "color": "$muted",
+                          "maxLines": 1
+                        }
+                      ]
                     }
-                  ],
-                  "minWidthDp": 180
-                },
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "text",
+              "text": "Phone: {{form:phone}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "text",
+              "text": "Address: {{form:address}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "row",
+              "gapDp": 12,
+              "align": "start",
+              "justify": "spaceBetween",
+              "children": [
                 {
                   "type": "container",
                   "paddingDp": 0,
@@ -2127,29 +2210,38 @@
                     {
                       "type": "text",
                       "text": "{{form:id}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "weight": "700",
                       "color": "$primary",
                       "maxLines": 1
-                    },
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
                     {
                       "type": "text",
-                      "text": "📅 Reg. Date",
+                      "text": "Reg. Date",
                       "sizeDp": 9,
-                      "color": "$muted"
+                      "color": "$muted",
+                      "align": "right"
                     },
                     {
                       "type": "text",
                       "text": "{{form:createdAt}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "$onSurface",
+                      "align": "right",
                       "maxLines": 2
                     }
-                  ],
-                  "minWidthDp": 120
+                  ]
                 }
-              ],
-              "wrap": true
+              ]
             }
           ]
         },
@@ -2297,24 +2389,24 @@
       "components": [
         {
           "type": "card",
-          "paddingDp": 10,
-          "cornerRadiusDp": 16,
+          "paddingDp": 12,
+          "cornerRadiusDp": 14,
           "color": "#FFFFFF",
           "children": [
             {
               "type": "row",
-              "gapDp": 9,
-              "align": "start",
+              "gapDp": 12,
+              "align": "center",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 63,
-                  "sizeDp": 30,
+                  "containerDp": 58,
+                  "sizeDp": 28,
                   "color": "$primary",
-                  "background": "#D8F0FF",
-                  "borderColor": "$border",
+                  "background": "#E6F4FA",
+                  "borderColor": "#D6EAF2",
                   "borderWidth": 1
                 },
                 {
@@ -2322,36 +2414,73 @@
                   "paddingDp": 0,
                   "borderColor": "#00000000",
                   "color": "#00000000",
-                  "spacingDp": 2,
+                  "spacingDp": 4,
                   "flex": 1,
                   "children": [
                     {
                       "type": "heading",
                       "text": "{{form:name}}",
-                      "sizeDp": 15,
+                      "sizeDp": 18,
                       "weight": "700",
                       "color": "$primary"
                     },
                     {
-                      "type": "text",
-                      "text": "📞 {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "text",
-                      "text": "📍 {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "badge",
-                      "label": "Active",
-                      "tone": "success"
+                      "type": "row",
+                      "gapDp": 8,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "badge",
+                          "label": "Active",
+                          "tone": "success"
+                        },
+                        {
+                          "type": "text",
+                          "text": "ID: {{form:id}}",
+                          "sizeDp": 10,
+                          "color": "$muted",
+                          "maxLines": 1
+                        }
+                      ]
                     }
-                  ],
-                  "minWidthDp": 180
-                },
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "text",
+              "text": "Phone: {{form:phone}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "text",
+              "text": "Address: {{form:address}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "row",
+              "gapDp": 12,
+              "align": "start",
+              "justify": "spaceBetween",
+              "children": [
                 {
                   "type": "container",
                   "paddingDp": 0,
@@ -2368,29 +2497,38 @@
                     {
                       "type": "text",
                       "text": "{{form:id}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "weight": "700",
                       "color": "$primary",
                       "maxLines": 1
-                    },
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
                     {
                       "type": "text",
-                      "text": "📅 Reg. Date",
+                      "text": "Reg. Date",
                       "sizeDp": 9,
-                      "color": "$muted"
+                      "color": "$muted",
+                      "align": "right"
                     },
                     {
                       "type": "text",
                       "text": "{{form:createdAt}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "$onSurface",
+                      "align": "right",
                       "maxLines": 2
                     }
-                  ],
-                  "minWidthDp": 120
+                  ]
                 }
-              ],
-              "wrap": true
+              ]
             }
           ]
         },
@@ -2538,24 +2676,24 @@
       "components": [
         {
           "type": "card",
-          "paddingDp": 10,
-          "cornerRadiusDp": 16,
+          "paddingDp": 12,
+          "cornerRadiusDp": 14,
           "color": "#FFFFFF",
           "children": [
             {
               "type": "row",
-              "gapDp": 9,
-              "align": "start",
+              "gapDp": 12,
+              "align": "center",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 63,
-                  "sizeDp": 30,
+                  "containerDp": 58,
+                  "sizeDp": 28,
                   "color": "$primary",
-                  "background": "#D8F0FF",
-                  "borderColor": "$border",
+                  "background": "#E6F4FA",
+                  "borderColor": "#D6EAF2",
                   "borderWidth": 1
                 },
                 {
@@ -2563,36 +2701,73 @@
                   "paddingDp": 0,
                   "borderColor": "#00000000",
                   "color": "#00000000",
-                  "spacingDp": 2,
+                  "spacingDp": 4,
                   "flex": 1,
                   "children": [
                     {
                       "type": "heading",
                       "text": "{{form:name}}",
-                      "sizeDp": 15,
+                      "sizeDp": 18,
                       "weight": "700",
                       "color": "$primary"
                     },
                     {
-                      "type": "text",
-                      "text": "📞 {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "text",
-                      "text": "📍 {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "$muted"
-                    },
-                    {
-                      "type": "badge",
-                      "label": "Active",
-                      "tone": "success"
+                      "type": "row",
+                      "gapDp": 8,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "badge",
+                          "label": "Active",
+                          "tone": "success"
+                        },
+                        {
+                          "type": "text",
+                          "text": "ID: {{form:id}}",
+                          "sizeDp": 10,
+                          "color": "$muted",
+                          "maxLines": 1
+                        }
+                      ]
                     }
-                  ],
-                  "minWidthDp": 180
-                },
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "text",
+              "text": "Phone: {{form:phone}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "text",
+              "text": "Address: {{form:address}}",
+              "sizeDp": 11,
+              "color": "$onSurface"
+            },
+            {
+              "type": "spacer",
+              "heightDp": 10
+            },
+            {
+              "type": "divider",
+              "heightDp": 1
+            },
+            {
+              "type": "spacer",
+              "heightDp": 8
+            },
+            {
+              "type": "row",
+              "gapDp": 12,
+              "align": "start",
+              "justify": "spaceBetween",
+              "children": [
                 {
                   "type": "container",
                   "paddingDp": 0,
@@ -2609,29 +2784,38 @@
                     {
                       "type": "text",
                       "text": "{{form:id}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "weight": "700",
                       "color": "$primary",
                       "maxLines": 1
-                    },
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "children": [
                     {
                       "type": "text",
-                      "text": "📅 Reg. Date",
+                      "text": "Reg. Date",
                       "sizeDp": 9,
-                      "color": "$muted"
+                      "color": "$muted",
+                      "align": "right"
                     },
                     {
                       "type": "text",
                       "text": "{{form:createdAt}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "$onSurface",
+                      "align": "right",
                       "maxLines": 2
                     }
-                  ],
-                  "minWidthDp": 120
+                  ]
                 }
-              ],
-              "wrap": true
+              ]
             }
           ]
         },
