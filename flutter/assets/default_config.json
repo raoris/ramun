@@ -945,7 +945,7 @@
           "title": "{{name}}",
           "subtitle": "ID {{id}}  |  {{age}} YR  |  {{gender}}",
           "detail": "C/C: {{diagnosis}}",
-          "footnote": "☎ {{phone}}   ⌖ {{address}}",
+          "footnote": "⌖ {{address}}",
           "chip": "Active",
           "icon": "ic_profile",
           "iconStyle": "plain",
@@ -1001,7 +1001,8 @@
           "borderWidth": 1,
           "shadowColor": "#3300E5FF",
           "shadowBlur": 10,
-          "shadowOffsetY": 0
+          "shadowOffsetY": 0,
+          "phoneText": "☎ {{phone}}"
         }
       ]
     },
@@ -1751,7 +1752,9 @@
                           "type": "text",
                           "text": "{{form:phone}}",
                           "sizeDp": 11,
-                          "color": "#455A64"
+                          "color": "#455A64",
+                          "link": true,
+                          "action": "call_patient"
                         },
                         {
                           "type": "spacer",
@@ -2028,7 +2031,9 @@
                       "text": "Phone Number: {{form:phone}}",
                       "sizeDp": 11,
                       "color": "#263238",
-                      "weight": "500"
+                      "weight": "500",
+                      "link": true,
+                      "action": "call_patient"
                     },
                     {
                       "type": "spacer",
@@ -2454,7 +2459,7 @@
           "title": "{{name}}",
           "subtitle": "ID {{id}}  |  {{age}} YR  |  {{gender}}",
           "detail": "C/C: {{diagnosis}}",
-          "footnote": "☎ {{phone}}   ⌖ {{address}}",
+          "footnote": "⌖ {{address}}",
           "chip": "Active",
           "icon": "ic_profile",
           "iconStyle": "plain",
@@ -2510,7 +2515,8 @@
           "borderWidth": 1,
           "shadowColor": "#3300E5FF",
           "shadowBlur": 10,
-          "shadowOffsetY": 0
+          "shadowOffsetY": 0,
+          "phoneText": "☎ {{phone}}"
         }
       ],
       "silent": false

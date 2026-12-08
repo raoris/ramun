@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config.dart';
+import 'phone_service.dart';
+import 'json_action_router.dart';
 import 'configservice.dart';
 import 'data/record_store.dart';
 import 'data/backup_service.dart';
@@ -172,6 +175,16 @@ class _AlsefaAppState extends State<AlsefaApp> {
   }
 
   Future<void> _handleAction(String action) async {
+    if (action.startsWith('__json__:')) {
+      final raw = action.substring('__json__:'.length);
+      try {
+        final decoded = jsonDecode(Uri.decodeComponent(raw));
+        if (decoded is Map) {
+          await JsonActionRouter.dispatch(context, Map<String, dynamic>.from(decoded));
+        }
+      } catch (_) {}
+      return;
+    }
     final config = _config;
     final resolved = config == null ? action : _resolveAlias(config, action);
     final configured = config?.navigation.actions[resolved];
@@ -495,21 +508,11 @@ class _AlsefaAppState extends State<AlsefaApp> {
   }
 
   Future<void> _callPhoneAction(NavAction action) async {
-    final phone = _resolvePhone();
-    if (phone.isEmpty) { _showSnack('No phone number'); return; }
-    var normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '').trim();
-    if (normalized.isEmpty) { _showSnack('Invalid phone number'); return; }
-    if (normalized.startsWith('0')) normalized = '+880${normalized.substring(1)}';
-    final uri = Uri.parse('tel:$normalized');
-    try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) {
-        final ok2 = await launchUrl(uri, mode: LaunchMode.platformDefault);
-        if (!ok2 && mounted) _showSnack('Cannot open dialer');
-      }
-    } catch (e) {
-      _showSnack('Cannot open dialer: $e');
-    }
+    final phone = action.value.trim().isNotEmpty ? action.value.trim() : _resolvePhone();
+    await JsonActionRouter.dispatch(context, <String, dynamic>{
+      'type': JsonActionRouter.tapToCall,
+      'params': <String, dynamic>{'phone_number': phone},
+    });
   }
 
   Future<void> _whatsappAction(NavAction action) async {

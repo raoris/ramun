@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -752,8 +754,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
 
   Widget _text(Map<String, dynamic> json) {
     final maxLines = asInt(json['maxLines'], 0);
+    final resolved = _resolve(asString(json['text']));
     final text = Text(
-      _resolve(asString(json['text'])),
+      resolved,
       textAlign: _textAlign(asString(json['align'], 'left')),
       maxLines: maxLines > 0 ? maxLines : null,
       overflow: maxLines > 0 ? TextOverflow.ellipsis : TextOverflow.clip,
@@ -766,10 +769,30 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         fontSize: asInt(json['sizeDp'], 14).toDouble(),
         fontWeight: _fontWeight(asString(json['weight'], '400')),
         height: 1.4,
+        decoration: asBool(json['link']) ? TextDecoration.underline : null,
       ),
     );
-    if (asBool(json['expand'], false)) return SizedBox(width: double.infinity, child: text);
-    return text;
+    final action = asString(json['action']);
+    final tapAction = asMap(json['tapAction']);
+    Widget out = text;
+    if (tapAction.isNotEmpty) {
+      out = InkWell(
+        onTap: () => onAction('__json__:${Uri.encodeComponent(jsonEncode(tapAction))}'),
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: text),
+      );
+    } else if (action.isNotEmpty) {
+      out = InkWell(
+        onTap: () => onAction(action),
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: text,
+        ),
+      );
+    }
+    if (asBool(json['expand'], false)) return SizedBox(width: double.infinity, child: out);
+    return out;
   }
 
   Widget _icon(Map<String, dynamic> json) {
@@ -1032,6 +1055,25 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                             color: _colorValue(json, 'footnoteColor', palette.primary),
                             fontSize: asInt(json['footnoteSizeDp'], 11).toDouble(),
                             height: 1.35,
+                          ),
+                        ),
+                      ],
+                      if (phoneLine.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        InkWell(
+                          onTap: () => onAction('__json__:${Uri.encodeComponent(jsonEncode({
+                            'type':'TAP_TO_CALL',
+                            'params': {'phone_number': phoneLine}
+                          }))}'),
+                          child: Text(
+                            phoneLine,
+                            textAlign: _textAlign(asString(json['contentTextAlign'], 'left')),
+                            style: TextStyle(
+                              color: _colorValue(json, 'footnoteColor', palette.primary),
+                              fontSize: asInt(json['footnoteSizeDp'], 11).toDouble(),
+                              height: 1.35,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
                         ),
                       ],
