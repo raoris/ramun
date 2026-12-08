@@ -1696,7 +1696,7 @@
         {
           "type": "card",
           "paddingDp": 10,
-          "cornerRadiusDp": 16,
+          "cornerRadiusDp": 12,
           "color": "#FFFFFF",
           "children": [
             {
@@ -1708,7 +1708,7 @@
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 63,
+                  "containerDp": 64,
                   "sizeDp": 30,
                   "color": "$primary",
                   "background": "#D8F0FF",
@@ -1720,26 +1720,26 @@
                   "paddingDp": 0,
                   "borderColor": "#00000000",
                   "color": "#00000000",
-                  "spacingDp": 2,
+                  "spacingDp": 3,
                   "flex": 1,
                   "children": [
                     {
                       "type": "heading",
                       "text": "{{form:name}}",
-                      "sizeDp": 15,
+                      "sizeDp": 16,
                       "weight": "700",
                       "color": "$primary"
                     },
                     {
                       "type": "text",
                       "text": "📞 {{form:phone}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "color": "$muted"
                     },
                     {
                       "type": "text",
                       "text": "📍 {{form:address}}",
-                      "sizeDp": 10,
+                      "sizeDp": 11,
                       "color": "$muted"
                     },
                     {
@@ -1792,7 +1792,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 10,
           "children": [
             {
               "type": "container",
@@ -1837,31 +1837,35 @@
               "paddingDp": 10,
               "borderColor": "#00000000",
               "color": "#00000000",
-              "spacingDp": 4,
+              "spacingDp": 6,
               "children": [
                 {
                   "type": "text",
                   "text": "Full Name: {{form:name}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
-                  "text": "Age: {{form:age}} Years",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "text": "Age: {{form:age}}",
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Gender: {{form:gender}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
-                  "text": "Weight: {{form:weightKg}} kg",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "text": "Weight (kg): {{form:weightKg}}",
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 }
               ]
             }
@@ -1870,7 +1874,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 10,
           "children": [
             {
               "type": "container",
@@ -1915,19 +1919,21 @@
               "paddingDp": 10,
               "borderColor": "#00000000",
               "color": "#00000000",
-              "spacingDp": 4,
+              "spacingDp": 6,
               "children": [
                 {
                   "type": "text",
                   "text": "Phone Number: {{form:phone}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Address: {{form:address}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 }
               ]
             }
@@ -1936,7 +1942,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 10,
           "children": [
             {
               "type": "container",
@@ -1981,25 +1987,28 @@
               "paddingDp": 10,
               "borderColor": "#00000000",
               "color": "#00000000",
-              "spacingDp": 4,
+              "spacingDp": 6,
               "children": [
                 {
                   "type": "text",
                   "text": "Diagnosis: {{form:diagnosis}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
-                  "text": "Blood Pressure: {{form:bp}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "text": "BP: {{form:bp}}",
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Preferred Time: {{form:preferredTime}}",
-                  "sizeDp": 10,
-                  "color": "$onSurface"
+                  "sizeDp": 11,
+                  "color": "$onSurface",
+                  "weight": "500"
                 }
               ]
             }
@@ -2013,7 +2022,7 @@
             "900": 4,
             "560": 2
           },
-          "aspectRatio": 2.2,
+          "aspectRatio": 2.4,
           "spacingDp": 8,
           "items": [
             {
