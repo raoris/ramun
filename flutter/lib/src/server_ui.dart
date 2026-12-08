@@ -728,6 +728,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final text = Text(
       _resolve(asString(json['text'])),
       textAlign: _textAlign(asString(json['align'], 'left')),
+      softWrap: true,
       style: TextStyle(
         color: _color(json, config.palette.onSurface),
         fontSize: asInt(json['sizeDp'], fallbackSize).toDouble(),
@@ -746,11 +747,12 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
 
   Widget _text(Map<String, dynamic> json) {
     final maxLines = asInt(json['maxLines'], 0);
-    return Text(
+    final text = Text(
       _resolve(asString(json['text'])),
       textAlign: _textAlign(asString(json['align'], 'left')),
       maxLines: maxLines > 0 ? maxLines : null,
       overflow: maxLines > 0 ? TextOverflow.ellipsis : TextOverflow.clip,
+      softWrap: true,
       style: TextStyle(
         color: _color(
           json,
@@ -761,6 +763,8 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         height: 1.4,
       ),
     );
+    if (asBool(json['expand'], false)) return SizedBox(width: double.infinity, child: text);
+    return text;
   }
 
   Widget _icon(Map<String, dynamic> json) {
