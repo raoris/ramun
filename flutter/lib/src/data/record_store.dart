@@ -86,15 +86,14 @@ class RecordStore {
 
   Future<String> _nextPatientId() async {
     final existing = await _repo.patients();
-    var maxN = -1;
+    var maxN = 0;
     for (final p in existing) {
       final id = p.id.trim();
       final n = int.tryParse(id);
       if (n != null && n > maxN) maxN = n;
     }
     final next = maxN + 1;
-    if (next < 100) return next.toString().padLeft(2, '0');
-    return next.toString();
+    return next.toString().padLeft(3, '0');
   }
 
   /// Save (insert/update) a row. Missing id/createdAt/updatedAt are
