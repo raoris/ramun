@@ -207,6 +207,9 @@ class AppDatabase {
       return await openDatabase(
         path,
         version: alsefaSchemaVersion,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA foreign_keys = ON');
+        },
         onCreate: (db, version) => _createSchemaV1(db),
         onUpgrade: _onUpgrade,
         onDowngrade: _onDowngrade,

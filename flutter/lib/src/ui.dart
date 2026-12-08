@@ -499,13 +499,12 @@ class _AlsefaAppState extends State<AlsefaApp> {
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
     var normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '').trim();
     if (normalized.isEmpty) { _showSnack('Invalid phone number'); return; }
-    if (normalized.startsWith('0')) normalized = '+88$normalized'; // BD local
-    final uri = Uri(scheme: 'tel', path: normalized);
+    if (normalized.startsWith('0')) normalized = '+880${normalized.substring(1)}';
+    final uri = Uri.parse('tel:$normalized');
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok) {
-        final fallback = Uri.parse('tel:$normalized');
-        final ok2 = await launchUrl(fallback, mode: LaunchMode.platformDefault);
+        final ok2 = await launchUrl(uri, mode: LaunchMode.platformDefault);
         if (!ok2 && mounted) _showSnack('Cannot open dialer');
       }
     } catch (e) {
