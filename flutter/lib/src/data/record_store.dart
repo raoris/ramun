@@ -84,12 +84,29 @@ class RecordStore {
         .toList();
   }
 
+  Future<String> _nextPatientId() async {
+    final existing = await _repo.patients();
+    var maxN = -1;
+    for (final p in existing) {
+      final id = p.id.trim();
+      final n = int.tryParse(id);
+      if (n != null && n > maxN) maxN = n;
+    }
+    final next = maxN + 1;
+    if (next < 100) return next.toString().padLeft(2, '0');
+    return next.toString();
+  }
+
   /// Save (insert/update) a row. Missing id/createdAt/updatedAt are
   /// filled automatically for supported entities.
   Future<Map<String, dynamic>> save(String entity, Map<String, dynamic> row) async {
     final data = Map<String, dynamic>.from(row);
     final now = nowIso();
-    data['id'] = (data['id'] ?? '').toString().trim().isEmpty ? newId() : data['id'];
+    var id = (data['id'] ?? '').toString().trim();
+    if (id.isEmpty) {
+      id = entity == 'patients' ? await _nextPatientId() : newId();
+    }
+    data['id'] = id;
     data['createdAt'] = (data['createdAt'] ?? '').toString().trim().isEmpty
         ? now
         : data['createdAt'];

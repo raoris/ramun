@@ -886,9 +886,9 @@
           "type": "container",
           "paddingDp": 12,
           "spacingDp": 3,
-          "color": "#07131C",
+          "color": "#081722",
           "borderColor": "#24E6FF",
-          "cornerRadiusDp": 4,
+          "cornerRadiusDp": 6,
           "children": [
             {
               "type": "row",
@@ -1687,32 +1687,34 @@
       "actions": [],
       "padding": {
         "top": 10,
-        "bottom": 16,
+        "bottom": 18,
         "horizontal": 10
       },
-      "spacingDp": 8,
+      "spacingDp": 10,
       "maxWidth": 0,
       "components": [
         {
-          "type": "card",
-          "paddingDp": 12,
-          "cornerRadiusDp": 14,
-          "color": "#FFFFFF",
+          "type": "container",
+          "paddingDp": 14,
+          "spacingDp": 10,
+          "color": "#091722",
+          "borderColor": "#23DDF2",
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "row",
-              "gapDp": 12,
-              "align": "center",
+              "gapDp": 10,
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 58,
+                  "containerDp": 62,
                   "sizeDp": 28,
-                  "color": "$primary",
-                  "background": "#E6F4FA",
-                  "borderColor": "#D6EAF2",
+                  "color": "#57F2FF",
+                  "background": "#0E2A38",
+                  "borderColor": "#2BE8FF",
                   "borderWidth": 1
                 },
                 {
@@ -1724,62 +1726,81 @@
                   "flex": 1,
                   "children": [
                     {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 18,
-                      "weight": "700",
-                      "color": "$primary"
+                      "type": "text",
+                      "text": "PATIENT PROFILE // MED-SYS",
+                      "sizeDp": 8,
+                      "color": "#57F2FF",
+                      "weight": "700"
                     },
                     {
-                      "type": "row",
-                      "gapDp": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "badge",
-                          "label": "Active",
-                          "tone": "success"
-                        },
-                        {
-                          "type": "text",
-                          "text": "ID: {{form:id}}",
-                          "sizeDp": 10,
-                          "color": "$muted",
-                          "maxLines": 1
-                        }
-                      ]
+                      "type": "heading",
+                      "text": "{{form:name}}",
+                      "sizeDp": 20,
+                      "weight": "800",
+                      "color": "#ECFEFF"
+                    },
+                    {
+                      "type": "text",
+                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
+                      "sizeDp": 10,
+                      "color": "#8FDCE8"
+                    },
+                    {
+                      "type": "text",
+                      "text": "☎ {{form:phone}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    },
+                    {
+                      "type": "text",
+                      "text": "⌖ {{form:address}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 10,
+                  "spacingDp": 3,
+                  "color": "#1A120B",
+                  "borderColor": "#FF9A3D",
+                  "cornerRadiusDp": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "PAYMENT STATUS",
+                      "sizeDp": 8,
+                      "color": "#FFB067",
+                      "weight": "700"
+                    },
+                    {
+                      "type": "heading",
+                      "text": "DUE",
+                      "sizeDp": 18,
+                      "weight": "800",
+                      "color": "#FF8A3D"
+                    },
+                    {
+                      "type": "text",
+                      "text": "FIRST FEE: {{form:firstFee}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
+                    },
+                    {
+                      "type": "text",
+                      "text": "PAID: {{form:initialPayment}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
                     }
                   ]
                 }
               ]
             },
             {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
-              "type": "text",
-              "text": "Phone: {{form:phone}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "text",
-              "text": "Address: {{form:address}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
               "type": "divider",
-              "heightDp": 1
-            },
-            {
-              "type": "spacer",
-              "heightDp": 8
+              "heightDp": 1,
+              "color": "#1F6075"
             },
             {
               "type": "row",
@@ -1796,17 +1817,16 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Patient ID",
-                      "sizeDp": 9,
-                      "color": "$muted"
+                      "text": "REG DATE",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:id}}",
-                      "sizeDp": 11,
-                      "weight": "700",
-                      "color": "$primary",
-                      "maxLines": 1
+                      "text": "{{form:createdAt}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 },
@@ -1819,18 +1839,18 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Reg. Date",
-                      "sizeDp": 9,
-                      "color": "$muted",
+                      "text": "BP / WEIGHT",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD",
                       "align": "right"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:createdAt}}",
+                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
-                      "color": "$onSurface",
-                      "align": "right",
-                      "maxLines": 2
+                      "color": "#E8FBFF",
+                      "weight": "600",
+                      "align": "right"
                     }
                   ]
                 }
@@ -1841,7 +1861,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 10,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -1870,7 +1890,7 @@
                       "text": "Personal Information",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -1892,38 +1912,39 @@
                   "type": "text",
                   "text": "Full Name: {{form:name}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Age: {{form:age}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Gender: {{form:gender}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Weight (kg): {{form:weightKg}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 10,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -1952,7 +1973,7 @@
                       "text": "Contact Information",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -1974,24 +1995,25 @@
                   "type": "text",
                   "text": "Phone Number: {{form:phone}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Address: {{form:address}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 10,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2020,7 +2042,7 @@
                       "text": "Medical Information",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -2042,26 +2064,27 @@
                   "type": "text",
                   "text": "Diagnosis: {{form:diagnosis}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "BP: {{form:bp}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Preferred Time: {{form:preferredTime}}",
                   "sizeDp": 11,
-                  "color": "$onSurface",
+                  "color": "#D7F2F8",
                   "weight": "500"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "stats",
@@ -2075,12 +2098,12 @@
           "spacingDp": 8,
           "items": [
             {
-              "label": "Regular Fee",
-              "value": "{{money:income}}"
+              "label": "REGULAR FEE",
+              "value": "{{form:regularFee}}"
             },
             {
-              "label": "Pending Sync",
-              "value": "{{pendingSync}}"
+              "label": "FIRST FEE",
+              "value": "{{form:firstFee}}"
             }
           ]
         }
@@ -2094,32 +2117,34 @@
       "actions": [],
       "padding": {
         "top": 10,
-        "bottom": 16,
+        "bottom": 18,
         "horizontal": 10
       },
-      "spacingDp": 8,
+      "spacingDp": 10,
       "maxWidth": 0,
       "components": [
         {
-          "type": "card",
-          "paddingDp": 12,
-          "cornerRadiusDp": 14,
-          "color": "#FFFFFF",
+          "type": "container",
+          "paddingDp": 14,
+          "spacingDp": 10,
+          "color": "#091722",
+          "borderColor": "#23DDF2",
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "row",
-              "gapDp": 12,
-              "align": "center",
+              "gapDp": 10,
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 58,
+                  "containerDp": 62,
                   "sizeDp": 28,
-                  "color": "$primary",
-                  "background": "#E6F4FA",
-                  "borderColor": "#D6EAF2",
+                  "color": "#57F2FF",
+                  "background": "#0E2A38",
+                  "borderColor": "#2BE8FF",
                   "borderWidth": 1
                 },
                 {
@@ -2131,62 +2156,81 @@
                   "flex": 1,
                   "children": [
                     {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 18,
-                      "weight": "700",
-                      "color": "$primary"
+                      "type": "text",
+                      "text": "PATIENT PROFILE // MED-SYS",
+                      "sizeDp": 8,
+                      "color": "#57F2FF",
+                      "weight": "700"
                     },
                     {
-                      "type": "row",
-                      "gapDp": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "badge",
-                          "label": "Active",
-                          "tone": "success"
-                        },
-                        {
-                          "type": "text",
-                          "text": "ID: {{form:id}}",
-                          "sizeDp": 10,
-                          "color": "$muted",
-                          "maxLines": 1
-                        }
-                      ]
+                      "type": "heading",
+                      "text": "{{form:name}}",
+                      "sizeDp": 20,
+                      "weight": "800",
+                      "color": "#ECFEFF"
+                    },
+                    {
+                      "type": "text",
+                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
+                      "sizeDp": 10,
+                      "color": "#8FDCE8"
+                    },
+                    {
+                      "type": "text",
+                      "text": "☎ {{form:phone}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    },
+                    {
+                      "type": "text",
+                      "text": "⌖ {{form:address}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 10,
+                  "spacingDp": 3,
+                  "color": "#1A120B",
+                  "borderColor": "#FF9A3D",
+                  "cornerRadiusDp": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "PAYMENT STATUS",
+                      "sizeDp": 8,
+                      "color": "#FFB067",
+                      "weight": "700"
+                    },
+                    {
+                      "type": "heading",
+                      "text": "DUE",
+                      "sizeDp": 18,
+                      "weight": "800",
+                      "color": "#FF8A3D"
+                    },
+                    {
+                      "type": "text",
+                      "text": "FIRST FEE: {{form:firstFee}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
+                    },
+                    {
+                      "type": "text",
+                      "text": "PAID: {{form:initialPayment}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
                     }
                   ]
                 }
               ]
             },
             {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
-              "type": "text",
-              "text": "Phone: {{form:phone}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "text",
-              "text": "Address: {{form:address}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
               "type": "divider",
-              "heightDp": 1
-            },
-            {
-              "type": "spacer",
-              "heightDp": 8
+              "heightDp": 1,
+              "color": "#1F6075"
             },
             {
               "type": "row",
@@ -2203,17 +2247,16 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Patient ID",
-                      "sizeDp": 9,
-                      "color": "$muted"
+                      "text": "REG DATE",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:id}}",
-                      "sizeDp": 11,
-                      "weight": "700",
-                      "color": "$primary",
-                      "maxLines": 1
+                      "text": "{{form:createdAt}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 },
@@ -2226,18 +2269,18 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Reg. Date",
-                      "sizeDp": 9,
-                      "color": "$muted",
+                      "text": "BP / WEIGHT",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD",
                       "align": "right"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:createdAt}}",
+                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
-                      "color": "$onSurface",
-                      "align": "right",
-                      "maxLines": 2
+                      "color": "#E8FBFF",
+                      "weight": "600",
+                      "align": "right"
                     }
                   ]
                 }
@@ -2248,7 +2291,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2277,7 +2320,7 @@
                       "text": "Treatment Information",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -2299,34 +2342,35 @@
                   "type": "text",
                   "text": "Diagnosis: {{form:diagnosis}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Treatment Plan: Physiotherapy",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Patient: {{form:name}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Preferred Time: {{form:preferredTime}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2339,7 +2383,7 @@
                   "text": "Case History & Media",
                   "sizeDp": 12,
                   "weight": "700",
-                  "color": "#08718D"
+                  "color": "#57F2FF"
                 }
               ]
             },
@@ -2361,7 +2405,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "list",
@@ -2381,32 +2426,34 @@
       "actions": [],
       "padding": {
         "top": 10,
-        "bottom": 16,
+        "bottom": 18,
         "horizontal": 10
       },
-      "spacingDp": 8,
+      "spacingDp": 10,
       "maxWidth": 0,
       "components": [
         {
-          "type": "card",
-          "paddingDp": 12,
-          "cornerRadiusDp": 14,
-          "color": "#FFFFFF",
+          "type": "container",
+          "paddingDp": 14,
+          "spacingDp": 10,
+          "color": "#091722",
+          "borderColor": "#23DDF2",
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "row",
-              "gapDp": 12,
-              "align": "center",
+              "gapDp": 10,
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 58,
+                  "containerDp": 62,
                   "sizeDp": 28,
-                  "color": "$primary",
-                  "background": "#E6F4FA",
-                  "borderColor": "#D6EAF2",
+                  "color": "#57F2FF",
+                  "background": "#0E2A38",
+                  "borderColor": "#2BE8FF",
                   "borderWidth": 1
                 },
                 {
@@ -2418,62 +2465,81 @@
                   "flex": 1,
                   "children": [
                     {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 18,
-                      "weight": "700",
-                      "color": "$primary"
+                      "type": "text",
+                      "text": "PATIENT PROFILE // MED-SYS",
+                      "sizeDp": 8,
+                      "color": "#57F2FF",
+                      "weight": "700"
                     },
                     {
-                      "type": "row",
-                      "gapDp": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "badge",
-                          "label": "Active",
-                          "tone": "success"
-                        },
-                        {
-                          "type": "text",
-                          "text": "ID: {{form:id}}",
-                          "sizeDp": 10,
-                          "color": "$muted",
-                          "maxLines": 1
-                        }
-                      ]
+                      "type": "heading",
+                      "text": "{{form:name}}",
+                      "sizeDp": 20,
+                      "weight": "800",
+                      "color": "#ECFEFF"
+                    },
+                    {
+                      "type": "text",
+                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
+                      "sizeDp": 10,
+                      "color": "#8FDCE8"
+                    },
+                    {
+                      "type": "text",
+                      "text": "☎ {{form:phone}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    },
+                    {
+                      "type": "text",
+                      "text": "⌖ {{form:address}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 10,
+                  "spacingDp": 3,
+                  "color": "#1A120B",
+                  "borderColor": "#FF9A3D",
+                  "cornerRadiusDp": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "PAYMENT STATUS",
+                      "sizeDp": 8,
+                      "color": "#FFB067",
+                      "weight": "700"
+                    },
+                    {
+                      "type": "heading",
+                      "text": "DUE",
+                      "sizeDp": 18,
+                      "weight": "800",
+                      "color": "#FF8A3D"
+                    },
+                    {
+                      "type": "text",
+                      "text": "FIRST FEE: {{form:firstFee}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
+                    },
+                    {
+                      "type": "text",
+                      "text": "PAID: {{form:initialPayment}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
                     }
                   ]
                 }
               ]
             },
             {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
-              "type": "text",
-              "text": "Phone: {{form:phone}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "text",
-              "text": "Address: {{form:address}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
               "type": "divider",
-              "heightDp": 1
-            },
-            {
-              "type": "spacer",
-              "heightDp": 8
+              "heightDp": 1,
+              "color": "#1F6075"
             },
             {
               "type": "row",
@@ -2490,17 +2556,16 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Patient ID",
-                      "sizeDp": 9,
-                      "color": "$muted"
+                      "text": "REG DATE",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:id}}",
-                      "sizeDp": 11,
-                      "weight": "700",
-                      "color": "$primary",
-                      "maxLines": 1
+                      "text": "{{form:createdAt}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 },
@@ -2513,18 +2578,18 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Reg. Date",
-                      "sizeDp": 9,
-                      "color": "$muted",
+                      "text": "BP / WEIGHT",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD",
                       "align": "right"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:createdAt}}",
+                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
-                      "color": "$onSurface",
-                      "align": "right",
-                      "maxLines": 2
+                      "color": "#E8FBFF",
+                      "weight": "600",
+                      "align": "right"
                     }
                   ]
                 }
@@ -2535,7 +2600,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2564,7 +2629,7 @@
                       "text": "Patient Account",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -2586,34 +2651,35 @@
                   "type": "text",
                   "text": "Regular Fee: {{form:regularFee}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "First Day Fee: {{form:firstFee}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Initial Payment: {{form:initialPayment}}",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Patient: {{form:name}} ({{form:id}})",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2626,7 +2692,7 @@
                   "text": "Payment History",
                   "sizeDp": 12,
                   "weight": "700",
-                  "color": "#08718D"
+                  "color": "#57F2FF"
                 }
               ]
             },
@@ -2648,7 +2714,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "list",
@@ -2668,32 +2735,34 @@
       "actions": [],
       "padding": {
         "top": 10,
-        "bottom": 16,
+        "bottom": 18,
         "horizontal": 10
       },
-      "spacingDp": 8,
+      "spacingDp": 10,
       "maxWidth": 0,
       "components": [
         {
-          "type": "card",
-          "paddingDp": 12,
-          "cornerRadiusDp": 14,
-          "color": "#FFFFFF",
+          "type": "container",
+          "paddingDp": 14,
+          "spacingDp": 10,
+          "color": "#091722",
+          "borderColor": "#23DDF2",
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "row",
-              "gapDp": 12,
-              "align": "center",
+              "gapDp": 10,
+              "align": "start",
               "children": [
                 {
                   "type": "icon",
                   "icon": "ic_profile",
                   "circle": true,
-                  "containerDp": 58,
+                  "containerDp": 62,
                   "sizeDp": 28,
-                  "color": "$primary",
-                  "background": "#E6F4FA",
-                  "borderColor": "#D6EAF2",
+                  "color": "#57F2FF",
+                  "background": "#0E2A38",
+                  "borderColor": "#2BE8FF",
                   "borderWidth": 1
                 },
                 {
@@ -2705,62 +2774,81 @@
                   "flex": 1,
                   "children": [
                     {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 18,
-                      "weight": "700",
-                      "color": "$primary"
+                      "type": "text",
+                      "text": "PATIENT PROFILE // MED-SYS",
+                      "sizeDp": 8,
+                      "color": "#57F2FF",
+                      "weight": "700"
                     },
                     {
-                      "type": "row",
-                      "gapDp": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "badge",
-                          "label": "Active",
-                          "tone": "success"
-                        },
-                        {
-                          "type": "text",
-                          "text": "ID: {{form:id}}",
-                          "sizeDp": 10,
-                          "color": "$muted",
-                          "maxLines": 1
-                        }
-                      ]
+                      "type": "heading",
+                      "text": "{{form:name}}",
+                      "sizeDp": 20,
+                      "weight": "800",
+                      "color": "#ECFEFF"
+                    },
+                    {
+                      "type": "text",
+                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
+                      "sizeDp": 10,
+                      "color": "#8FDCE8"
+                    },
+                    {
+                      "type": "text",
+                      "text": "☎ {{form:phone}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    },
+                    {
+                      "type": "text",
+                      "text": "⌖ {{form:address}}",
+                      "sizeDp": 10,
+                      "color": "#CFEFF5"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 10,
+                  "spacingDp": 3,
+                  "color": "#1A120B",
+                  "borderColor": "#FF9A3D",
+                  "cornerRadiusDp": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "PAYMENT STATUS",
+                      "sizeDp": 8,
+                      "color": "#FFB067",
+                      "weight": "700"
+                    },
+                    {
+                      "type": "heading",
+                      "text": "DUE",
+                      "sizeDp": 18,
+                      "weight": "800",
+                      "color": "#FF8A3D"
+                    },
+                    {
+                      "type": "text",
+                      "text": "FIRST FEE: {{form:firstFee}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
+                    },
+                    {
+                      "type": "text",
+                      "text": "PAID: {{form:initialPayment}}",
+                      "sizeDp": 9,
+                      "color": "#FFD4B0"
                     }
                   ]
                 }
               ]
             },
             {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
-              "type": "text",
-              "text": "Phone: {{form:phone}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "text",
-              "text": "Address: {{form:address}}",
-              "sizeDp": 11,
-              "color": "$onSurface"
-            },
-            {
-              "type": "spacer",
-              "heightDp": 10
-            },
-            {
               "type": "divider",
-              "heightDp": 1
-            },
-            {
-              "type": "spacer",
-              "heightDp": 8
+              "heightDp": 1,
+              "color": "#1F6075"
             },
             {
               "type": "row",
@@ -2777,17 +2865,16 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Patient ID",
-                      "sizeDp": 9,
-                      "color": "$muted"
+                      "text": "REG DATE",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:id}}",
-                      "sizeDp": 11,
-                      "weight": "700",
-                      "color": "$primary",
-                      "maxLines": 1
+                      "text": "{{form:createdAt}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 },
@@ -2800,18 +2887,18 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Reg. Date",
-                      "sizeDp": 9,
-                      "color": "$muted",
+                      "text": "BP / WEIGHT",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD",
                       "align": "right"
                     },
                     {
                       "type": "text",
-                      "text": "{{form:createdAt}}",
+                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
-                      "color": "$onSurface",
-                      "align": "right",
-                      "maxLines": 2
+                      "color": "#E8FBFF",
+                      "weight": "600",
+                      "align": "right"
                     }
                   ]
                 }
@@ -2822,7 +2909,7 @@
         {
           "type": "card",
           "paddingDp": 0,
-          "cornerRadiusDp": 14,
+          "cornerRadiusDp": 8,
           "children": [
             {
               "type": "container",
@@ -2851,7 +2938,7 @@
                       "text": "Patient Reports",
                       "sizeDp": 12,
                       "weight": "700",
-                      "color": "#08718D",
+                      "color": "#57F2FF",
                       "flex": 1
                     }
                   ]
@@ -2873,23 +2960,24 @@
                   "type": "text",
                   "text": "Treatment Report: Available",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Payment Report: Available",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 },
                 {
                   "type": "text",
                   "text": "Medical Report: Available",
                   "sizeDp": 10,
-                  "color": "$onSurface"
+                  "color": "#D7F2F8"
                 }
               ]
             }
-          ]
+          ],
+          "color": "#0B1821"
         },
         {
           "type": "text",
@@ -2917,9 +3005,9 @@
           "type": "container",
           "paddingDp": 12,
           "spacingDp": 3,
-          "color": "#07131C",
+          "color": "#081722",
           "borderColor": "#24E6FF",
-          "cornerRadiusDp": 4,
+          "cornerRadiusDp": 6,
           "children": [
             {
               "type": "row",
@@ -3047,5 +3135,17 @@
       "style": "primary",
       "feature": "refresh"
     }
-  ]
+  ],
+  "palette": {
+    "background": "#07131C",
+    "surface": "#0C1D2A",
+    "text": "#DDF7FF",
+    "accent": "#1DEBFF",
+    "primary": "#2FE7FF",
+    "secondary": "#FF8A3D",
+    "accentAlt": "#FF8A3D",
+    "border": "#1E5E73",
+    "muted": "#83B8C8",
+    "onPrimary": "#041018"
+  }
 }
