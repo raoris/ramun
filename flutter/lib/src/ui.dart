@@ -497,11 +497,17 @@ class _AlsefaAppState extends State<AlsefaApp> {
   Future<void> _callPhoneAction(NavAction action) async {
     final phone = _resolvePhone();
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
-    final normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-    final uri = Uri.parse('tel:$normalized');
+    var normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '').trim();
+    if (normalized.isEmpty) { _showSnack('Invalid phone number'); return; }
+    if (normalized.startsWith('0')) normalized = '+88$normalized'; // BD local
+    final uri = Uri(scheme: 'tel', path: normalized);
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && mounted) _showSnack('Cannot open dialer');
+      if (!ok) {
+        final fallback = Uri.parse('tel:$normalized');
+        final ok2 = await launchUrl(fallback, mode: LaunchMode.platformDefault);
+        if (!ok2 && mounted) _showSnack('Cannot open dialer');
+      }
     } catch (e) {
       _showSnack('Cannot open dialer: $e');
     }
@@ -511,7 +517,8 @@ class _AlsefaAppState extends State<AlsefaApp> {
     final phone = _resolvePhone();
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
     var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.startsWith('0')) digits = '88$digits'; // BD local common case
+    if (digits.isEmpty) { _showSnack('Invalid phone number'); return; }
+    if (digits.startsWith('0')) digits = '880${digits.substring(1)}';
     final appUri = Uri.parse('whatsapp://send?phone=$digits');
     final webUri = Uri.parse('https://wa.me/$digits');
     try {
