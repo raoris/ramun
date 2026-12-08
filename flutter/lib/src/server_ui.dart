@@ -681,7 +681,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         color: _color(json, palette.surface),
         borderRadius: BorderRadius.circular(asDouble(json['cornerRadiusDp'], 8)),
         border:
-            Border.all(color: _colorValue(json, 'borderColor', palette.border)),
+            Border.all(color: _colorValue(json, 'borderColor', palette.border), width: asDouble(json['borderWidth'], 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -904,9 +904,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       decoration: BoxDecoration(
         color: _color(json, palette.surface),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: palette.border),
+        border: Border.all(color: _colorValue(json, 'borderColor', palette.border), width: asDouble(json['borderWidth'], 1)),
         boxShadow: asBool(json['shadow'])
-            ? const [BoxShadow(color: Color(0x20000000), blurRadius: 5, offset: Offset(0, 2))]
+            ? [BoxShadow(color: _colorValue(json,'shadowColor', const Color(0x20000000)), blurRadius: asDouble(json['shadowBlur'],5), offset: Offset(0, asDouble(json['shadowOffsetY'],2)))]
             : null,
       ),
       child: Stack(
@@ -1358,6 +1358,11 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       if (json['chipReserveDp'] != null) 'chipReserveDp': json['chipReserveDp'],
       if (json['titleTopPadDp'] != null) 'titleTopPadDp': json['titleTopPadDp'],
       if (json['iconTopPadDp'] != null) 'iconTopPadDp': json['iconTopPadDp'],
+      if (json['borderColor'] != null) 'borderColor': json['borderColor'],
+      if (json['borderWidth'] != null) 'borderWidth': json['borderWidth'],
+      if (json['shadowColor'] != null) 'shadowColor': json['shadowColor'],
+      if (json['shadowBlur'] != null) 'shadowBlur': json['shadowBlur'],
+      if (json['shadowOffsetY'] != null) 'shadowOffsetY': json['shadowOffsetY'],
       if (json['subtitleSizeDp'] != null) 'subtitleSizeDp': json['subtitleSizeDp'],
       if (json['subtitleColor'] != null) 'subtitleColor': json['subtitleColor'],
       if (json['detailSizeDp'] != null) 'detailSizeDp': json['detailSizeDp'],

@@ -884,32 +884,46 @@
       "components": [
         {
           "type": "container",
-          "paddingDp": 10,
-          "spacingDp": 2,
-          "color": "#08131D",
-          "borderColor": "#1CEBFF",
-          "cornerRadiusDp": 6,
+          "paddingDp": 12,
+          "spacingDp": 3,
+          "color": "#07131C",
+          "borderColor": "#24E6FF",
+          "cornerRadiusDp": 4,
           "children": [
             {
-              "type": "text",
-              "text": "ALSEFA // BIOMED NODE",
-              "sizeDp": 8,
-              "color": "#59F3FF",
-              "weight": "700"
+              "type": "row",
+              "gapDp": 8,
+              "align": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "◢ ALSEFA MED-SYS",
+                  "sizeDp": 8,
+                  "color": "#57F2FF",
+                  "weight": "700",
+                  "flex": 1
+                },
+                {
+                  "type": "badge",
+                  "label": "ONLINE",
+                  "tone": "success"
+                }
+              ]
             },
             {
               "type": "heading",
               "text": "PATIENT REGISTRY",
-              "color": "#D9FCFF",
-              "sizeDp": 18,
-              "weight": "700",
-              "align": "left"
+              "color": "#E9FEFF",
+              "sizeDp": 20,
+              "weight": "800",
+              "align": "left",
+              "letterSpacing": 0.8
             },
             {
               "type": "text",
-              "text": "LIVE DATABASE  •  AUTHORIZED ACCESS  •  SYNC READY",
+              "text": "BIOMETRIC INDEX / CARE RECORDS / LIVE TELEMETRY",
               "sizeDp": 8,
-              "color": "#6CCFDB",
+              "color": "#74D7E6",
               "weight": "500"
             }
           ]
@@ -919,25 +933,25 @@
           "source": "patients",
           "search": true,
           "searchShowLabel": false,
-          "searchHint": "SCAN: NAME / ID / MOBILE / DIAGNOSIS",
+          "searchHint": "▣ SCAN PATIENT / ID / MOBILE / DIAGNOSIS",
           "title": "{{name}}",
-          "subtitle": "ID {{id}}  |  AGE {{age}}  |  {{gender}}",
-          "detail": "DX: {{diagnosis}}",
-          "footnote": "COMMS {{phone}}  //  LOC {{address}}",
-          "chip": "ACTIVE",
+          "subtitle": "ID {{id}}  |  {{age}} YR  |  {{gender}}",
+          "detail": "DX // {{diagnosis}}",
+          "footnote": "☎ {{phone}}   ⌖ {{address}}",
+          "chip": "● ACTIVE",
           "icon": "ic_profile",
           "iconStyle": "plain",
           "iconBoxDp": 72,
           "iconGapDp": 6,
           "iconSizeDp": 28,
-          "iconTopPadDp": 20,
-          "iconColor": "#53F6FF",
-          "chipColor": "#53F6FF",
-          "chipBackground": "#06131E",
-          "titleColor": "#ECFEFF",
-          "subtitleColor": "#7FDCE8",
-          "detailColor": "#9BE7F0",
-          "footnoteColor": "#59F3FF",
+          "iconTopPadDp": 18,
+          "iconColor": "#57F2FF",
+          "chipColor": "#57F2FF",
+          "chipBackground": "#061018",
+          "titleColor": "#F1FEFF",
+          "subtitleColor": "#87DCE8",
+          "detailColor": "#A6E8F0",
+          "footnoteColor": "#66F0FF",
           "titleSizeDp": 14,
           "titleWeight": "700",
           "subtitleSizeDp": 9,
@@ -945,10 +959,10 @@
           "footnoteSizeDp": 9,
           "titleAlign": "right",
           "contentTextAlign": "left",
-          "cornerRadiusDp": 4,
+          "cornerRadiusDp": 3,
           "paddingDp": 10,
-          "shadow": false,
-          "color": "#0A1822",
+          "shadow": true,
+          "color": "#0A1821",
           "chevron": false,
           "chipTopDp": 4,
           "chipLeftDp": 4,
@@ -974,7 +988,12 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          }
+          },
+          "borderColor": "#1BCFE8",
+          "borderWidth": 1,
+          "shadowColor": "#3300E5FF",
+          "shadowBlur": 10,
+          "shadowOffsetY": 0
         }
       ]
     },
@@ -2691,32 +2710,46 @@
       "components": [
         {
           "type": "container",
-          "paddingDp": 10,
-          "spacingDp": 2,
-          "color": "#08131D",
-          "borderColor": "#1CEBFF",
-          "cornerRadiusDp": 6,
+          "paddingDp": 12,
+          "spacingDp": 3,
+          "color": "#07131C",
+          "borderColor": "#24E6FF",
+          "cornerRadiusDp": 4,
           "children": [
             {
-              "type": "text",
-              "text": "ALSEFA // BIOMED NODE",
-              "sizeDp": 8,
-              "color": "#59F3FF",
-              "weight": "700"
+              "type": "row",
+              "gapDp": 8,
+              "align": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "◢ ALSEFA MED-SYS",
+                  "sizeDp": 8,
+                  "color": "#57F2FF",
+                  "weight": "700",
+                  "flex": 1
+                },
+                {
+                  "type": "badge",
+                  "label": "ONLINE",
+                  "tone": "success"
+                }
+              ]
             },
             {
               "type": "heading",
               "text": "PATIENT REGISTRY",
-              "color": "#D9FCFF",
-              "sizeDp": 18,
-              "weight": "700",
-              "align": "left"
+              "color": "#E9FEFF",
+              "sizeDp": 20,
+              "weight": "800",
+              "align": "left",
+              "letterSpacing": 0.8
             },
             {
               "type": "text",
-              "text": "LIVE DATABASE  •  AUTHORIZED ACCESS  •  SYNC READY",
+              "text": "BIOMETRIC INDEX / CARE RECORDS / LIVE TELEMETRY",
               "sizeDp": 8,
-              "color": "#6CCFDB",
+              "color": "#74D7E6",
               "weight": "500"
             }
           ]
@@ -2726,25 +2759,25 @@
           "source": "patients",
           "search": true,
           "searchShowLabel": false,
-          "searchHint": "SCAN: NAME / ID / MOBILE / DIAGNOSIS",
+          "searchHint": "▣ SCAN PATIENT / ID / MOBILE / DIAGNOSIS",
           "title": "{{name}}",
-          "subtitle": "ID {{id}}  |  AGE {{age}}  |  {{gender}}",
-          "detail": "DX: {{diagnosis}}",
-          "footnote": "COMMS {{phone}}  //  LOC {{address}}",
-          "chip": "ACTIVE",
+          "subtitle": "ID {{id}}  |  {{age}} YR  |  {{gender}}",
+          "detail": "DX // {{diagnosis}}",
+          "footnote": "☎ {{phone}}   ⌖ {{address}}",
+          "chip": "● ACTIVE",
           "icon": "ic_profile",
           "iconStyle": "plain",
           "iconBoxDp": 72,
           "iconGapDp": 6,
           "iconSizeDp": 28,
-          "iconTopPadDp": 20,
-          "iconColor": "#53F6FF",
-          "chipColor": "#53F6FF",
-          "chipBackground": "#06131E",
-          "titleColor": "#ECFEFF",
-          "subtitleColor": "#7FDCE8",
-          "detailColor": "#9BE7F0",
-          "footnoteColor": "#59F3FF",
+          "iconTopPadDp": 18,
+          "iconColor": "#57F2FF",
+          "chipColor": "#57F2FF",
+          "chipBackground": "#061018",
+          "titleColor": "#F1FEFF",
+          "subtitleColor": "#87DCE8",
+          "detailColor": "#A6E8F0",
+          "footnoteColor": "#66F0FF",
           "titleSizeDp": 14,
           "titleWeight": "700",
           "subtitleSizeDp": 9,
@@ -2752,10 +2785,10 @@
           "footnoteSizeDp": 9,
           "titleAlign": "right",
           "contentTextAlign": "left",
-          "cornerRadiusDp": 4,
+          "cornerRadiusDp": 3,
           "paddingDp": 10,
-          "shadow": false,
-          "color": "#0A1822",
+          "shadow": true,
+          "color": "#0A1821",
           "chevron": false,
           "chipTopDp": 4,
           "chipLeftDp": 4,
@@ -2781,7 +2814,12 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          }
+          },
+          "borderColor": "#1BCFE8",
+          "borderWidth": 1,
+          "shadowColor": "#3300E5FF",
+          "shadowBlur": 10,
+          "shadowOffsetY": 0
         }
       ],
       "silent": false
