@@ -1748,17 +1748,20 @@
                       "wrap": true,
                       "children": [
                         {
-                          "type": "text",
-                          "text": "☎ {{form:phone}}",
-                          "sizeDp": 10,
-                          "color": "#CFEFF5"
+                          "type": "button",
+                          "label": "☎ {{form:phone}}",
+                          "action": "call_patient",
+                          "style": "text",
+                          "fullWidth": false,
+                          "heightDp": 32,
+                          "fontSizeDp": 10
                         },
                         {
                           "type": "button",
                           "label": "Call",
                           "action": "call_patient",
                           "style": "secondary",
-                          "heightDp": 28,
+                          "heightDp": 30,
                           "fullWidth": false,
                           "cornerRadiusDp": 6,
                           "fontSizeDp": 9,
@@ -1769,7 +1772,7 @@
                           "label": "WhatsApp",
                           "action": "whatsapp_patient",
                           "style": "secondary",
-                          "heightDp": 28,
+                          "heightDp": 30,
                           "fullWidth": false,
                           "cornerRadiusDp": 6,
                           "fontSizeDp": 9,
@@ -1951,7 +1954,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2034,7 +2038,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2044,11 +2049,41 @@
               "spacingDp": 6,
               "children": [
                 {
-                  "type": "text",
-                  "text": "Phone Number: {{form:phone}}",
-                  "sizeDp": 11,
-                  "color": "#D7F2F8",
-                  "weight": "500"
+                  "type": "row",
+                  "gapDp": 8,
+                  "align": "center",
+                  "wrap": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Phone Number: {{form:phone}}",
+                      "sizeDp": 11,
+                      "color": "#D7F2F8",
+                      "weight": "500"
+                    },
+                    {
+                      "type": "button",
+                      "label": "Call",
+                      "action": "call_patient",
+                      "style": "secondary",
+                      "heightDp": 28,
+                      "fullWidth": false,
+                      "cornerRadiusDp": 6,
+                      "fontSizeDp": 9,
+                      "icon": "ic_phone"
+                    },
+                    {
+                      "type": "button",
+                      "label": "WhatsApp",
+                      "action": "whatsapp_patient",
+                      "style": "secondary",
+                      "heightDp": 28,
+                      "fullWidth": false,
+                      "cornerRadiusDp": 6,
+                      "fontSizeDp": 9,
+                      "icon": "ic_whatsapp"
+                    }
+                  ]
                 },
                 {
                   "type": "text",
@@ -2103,7 +2138,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2180,7 +2216,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2230,7 +2267,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2292,7 +2330,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",
@@ -2349,7 +2388,8 @@
             },
             {
               "type": "divider",
-              "heightDp": 1
+              "heightDp": 1,
+              "children": []
             },
             {
               "type": "container",

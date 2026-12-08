@@ -483,19 +483,42 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
   }
 
-  Future<void> _callPhoneAction(NavAction action) async {
+  String _resolvePhone() {
     final phone = (_formData['phone'] ?? '').trim();
+    if (phone.isNotEmpty) return phone;
+    // fallback: try common alternates
+    for (final key in const ['mobile', 'phoneNumber', 'patientPhone']) {
+      final v = (_formData[key] ?? '').trim();
+      if (v.isNotEmpty) return v;
+    }
+    return '';
+  }
+
+  Future<void> _callPhoneAction(NavAction action) async {
+    final phone = _resolvePhone();
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
     final normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-    await _openUrl('tel:$normalized');
+    final uri = Uri.parse('tel:$normalized');
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) _showSnack('Cannot open dialer');
+    } catch (e) {
+      _showSnack('Cannot open dialer: $e');
+    }
   }
 
   Future<void> _whatsappAction(NavAction action) async {
-    final phone = (_formData['phone'] ?? '').trim();
+    final phone = _resolvePhone();
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
     var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('0')) digits = '88$digits'; // BD local common case
-    await _openUrl('https://wa.me/$digits');
+    final uri = Uri.parse('https://wa.me/$digits');
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) _showSnack('Cannot open WhatsApp');
+    } catch (e) {
+      _showSnack('Cannot open WhatsApp: $e');
+    }
   }
 
   Future<void> _handleBuiltin(String action) async {
