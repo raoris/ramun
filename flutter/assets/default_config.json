@@ -1703,8 +1703,9 @@
           "children": [
             {
               "type": "row",
-              "gapDp": 10,
+              "gapDp": 12,
               "align": "start",
+              "wrap": true,
               "children": [
                 {
                   "type": "icon",
@@ -1723,6 +1724,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 4,
+                  "minWidthDp": 200,
                   "flex": 1,
                   "children": [
                     {
@@ -1755,14 +1757,16 @@
                       "type": "text",
                       "text": "⌖ {{form:address}}",
                       "sizeDp": 10,
-                      "color": "#CFEFF5"
+                      "color": "#CFEFF5",
+                      "maxLines": 2
                     }
                   ]
                 },
                 {
                   "type": "container",
                   "paddingDp": 10,
-                  "spacingDp": 3,
+                  "spacingDp": 4,
+                  "minWidthDp": 150,
                   "color": "#1A120B",
                   "borderColor": "#FF9A3D",
                   "cornerRadiusDp": 8,
@@ -1770,13 +1774,13 @@
                     {
                       "type": "text",
                       "text": "PAYMENT STATUS",
-                      "sizeDp": 8,
+                      "sizeDp": 9,
                       "color": "#FFB067",
                       "weight": "700"
                     },
                     {
-                      "type": "heading",
-                      "text": "DUE",
+                      "type": "text",
+                      "text": "BALANCE DUE",
                       "sizeDp": 18,
                       "weight": "800",
                       "color": "#FF8A3D"
@@ -1784,13 +1788,13 @@
                     {
                       "type": "text",
                       "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     },
                     {
                       "type": "text",
                       "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     }
                   ]
@@ -1804,9 +1808,10 @@
             },
             {
               "type": "row",
-              "gapDp": 12,
+              "gapDp": 16,
               "align": "start",
               "justify": "spaceBetween",
+              "wrap": true,
               "children": [
                 {
                   "type": "container",
@@ -1814,6 +1819,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
@@ -1836,21 +1842,43 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
                       "text": "BP / WEIGHT",
                       "sizeDp": 8,
-                      "color": "#7FCFDD",
-                      "align": "right"
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
                       "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
                       "color": "#E8FBFF",
-                      "weight": "600",
-                      "align": "right"
+                      "weight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "minWidthDp": 120,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "DIAGNOSIS",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:diagnosis}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 }
@@ -2133,8 +2161,9 @@
           "children": [
             {
               "type": "row",
-              "gapDp": 10,
+              "gapDp": 12,
               "align": "start",
+              "wrap": true,
               "children": [
                 {
                   "type": "icon",
@@ -2153,6 +2182,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 4,
+                  "minWidthDp": 200,
                   "flex": 1,
                   "children": [
                     {
@@ -2185,14 +2215,16 @@
                       "type": "text",
                       "text": "⌖ {{form:address}}",
                       "sizeDp": 10,
-                      "color": "#CFEFF5"
+                      "color": "#CFEFF5",
+                      "maxLines": 2
                     }
                   ]
                 },
                 {
                   "type": "container",
                   "paddingDp": 10,
-                  "spacingDp": 3,
+                  "spacingDp": 4,
+                  "minWidthDp": 150,
                   "color": "#1A120B",
                   "borderColor": "#FF9A3D",
                   "cornerRadiusDp": 8,
@@ -2200,13 +2232,13 @@
                     {
                       "type": "text",
                       "text": "PAYMENT STATUS",
-                      "sizeDp": 8,
+                      "sizeDp": 9,
                       "color": "#FFB067",
                       "weight": "700"
                     },
                     {
-                      "type": "heading",
-                      "text": "DUE",
+                      "type": "text",
+                      "text": "BALANCE DUE",
                       "sizeDp": 18,
                       "weight": "800",
                       "color": "#FF8A3D"
@@ -2214,13 +2246,13 @@
                     {
                       "type": "text",
                       "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     },
                     {
                       "type": "text",
                       "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     }
                   ]
@@ -2234,9 +2266,10 @@
             },
             {
               "type": "row",
-              "gapDp": 12,
+              "gapDp": 16,
               "align": "start",
               "justify": "spaceBetween",
+              "wrap": true,
               "children": [
                 {
                   "type": "container",
@@ -2244,6 +2277,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
@@ -2266,21 +2300,43 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
                       "text": "BP / WEIGHT",
                       "sizeDp": 8,
-                      "color": "#7FCFDD",
-                      "align": "right"
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
                       "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
                       "color": "#E8FBFF",
-                      "weight": "600",
-                      "align": "right"
+                      "weight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "minWidthDp": 120,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "DIAGNOSIS",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:diagnosis}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 }
@@ -2442,8 +2498,9 @@
           "children": [
             {
               "type": "row",
-              "gapDp": 10,
+              "gapDp": 12,
               "align": "start",
+              "wrap": true,
               "children": [
                 {
                   "type": "icon",
@@ -2462,6 +2519,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 4,
+                  "minWidthDp": 200,
                   "flex": 1,
                   "children": [
                     {
@@ -2494,14 +2552,16 @@
                       "type": "text",
                       "text": "⌖ {{form:address}}",
                       "sizeDp": 10,
-                      "color": "#CFEFF5"
+                      "color": "#CFEFF5",
+                      "maxLines": 2
                     }
                   ]
                 },
                 {
                   "type": "container",
                   "paddingDp": 10,
-                  "spacingDp": 3,
+                  "spacingDp": 4,
+                  "minWidthDp": 150,
                   "color": "#1A120B",
                   "borderColor": "#FF9A3D",
                   "cornerRadiusDp": 8,
@@ -2509,13 +2569,13 @@
                     {
                       "type": "text",
                       "text": "PAYMENT STATUS",
-                      "sizeDp": 8,
+                      "sizeDp": 9,
                       "color": "#FFB067",
                       "weight": "700"
                     },
                     {
-                      "type": "heading",
-                      "text": "DUE",
+                      "type": "text",
+                      "text": "BALANCE DUE",
                       "sizeDp": 18,
                       "weight": "800",
                       "color": "#FF8A3D"
@@ -2523,13 +2583,13 @@
                     {
                       "type": "text",
                       "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     },
                     {
                       "type": "text",
                       "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     }
                   ]
@@ -2543,9 +2603,10 @@
             },
             {
               "type": "row",
-              "gapDp": 12,
+              "gapDp": 16,
               "align": "start",
               "justify": "spaceBetween",
+              "wrap": true,
               "children": [
                 {
                   "type": "container",
@@ -2553,6 +2614,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
@@ -2575,21 +2637,43 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
                       "text": "BP / WEIGHT",
                       "sizeDp": 8,
-                      "color": "#7FCFDD",
-                      "align": "right"
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
                       "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
                       "color": "#E8FBFF",
-                      "weight": "600",
-                      "align": "right"
+                      "weight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "minWidthDp": 120,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "DIAGNOSIS",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:diagnosis}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 }
@@ -2751,8 +2835,9 @@
           "children": [
             {
               "type": "row",
-              "gapDp": 10,
+              "gapDp": 12,
               "align": "start",
+              "wrap": true,
               "children": [
                 {
                   "type": "icon",
@@ -2771,6 +2856,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 4,
+                  "minWidthDp": 200,
                   "flex": 1,
                   "children": [
                     {
@@ -2803,14 +2889,16 @@
                       "type": "text",
                       "text": "⌖ {{form:address}}",
                       "sizeDp": 10,
-                      "color": "#CFEFF5"
+                      "color": "#CFEFF5",
+                      "maxLines": 2
                     }
                   ]
                 },
                 {
                   "type": "container",
                   "paddingDp": 10,
-                  "spacingDp": 3,
+                  "spacingDp": 4,
+                  "minWidthDp": 150,
                   "color": "#1A120B",
                   "borderColor": "#FF9A3D",
                   "cornerRadiusDp": 8,
@@ -2818,13 +2906,13 @@
                     {
                       "type": "text",
                       "text": "PAYMENT STATUS",
-                      "sizeDp": 8,
+                      "sizeDp": 9,
                       "color": "#FFB067",
                       "weight": "700"
                     },
                     {
-                      "type": "heading",
-                      "text": "DUE",
+                      "type": "text",
+                      "text": "BALANCE DUE",
                       "sizeDp": 18,
                       "weight": "800",
                       "color": "#FF8A3D"
@@ -2832,13 +2920,13 @@
                     {
                       "type": "text",
                       "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     },
                     {
                       "type": "text",
                       "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 9,
+                      "sizeDp": 10,
                       "color": "#FFD4B0"
                     }
                   ]
@@ -2852,9 +2940,10 @@
             },
             {
               "type": "row",
-              "gapDp": 12,
+              "gapDp": 16,
               "align": "start",
               "justify": "spaceBetween",
+              "wrap": true,
               "children": [
                 {
                   "type": "container",
@@ -2862,6 +2951,7 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
@@ -2884,21 +2974,43 @@
                   "borderColor": "#00000000",
                   "color": "#00000000",
                   "spacingDp": 2,
+                  "minWidthDp": 120,
                   "children": [
                     {
                       "type": "text",
                       "text": "BP / WEIGHT",
                       "sizeDp": 8,
-                      "color": "#7FCFDD",
-                      "align": "right"
+                      "color": "#7FCFDD"
                     },
                     {
                       "type": "text",
                       "text": "{{form:bp}}  /  {{form:weightKg}} kg",
                       "sizeDp": 10,
                       "color": "#E8FBFF",
-                      "weight": "600",
-                      "align": "right"
+                      "weight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "paddingDp": 0,
+                  "borderColor": "#00000000",
+                  "color": "#00000000",
+                  "spacingDp": 2,
+                  "minWidthDp": 120,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "DIAGNOSIS",
+                      "sizeDp": 8,
+                      "color": "#7FCFDD"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{form:diagnosis}}",
+                      "sizeDp": 10,
+                      "color": "#E8FBFF",
+                      "weight": "600"
                     }
                   ]
                 }

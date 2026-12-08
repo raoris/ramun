@@ -315,7 +315,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
 
   Widget _rowChild(UiComponent component, {bool wrap = false}) {
     final flex = asInt(component.json['flex'], 0);
-    final child = _buildComponent(component);
+    Widget child = _buildComponent(component);
+    final minW = asDouble(component.json['minWidthDp'], 0);
+    if (minW > 0) child = ConstrainedBox(constraints: BoxConstraints(minWidth: minW), child: child);
     if (flex > 0 && !wrap) return Expanded(flex: flex, child: child);
     return child;
   }
@@ -696,7 +698,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         .where((component) => _isVisible(component.json))
         .toList();
     final gap = asDouble(json['spacingDp'], 0);
-    return Container(
+    Widget box = Container(
       width: double.infinity,
       padding: EdgeInsets.all(asDouble(json['paddingDp'], 14)),
       decoration: BoxDecoration(
@@ -716,6 +718,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         ],
       ),
     );
+    final minW = asDouble(json['minWidthDp'], 0);
+    if (minW > 0) box = ConstrainedBox(constraints: BoxConstraints(minWidth: minW), child: box);
+    return box;
   }
 
   Widget _heading(Map<String, dynamic> json) {
