@@ -1283,25 +1283,11 @@
       "spacingDp": 0,
       "maxWidth": 0,
       "swipe": {
-        "enabled": true,
-        "indicator": true,
-        "indicatorBottomDp": 1,
-        "indicatorBgOpacity": 0.3,
+        "enabled": false,
+        "indicator": false,
         "pages": [
           {
             "screen": "patient_account_overview",
-            "visible": true
-          },
-          {
-            "screen": "patient_account_treatment",
-            "visible": true
-          },
-          {
-            "screen": "patient_account_payment",
-            "visible": true
-          },
-          {
-            "screen": "patient_account_report",
             "visible": true
           }
         ]
@@ -1681,7 +1667,7 @@
     },
     {
       "id": "patient_account_overview",
-      "title": "Overview",
+      "title": "Patient Account",
       "icon": "ic_patients",
       "message": "",
       "actions": [],
@@ -2115,239 +2101,10 @@
           "color": "#0B1821"
         },
         {
-          "type": "stats",
-          "data": "dashboard_summary",
-          "columns": 2,
-          "responsiveColumns": {
-            "900": 4,
-            "560": 2
-          },
-          "aspectRatio": 2.4,
-          "spacingDp": 8,
-          "items": [
-            {
-              "label": "REGULAR FEE",
-              "value": "{{form:regularFee}}"
-            },
-            {
-              "label": "FIRST FEE",
-              "value": "{{form:firstFee}}"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "patient_account_treatment",
-      "title": "Treatment",
-      "icon": "ic_treatment",
-      "message": "",
-      "actions": [],
-      "padding": {
-        "top": 10,
-        "bottom": 18,
-        "horizontal": 10
-      },
-      "spacingDp": 10,
-      "maxWidth": 0,
-      "components": [
-        {
-          "type": "container",
-          "paddingDp": 14,
-          "spacingDp": 10,
-          "color": "#091722",
-          "borderColor": "#23DDF2",
-          "cornerRadiusDp": 8,
-          "children": [
-            {
-              "type": "row",
-              "gapDp": 12,
-              "align": "start",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "icon",
-                  "icon": "ic_profile",
-                  "circle": true,
-                  "containerDp": 62,
-                  "sizeDp": 28,
-                  "color": "#57F2FF",
-                  "background": "#0E2A38",
-                  "borderColor": "#2BE8FF",
-                  "borderWidth": 1
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 4,
-                  "minWidthDp": 200,
-                  "flex": 1,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PATIENT PROFILE // MED-SYS",
-                      "sizeDp": 8,
-                      "color": "#57F2FF",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 20,
-                      "weight": "800",
-                      "color": "#ECFEFF"
-                    },
-                    {
-                      "type": "text",
-                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
-                      "sizeDp": 10,
-                      "color": "#8FDCE8"
-                    },
-                    {
-                      "type": "text",
-                      "text": "☎ {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5"
-                    },
-                    {
-                      "type": "text",
-                      "text": "⌖ {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5",
-                      "maxLines": 2
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 10,
-                  "spacingDp": 4,
-                  "minWidthDp": 150,
-                  "color": "#1A120B",
-                  "borderColor": "#FF9A3D",
-                  "cornerRadiusDp": 8,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PAYMENT STATUS",
-                      "sizeDp": 9,
-                      "color": "#FFB067",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "text",
-                      "text": "BALANCE DUE",
-                      "sizeDp": 18,
-                      "weight": "800",
-                      "color": "#FF8A3D"
-                    },
-                    {
-                      "type": "text",
-                      "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    },
-                    {
-                      "type": "text",
-                      "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "divider",
-              "heightDp": 1,
-              "color": "#1F6075"
-            },
-            {
-              "type": "row",
-              "gapDp": 16,
-              "align": "start",
-              "justify": "spaceBetween",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "REG DATE",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:createdAt}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "BP / WEIGHT",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "DIAGNOSIS",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:diagnosis}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
           "type": "card",
           "paddingDp": 0,
           "cornerRadiusDp": 8,
+          "color": "#0B1821",
           "children": [
             {
               "type": "container",
@@ -2373,7 +2130,7 @@
                     },
                     {
                       "type": "heading",
-                      "text": "Treatment Information",
+                      "text": "Treatment",
                       "sizeDp": 12,
                       "weight": "700",
                       "color": "#57F2FF",
@@ -2392,41 +2149,31 @@
               "paddingDp": 10,
               "borderColor": "#00000000",
               "color": "#00000000",
-              "spacingDp": 4,
+              "spacingDp": 6,
               "children": [
                 {
                   "type": "text",
-                  "text": "Diagnosis: {{form:diagnosis}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                },
-                {
-                  "type": "text",
                   "text": "Treatment Plan: Physiotherapy",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                },
-                {
-                  "type": "text",
-                  "text": "Patient: {{form:name}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
+                  "sizeDp": 11,
+                  "color": "#D7F2F8",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Preferred Time: {{form:preferredTime}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
+                  "sizeDp": 11,
+                  "color": "#D7F2F8",
+                  "weight": "500"
                 }
               ]
             }
-          ],
-          "color": "#0B1821"
+          ]
         },
         {
           "type": "card",
           "paddingDp": 0,
           "cornerRadiusDp": 8,
+          "color": "#0B1821",
           "children": [
             {
               "type": "container",
@@ -2454,228 +2201,12 @@
               "color": "#00000000",
               "children": [
                 {
-                  "type": "text",
-                  "text": "Medical notes, treatment records, images, videos and attached documents.",
-                  "sizeDp": 11,
-                  "color": "$muted"
-                }
-              ]
-            }
-          ],
-          "color": "#0B1821"
-        },
-        {
-          "type": "list",
-          "source": "documents",
-          "title": "{{name}}",
-          "subtitle": "{{mimeType}}",
-          "icon": "ic_documents",
-          "emptyText": "No files attached."
-        }
-      ]
-    },
-    {
-      "id": "patient_account_payment",
-      "title": "Payment",
-      "icon": "ic_accounts",
-      "message": "",
-      "actions": [],
-      "padding": {
-        "top": 10,
-        "bottom": 18,
-        "horizontal": 10
-      },
-      "spacingDp": 10,
-      "maxWidth": 0,
-      "components": [
-        {
-          "type": "container",
-          "paddingDp": 14,
-          "spacingDp": 10,
-          "color": "#091722",
-          "borderColor": "#23DDF2",
-          "cornerRadiusDp": 8,
-          "children": [
-            {
-              "type": "row",
-              "gapDp": 12,
-              "align": "start",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "icon",
-                  "icon": "ic_profile",
-                  "circle": true,
-                  "containerDp": 62,
-                  "sizeDp": 28,
-                  "color": "#57F2FF",
-                  "background": "#0E2A38",
-                  "borderColor": "#2BE8FF",
-                  "borderWidth": 1
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 4,
-                  "minWidthDp": 200,
-                  "flex": 1,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PATIENT PROFILE // MED-SYS",
-                      "sizeDp": 8,
-                      "color": "#57F2FF",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 20,
-                      "weight": "800",
-                      "color": "#ECFEFF"
-                    },
-                    {
-                      "type": "text",
-                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
-                      "sizeDp": 10,
-                      "color": "#8FDCE8"
-                    },
-                    {
-                      "type": "text",
-                      "text": "☎ {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5"
-                    },
-                    {
-                      "type": "text",
-                      "text": "⌖ {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5",
-                      "maxLines": 2
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 10,
-                  "spacingDp": 4,
-                  "minWidthDp": 150,
-                  "color": "#1A120B",
-                  "borderColor": "#FF9A3D",
-                  "cornerRadiusDp": 8,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PAYMENT STATUS",
-                      "sizeDp": 9,
-                      "color": "#FFB067",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "text",
-                      "text": "BALANCE DUE",
-                      "sizeDp": 18,
-                      "weight": "800",
-                      "color": "#FF8A3D"
-                    },
-                    {
-                      "type": "text",
-                      "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    },
-                    {
-                      "type": "text",
-                      "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "divider",
-              "heightDp": 1,
-              "color": "#1F6075"
-            },
-            {
-              "type": "row",
-              "gapDp": 16,
-              "align": "start",
-              "justify": "spaceBetween",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "REG DATE",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:createdAt}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "BP / WEIGHT",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "DIAGNOSIS",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:diagnosis}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
+                  "type": "list",
+                  "source": "documents",
+                  "title": "{{name}}",
+                  "subtitle": "{{mimeType}}",
+                  "icon": "ic_documents",
+                  "emptyText": "No files attached."
                 }
               ]
             }
@@ -2685,6 +2216,7 @@
           "type": "card",
           "paddingDp": 0,
           "cornerRadiusDp": 8,
+          "color": "#0B1821",
           "children": [
             {
               "type": "container",
@@ -2710,7 +2242,7 @@
                     },
                     {
                       "type": "heading",
-                      "text": "Patient Account",
+                      "text": "Payment",
                       "sizeDp": 12,
                       "weight": "700",
                       "color": "#57F2FF",
@@ -2729,41 +2261,38 @@
               "paddingDp": 10,
               "borderColor": "#00000000",
               "color": "#00000000",
-              "spacingDp": 4,
+              "spacingDp": 6,
               "children": [
                 {
                   "type": "text",
                   "text": "Regular Fee: {{form:regularFee}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
+                  "sizeDp": 11,
+                  "color": "#D7F2F8",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "First Day Fee: {{form:firstFee}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
+                  "sizeDp": 11,
+                  "color": "#D7F2F8",
+                  "weight": "500"
                 },
                 {
                   "type": "text",
                   "text": "Initial Payment: {{form:initialPayment}}",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                },
-                {
-                  "type": "text",
-                  "text": "Patient: {{form:name}} ({{form:id}})",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
+                  "sizeDp": 11,
+                  "color": "#D7F2F8",
+                  "weight": "500"
                 }
               ]
             }
-          ],
-          "color": "#0B1821"
+          ]
         },
         {
           "type": "card",
           "paddingDp": 0,
           "cornerRadiusDp": 8,
+          "color": "#0B1821",
           "children": [
             {
               "type": "container",
@@ -2791,311 +2320,16 @@
               "color": "#00000000",
               "children": [
                 {
-                  "type": "text",
-                  "text": "Payments and ledger entries for this patient.",
-                  "sizeDp": 11,
-                  "color": "$muted"
-                }
-              ]
-            }
-          ],
-          "color": "#0B1821"
-        },
-        {
-          "type": "list",
-          "source": "ledger",
-          "title": "{{description}}",
-          "subtitle": "{{type}}  •  {{amount}}",
-          "icon": "ic_accounts",
-          "emptyText": "No payment records."
-        }
-      ]
-    },
-    {
-      "id": "patient_account_report",
-      "title": "Report",
-      "icon": "ic_finance",
-      "message": "",
-      "actions": [],
-      "padding": {
-        "top": 10,
-        "bottom": 18,
-        "horizontal": 10
-      },
-      "spacingDp": 10,
-      "maxWidth": 0,
-      "components": [
-        {
-          "type": "container",
-          "paddingDp": 14,
-          "spacingDp": 10,
-          "color": "#091722",
-          "borderColor": "#23DDF2",
-          "cornerRadiusDp": 8,
-          "children": [
-            {
-              "type": "row",
-              "gapDp": 12,
-              "align": "start",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "icon",
-                  "icon": "ic_profile",
-                  "circle": true,
-                  "containerDp": 62,
-                  "sizeDp": 28,
-                  "color": "#57F2FF",
-                  "background": "#0E2A38",
-                  "borderColor": "#2BE8FF",
-                  "borderWidth": 1
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 4,
-                  "minWidthDp": 200,
-                  "flex": 1,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PATIENT PROFILE // MED-SYS",
-                      "sizeDp": 8,
-                      "color": "#57F2FF",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "heading",
-                      "text": "{{form:name}}",
-                      "sizeDp": 20,
-                      "weight": "800",
-                      "color": "#ECFEFF"
-                    },
-                    {
-                      "type": "text",
-                      "text": "ID {{form:id}}  •  {{form:gender}}  •  AGE {{form:age}}",
-                      "sizeDp": 10,
-                      "color": "#8FDCE8"
-                    },
-                    {
-                      "type": "text",
-                      "text": "☎ {{form:phone}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5"
-                    },
-                    {
-                      "type": "text",
-                      "text": "⌖ {{form:address}}",
-                      "sizeDp": 10,
-                      "color": "#CFEFF5",
-                      "maxLines": 2
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 10,
-                  "spacingDp": 4,
-                  "minWidthDp": 150,
-                  "color": "#1A120B",
-                  "borderColor": "#FF9A3D",
-                  "cornerRadiusDp": 8,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "PAYMENT STATUS",
-                      "sizeDp": 9,
-                      "color": "#FFB067",
-                      "weight": "700"
-                    },
-                    {
-                      "type": "text",
-                      "text": "BALANCE DUE",
-                      "sizeDp": 18,
-                      "weight": "800",
-                      "color": "#FF8A3D"
-                    },
-                    {
-                      "type": "text",
-                      "text": "FIRST FEE: {{form:firstFee}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    },
-                    {
-                      "type": "text",
-                      "text": "PAID: {{form:initialPayment}}",
-                      "sizeDp": 10,
-                      "color": "#FFD4B0"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "divider",
-              "heightDp": 1,
-              "color": "#1F6075"
-            },
-            {
-              "type": "row",
-              "gapDp": 16,
-              "align": "start",
-              "justify": "spaceBetween",
-              "wrap": true,
-              "children": [
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "REG DATE",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:createdAt}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "BP / WEIGHT",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:bp}}  /  {{form:weightKg}} kg",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
-                },
-                {
-                  "type": "container",
-                  "paddingDp": 0,
-                  "borderColor": "#00000000",
-                  "color": "#00000000",
-                  "spacingDp": 2,
-                  "minWidthDp": 120,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "DIAGNOSIS",
-                      "sizeDp": 8,
-                      "color": "#7FCFDD"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{{form:diagnosis}}",
-                      "sizeDp": 10,
-                      "color": "#E8FBFF",
-                      "weight": "600"
-                    }
-                  ]
+                  "type": "list",
+                  "source": "ledger",
+                  "title": "{{description}}",
+                  "subtitle": "{{type}}  •  {{amount}}",
+                  "icon": "ic_accounts",
+                  "emptyText": "No payment records."
                 }
               ]
             }
           ]
-        },
-        {
-          "type": "card",
-          "paddingDp": 0,
-          "cornerRadiusDp": 8,
-          "children": [
-            {
-              "type": "container",
-              "paddingDp": 10,
-              "borderColor": "#00000000",
-              "color": "#00000000",
-              "children": [
-                {
-                  "type": "row",
-                  "gapDp": 8,
-                  "align": "center",
-                  "children": [
-                    {
-                      "type": "icon",
-                      "icon": "ic_finance",
-                      "circle": true,
-                      "containerDp": 26,
-                      "sizeDp": 14,
-                      "color": "#FFFFFF",
-                      "background": "#079F9F",
-                      "borderColor": "#079F9F",
-                      "borderWidth": 0
-                    },
-                    {
-                      "type": "heading",
-                      "text": "Patient Reports",
-                      "sizeDp": 12,
-                      "weight": "700",
-                      "color": "#57F2FF",
-                      "flex": 1
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "divider",
-              "heightDp": 1
-            },
-            {
-              "type": "container",
-              "paddingDp": 10,
-              "borderColor": "#00000000",
-              "color": "#00000000",
-              "spacingDp": 4,
-              "children": [
-                {
-                  "type": "text",
-                  "text": "Treatment Report: Available",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                },
-                {
-                  "type": "text",
-                  "text": "Payment Report: Available",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                },
-                {
-                  "type": "text",
-                  "text": "Medical Report: Available",
-                  "sizeDp": 10,
-                  "color": "#D7F2F8"
-                }
-              ]
-            }
-          ],
-          "color": "#0B1821"
-        },
-        {
-          "type": "text",
-          "text": "Export/print can be connected via actions.",
-          "sizeDp": 11,
-          "color": "$muted"
         }
       ]
     },
