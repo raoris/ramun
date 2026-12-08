@@ -875,61 +875,86 @@
       "silent": false,
       "message": "",
       "padding": {
-        "top": 12,
+        "top": 10,
         "bottom": 24,
-        "horizontal": 12
+        "horizontal": 10
       },
-      "spacingDp": 10,
+      "spacingDp": 8,
       "maxWidth": 0,
       "components": [
         {
-          "type": "heading",
-          "text": "PATIENT LIST // HUD",
-          "color": "#7DF9FF",
-          "sizeDp": 16,
-          "weight": "700",
-          "align": "left"
-        },
-        {
-          "type": "text",
-          "text": "SYSTEM: ALSEFA / PATIENT REGISTRY",
-          "sizeDp": 9,
-          "color": "#7DF9FF",
-          "weight": "600"
+          "type": "container",
+          "paddingDp": 10,
+          "spacingDp": 2,
+          "color": "#08131D",
+          "borderColor": "#1CEBFF",
+          "cornerRadiusDp": 6,
+          "children": [
+            {
+              "type": "text",
+              "text": "ALSEFA // BIOMED NODE",
+              "sizeDp": 8,
+              "color": "#59F3FF",
+              "weight": "700"
+            },
+            {
+              "type": "heading",
+              "text": "PATIENT REGISTRY",
+              "color": "#D9FCFF",
+              "sizeDp": 18,
+              "weight": "700",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "text": "LIVE DATABASE  •  AUTHORIZED ACCESS  •  SYNC READY",
+              "sizeDp": 8,
+              "color": "#6CCFDB",
+              "weight": "500"
+            }
+          ]
         },
         {
           "type": "list",
           "source": "patients",
           "search": true,
           "searchShowLabel": false,
-          "searchHint": "SEARCH NAME / ID / MOBILE / PROBLEM...",
+          "searchHint": "SCAN: NAME / ID / MOBILE / DIAGNOSIS",
           "title": "{{name}}",
-          "subtitle": "AGE {{age}}  ·  {{gender}}",
-          "detail": "C/C: {{diagnosis}}",
-          "footnote": "{{phone}}  •  {{address}}",
+          "subtitle": "ID {{id}}  |  AGE {{age}}  |  {{gender}}",
+          "detail": "DX: {{diagnosis}}",
+          "footnote": "COMMS {{phone}}  //  LOC {{address}}",
           "chip": "ACTIVE",
           "icon": "ic_profile",
           "iconStyle": "plain",
           "iconBoxDp": 72,
-          "iconGapDp": 8,
-          "iconSizeDp": 30,
-          "iconColor": "#00E5FF",
-          "chipColor": "#00E5FF",
-          "chipBackground": "#0A2233",
-          "footnoteColor": "#7DF9FF",
-          "subtitleColor": "#8ED7E6",
-          "detailColor": "#9ADBE8",
+          "iconGapDp": 6,
+          "iconSizeDp": 28,
+          "iconTopPadDp": 20,
+          "iconColor": "#53F6FF",
+          "chipColor": "#53F6FF",
+          "chipBackground": "#06131E",
+          "titleColor": "#ECFEFF",
+          "subtitleColor": "#7FDCE8",
+          "detailColor": "#9BE7F0",
+          "footnoteColor": "#59F3FF",
           "titleSizeDp": 14,
           "titleWeight": "700",
-          "subtitleSizeDp": 10,
-          "detailSizeDp": 10,
-          "footnoteSizeDp": 10,
-          "cornerRadiusDp": 8,
+          "subtitleSizeDp": 9,
+          "detailSizeDp": 9,
+          "footnoteSizeDp": 9,
+          "titleAlign": "right",
+          "contentTextAlign": "left",
+          "cornerRadiusDp": 4,
           "paddingDp": 10,
           "shadow": false,
-          "color": "#0D1F2D",
+          "color": "#0A1822",
           "chevron": false,
-          "emptyText": "NO PATIENT RECORDS FOUND",
+          "chipTopDp": 4,
+          "chipLeftDp": 4,
+          "chipReserveDp": 0,
+          "titleTopPadDp": 0,
+          "emptyText": "NO BIO RECORD FOUND",
           "rowAction": {
             "setForm": {
               "patientId": "{{id}}",
@@ -949,16 +974,7 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          },
-          "chipTopDp": 3,
-          "chipLeftDp": 3,
-          "titleAlign": "right",
-          "contentAlign": "start",
-          "contentTextAlign": "left",
-          "chipReserveDp": 0,
-          "titleTopPadDp": 0,
-          "iconTopPadDp": 18,
-          "titleColor": "#EAFBFF"
+          }
         }
       ]
     },
@@ -2666,61 +2682,86 @@
       "message": "",
       "actions": [],
       "padding": {
-        "top": 12,
+        "top": 10,
         "bottom": 24,
-        "horizontal": 12
+        "horizontal": 10
       },
-      "spacingDp": 10,
+      "spacingDp": 8,
       "maxWidth": 0,
       "components": [
         {
-          "type": "heading",
-          "text": "PATIENT LIST // HUD",
-          "color": "#7DF9FF",
-          "sizeDp": 16,
-          "weight": "700",
-          "align": "left"
-        },
-        {
-          "type": "text",
-          "text": "SYSTEM: ALSEFA / PATIENT REGISTRY",
-          "sizeDp": 9,
-          "color": "#7DF9FF",
-          "weight": "600"
+          "type": "container",
+          "paddingDp": 10,
+          "spacingDp": 2,
+          "color": "#08131D",
+          "borderColor": "#1CEBFF",
+          "cornerRadiusDp": 6,
+          "children": [
+            {
+              "type": "text",
+              "text": "ALSEFA // BIOMED NODE",
+              "sizeDp": 8,
+              "color": "#59F3FF",
+              "weight": "700"
+            },
+            {
+              "type": "heading",
+              "text": "PATIENT REGISTRY",
+              "color": "#D9FCFF",
+              "sizeDp": 18,
+              "weight": "700",
+              "align": "left"
+            },
+            {
+              "type": "text",
+              "text": "LIVE DATABASE  •  AUTHORIZED ACCESS  •  SYNC READY",
+              "sizeDp": 8,
+              "color": "#6CCFDB",
+              "weight": "500"
+            }
+          ]
         },
         {
           "type": "list",
           "source": "patients",
           "search": true,
           "searchShowLabel": false,
-          "searchHint": "SEARCH NAME / ID / MOBILE / PROBLEM...",
+          "searchHint": "SCAN: NAME / ID / MOBILE / DIAGNOSIS",
           "title": "{{name}}",
-          "subtitle": "AGE {{age}}  ·  {{gender}}",
-          "detail": "C/C: {{diagnosis}}",
-          "footnote": "{{phone}}  •  {{address}}",
+          "subtitle": "ID {{id}}  |  AGE {{age}}  |  {{gender}}",
+          "detail": "DX: {{diagnosis}}",
+          "footnote": "COMMS {{phone}}  //  LOC {{address}}",
           "chip": "ACTIVE",
           "icon": "ic_profile",
           "iconStyle": "plain",
           "iconBoxDp": 72,
-          "iconGapDp": 8,
-          "iconSizeDp": 30,
-          "iconColor": "#00E5FF",
-          "chipColor": "#00E5FF",
-          "chipBackground": "#0A2233",
-          "footnoteColor": "#7DF9FF",
-          "subtitleColor": "#8ED7E6",
-          "detailColor": "#9ADBE8",
+          "iconGapDp": 6,
+          "iconSizeDp": 28,
+          "iconTopPadDp": 20,
+          "iconColor": "#53F6FF",
+          "chipColor": "#53F6FF",
+          "chipBackground": "#06131E",
+          "titleColor": "#ECFEFF",
+          "subtitleColor": "#7FDCE8",
+          "detailColor": "#9BE7F0",
+          "footnoteColor": "#59F3FF",
           "titleSizeDp": 14,
           "titleWeight": "700",
-          "subtitleSizeDp": 10,
-          "detailSizeDp": 10,
-          "footnoteSizeDp": 10,
-          "cornerRadiusDp": 8,
+          "subtitleSizeDp": 9,
+          "detailSizeDp": 9,
+          "footnoteSizeDp": 9,
+          "titleAlign": "right",
+          "contentTextAlign": "left",
+          "cornerRadiusDp": 4,
           "paddingDp": 10,
           "shadow": false,
-          "color": "#0D1F2D",
+          "color": "#0A1822",
           "chevron": false,
-          "emptyText": "NO PATIENT RECORDS FOUND",
+          "chipTopDp": 4,
+          "chipLeftDp": 4,
+          "chipReserveDp": 0,
+          "titleTopPadDp": 0,
+          "emptyText": "NO BIO RECORD FOUND",
           "rowAction": {
             "setForm": {
               "patientId": "{{id}}",
@@ -2740,16 +2781,7 @@
               "createdAt": "{{createdAt}}"
             },
             "action": "patient_account_detail"
-          },
-          "chipTopDp": 3,
-          "chipLeftDp": 3,
-          "titleAlign": "right",
-          "contentAlign": "start",
-          "contentTextAlign": "left",
-          "chipReserveDp": 0,
-          "titleTopPadDp": 0,
-          "iconTopPadDp": 18,
-          "titleColor": "#EAFBFF"
+          }
         }
       ],
       "silent": false
