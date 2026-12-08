@@ -1743,18 +1743,21 @@
                     },
                     {
                       "type": "row",
-                      "gapDp": 8,
+                      "gapDp": 10,
                       "align": "center",
-                      "wrap": true,
+                      "wrap": false,
                       "children": [
                         {
-                          "type": "button",
-                          "label": "☎ {{form:phone}}",
-                          "action": "call_patient",
-                          "style": "text",
-                          "fullWidth": false,
-                          "heightDp": 32,
-                          "fontSizeDp": 10
+                          "type": "text",
+                          "text": "☎ {{form:phone}}",
+                          "sizeDp": 10,
+                          "color": "#CFEFF5",
+                          "flex": 0
+                        },
+                        {
+                          "type": "spacer",
+                          "widthDp": 6,
+                          "heightDp": 0
                         },
                         {
                           "type": "button",
@@ -2050,9 +2053,9 @@
               "children": [
                 {
                   "type": "row",
-                  "gapDp": 8,
+                  "gapDp": 10,
                   "align": "center",
-                  "wrap": true,
+                  "wrap": false,
                   "children": [
                     {
                       "type": "text",
@@ -2060,6 +2063,11 @@
                       "sizeDp": 11,
                       "color": "#D7F2F8",
                       "weight": "500"
+                    },
+                    {
+                      "type": "spacer",
+                      "widthDp": 6,
+                      "heightDp": 0
                     },
                     {
                       "type": "button",

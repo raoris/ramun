@@ -512,12 +512,21 @@ class _AlsefaAppState extends State<AlsefaApp> {
     if (phone.isEmpty) { _showSnack('No phone number'); return; }
     var digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('0')) digits = '88$digits'; // BD local common case
-    final uri = Uri.parse('https://wa.me/$digits');
+    final appUri = Uri.parse('whatsapp://send?phone=$digits');
+    final webUri = Uri.parse('https://wa.me/$digits');
     try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && mounted) _showSnack('Cannot open WhatsApp');
-    } catch (e) {
-      _showSnack('Cannot open WhatsApp: $e');
+      final ok = await launchUrl(appUri, mode: LaunchMode.externalApplication);
+      if (!ok) {
+        final okWeb = await launchUrl(webUri, mode: LaunchMode.externalApplication);
+        if (!okWeb && mounted) _showSnack('Cannot open WhatsApp');
+      }
+    } catch (_) {
+      try {
+        final okWeb = await launchUrl(webUri, mode: LaunchMode.externalApplication);
+        if (!okWeb && mounted) _showSnack('Cannot open WhatsApp');
+      } catch (e) {
+        _showSnack('Cannot open WhatsApp: $e');
+      }
     }
   }
 
