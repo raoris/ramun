@@ -838,25 +838,213 @@
     {
       "id": "treatment_plans",
       "title": "Treatment Plans",
-      "message": "Review your personalized treatment plan, sessions and recovery milestones.",
-      "icon": "ic_treatment",
-      "actions": [],
-      "silent": true
+      "components": [
+        {
+          "type": "heading",
+          "text": "TREATMENT PLANS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Assessments and plans linked to Patient ID.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "New Assessment",
+              "action": "clinical_assessment",
+              "style": "primary"
+            },
+            {
+              "label": "Therapy Sessions",
+              "action": "therapy_sessions",
+              "style": "secondary"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "treatments",
+          "search": true,
+          "searchHint": "Search treatment plans...",
+          "icon": "ic_treatment",
+          "title": "Patient {{patientId}}",
+          "subtitle": "Updated: {{updatedAt}}",
+          "detail": "{{assessment}}",
+          "footnote": "Plan: {{plan}}",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "patientId": "{{patientId}}",
+              "assessment": "{{assessment}}",
+              "plan": "{{plan}}"
+            },
+            "action": "clinical_assessment"
+          }
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "exercise_library",
       "title": "Exercise Library",
-      "message": "Guided therapeutic exercises for home and clinic-based recovery.",
-      "icon": "ic_exercise",
-      "actions": []
+      "components": [
+        {
+          "type": "heading",
+          "text": "EXERCISE LIBRARY",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Guided exercises (local reference).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Neck Mobility",
+          "subtitle": "Gentle range-of-motion. 10 reps, 2 sets.",
+          "icon": "ic_exercise",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "Shoulder Stretch",
+          "subtitle": "Hold 20-30 sec each side. Pain-free range only.",
+          "icon": "ic_exercise",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "card",
+          "title": "Core Stabilization",
+          "subtitle": "Breathing + gentle activation as prescribed.",
+          "icon": "ic_exercise",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "text",
+          "text": "Assign/record actual performed exercises in Therapy Sessions notes.",
+          "muted": true,
+          "sizeDp": 11
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "patient_progress",
       "title": "Patient Progress",
-      "message": "Track mobility goals, completed sessions and measured progress over time.",
-      "icon": "ic_progress",
-      "actions": [],
-      "silent": true
+      "components": [
+        {
+          "type": "heading",
+          "text": "PATIENT PROGRESS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Session completion history by Patient ID.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Sessions",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Total Sessions",
+              "value": "{{totalSessions}}"
+            },
+            {
+              "label": "Completed",
+              "value": "{{completedSessions}}"
+            },
+            {
+              "label": "Today Sessions",
+              "value": "{{todaySessions}}"
+            },
+            {
+              "label": "Pending Sync",
+              "value": "{{pendingSync}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "sessions",
+          "search": true,
+          "searchHint": "Search sessions...",
+          "icon": "ic_progress",
+          "title": "Patient {{patientId}} — {{dateKey}}",
+          "subtitle": "Completed: {{completed}}",
+          "detail": "{{notes}}",
+          "footnote": "Treatment: {{treatmentId}}"
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "contact_us",
@@ -1000,16 +1188,75 @@
     {
       "id": "appointments",
       "title": "Appointments",
-      "message": "Manage your upcoming and previous physiotherapy appointments.",
-      "icon": "ic_appointments",
-      "actions": [
+      "components": [
         {
-          "label": "Book Appointment",
-          "action": "book_appointment",
-          "style": "primary"
+          "type": "heading",
+          "text": "APPOINTMENTS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Manage appointments and queue. Linked by Patient ID.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Open Queue Manager",
+              "action": "appointments_queue",
+              "style": "primary"
+            },
+            {
+              "label": "Book / Register",
+              "action": "patient_registration",
+              "style": "secondary"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "appointments",
+          "search": true,
+          "searchHint": "Search patient, phone, status...",
+          "icon": "ic_calendar",
+          "title": "{{patientName}}",
+          "subtitle": "{{appointmentAt}}  |  {{status}}",
+          "detail": "Therapist: {{therapist}}  Phone: {{phone}}",
+          "footnote": "{{notes}}",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "patientId": "{{patientId}}",
+              "patientName": "{{patientName}}",
+              "phone": "{{phone}}",
+              "appointmentAt": "{{appointmentAt}}",
+              "therapist": "{{therapist}}",
+              "status": "{{status}}",
+              "notes": "{{notes}}"
+            },
+            "action": "appointments_queue"
+          }
         }
       ],
-      "silent": true
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "patients",
@@ -1399,18 +1646,186 @@
     {
       "id": "schedule",
       "title": "Schedule & Rush-Hour Tracker",
-      "message": "Patient arrivals, session times and rush-hour activity.",
-      "icon": "ic_schedule",
-      "actions": [],
-      "silent": true
+      "components": [
+        {
+          "type": "heading",
+          "text": "SCHEDULE & RUSH-HOUR",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Live queue from appointments/visits. Uses real local records.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Queue Manager",
+              "action": "appointments_queue",
+              "style": "primary"
+            },
+            {
+              "label": "Refresh",
+              "action": "refresh_data",
+              "style": "secondary"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Today Snapshot",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Today Patients",
+              "value": "{{todayPatients}}"
+            },
+            {
+              "label": "Today Sessions",
+              "value": "{{todaySessions}}"
+            },
+            {
+              "label": "Appointments",
+              "value": "{{appointments}}"
+            },
+            {
+              "label": "Pending Sync",
+              "value": "{{pendingSync}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "heading",
+          "text": "Queue",
+          "level": 3,
+          "sizeDp": 14
+        },
+        {
+          "type": "list",
+          "source": "appointments",
+          "search": true,
+          "searchHint": "Search queue...",
+          "icon": "ic_schedule",
+          "title": "{{patientName}}",
+          "subtitle": "{{appointmentAt}}  |  {{status}}",
+          "detail": "{{therapist}}  {{phone}}",
+          "footnote": "{{notes}}",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "patientId": "{{patientId}}",
+              "patientName": "{{patientName}}",
+              "phone": "{{phone}}",
+              "appointmentAt": "{{appointmentAt}}",
+              "therapist": "{{therapist}}",
+              "status": "{{status}}",
+              "notes": "{{notes}}"
+            },
+            "action": "appointments_queue"
+          }
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "treatment_management",
       "title": "Treatment Management",
-      "message": "Assessments, therapy plans and daily session completion.",
-      "icon": "ic_treatment",
-      "actions": [],
-      "silent": true
+      "components": [
+        {
+          "type": "heading",
+          "text": "TREATMENT MANAGEMENT",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Assessment, plan, sessions and progress per same patient record.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "grid",
+          "columns": 2,
+          "spacingDp": 10,
+          "cornerRadiusDp": 12,
+          "items": [
+            {
+              "id": "tm1",
+              "label": "Clinical Assessment",
+              "icon": "ic_treatment",
+              "action": "clinical_assessment",
+              "visible": true
+            },
+            {
+              "id": "tm2",
+              "label": "Therapy Sessions",
+              "icon": "ic_progress",
+              "action": "therapy_sessions",
+              "visible": true
+            },
+            {
+              "id": "tm3",
+              "label": "Treatment Plans",
+              "icon": "ic_treatment",
+              "action": "treatment_plans",
+              "visible": true
+            },
+            {
+              "id": "tm4",
+              "label": "Progress",
+              "icon": "ic_progress",
+              "action": "patient_progress",
+              "visible": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "text",
+          "text": "Tip: select patient from list first so Patient ID auto-fills.",
+          "muted": true,
+          "sizeDp": 11
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "patient_account_detail",
@@ -1441,10 +1856,93 @@
     {
       "id": "financial_reports",
       "title": "Financial Reports",
-      "message": "Income, expenses and net balance reports.",
-      "icon": "ic_finance",
-      "actions": [],
-      "silent": true
+      "components": [
+        {
+          "type": "heading",
+          "text": "FINANCIAL REPORTS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Real local ledger/payments/expenses. No fake values.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Receive Payment",
+              "action": "receive_payment",
+              "style": "primary"
+            },
+            {
+              "label": "Expenses",
+              "action": "expenses",
+              "style": "secondary"
+            },
+            {
+              "label": "Ledger",
+              "action": "daily_ledger",
+              "style": "secondary"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Snapshot",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Received Income (BDT)",
+              "value": "{{income}}"
+            },
+            {
+              "label": "Expenses (BDT)",
+              "value": "{{expenses}}"
+            },
+            {
+              "label": "Net (BDT)",
+              "value": "{{balance}}"
+            },
+            {
+              "label": "Outstanding Due (BDT)",
+              "value": "{{outstandingDue}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Rules",
+          "subtitle": "Registration does not auto-receive payment. Completing a session does not auto-complete payment. Payment does not auto-complete session.",
+          "icon": "ic_finance",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        }
+      ],
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980
     },
     {
       "id": "files_media",
@@ -2782,6 +3280,16 @@
                   "label": "Save Appointment",
                   "action": "save_appointment",
                   "style": "primary"
+                },
+                {
+                  "label": "Receive Payment",
+                  "action": "receive_payment",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Session",
+                  "action": "therapy_sessions",
+                  "style": "secondary"
                 },
                 {
                   "label": "Clear",
