@@ -455,7 +455,16 @@ class SqliteRepository implements AlsefaRepository {
           final pid = cols.contains('patientId') ? 'patientId' : (cols.contains('patient_id') ? 'patient_id' : null);
           if (pid != null) { where='$pid = ?'; args=<Object?>[patientId]; }
         }
-        final rows = await _db.query(table, where: where, whereArgs: args, orderBy: 'rowid DESC', limit: limit);
+        final orderBy = switch (table) {
+          'appointments' => 'appointmentAt DESC, createdAt DESC',
+          'payments' => 'occurredAt DESC, createdAt DESC',
+          'expenses' => 'occurredAt DESC, createdAt DESC',
+          'audit_logs' => 'createdAt DESC',
+          'research_projects' => 'updatedAt DESC, createdAt DESC',
+          'experiments' => 'updatedAt DESC, createdAt DESC',
+          _ => 'rowid DESC',
+        };
+        final rows = await _db.query(table, where: where, whereArgs: args, orderBy: orderBy, limit: limit);
         return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
       });
 
@@ -550,19 +559,20 @@ class SqliteRepository implements AlsefaRepository {
         final sessionCount = await _count('sessions');
         final completedSessions = await _count('sessions', where: 'completed = 1');
         final ledgerCount = await _count('ledger');
-        final income = await _sum('ledger', where: "type = 'income'");
+        final ledgerIncome = await _sum('ledger', where: "type = 'income'");
+        final paymentsTable = await _sum('payments');
+        final income = ledgerIncome > 0 ? ledgerIncome : paymentsTable;
         final expenseLedger = await _sum('ledger', where: "type = 'expense'");
         final expenseTable = await _sum('expenses');
-        final expenses = expenseLedger + expenseTable;
+        final expenses = expenseLedger > 0 ? expenseLedger : expenseTable;
         final charges = await _sum('ledger', where: "type = 'charge'");
-        final paymentsReceived = await _sum('payments');
         final todayVisits = await _count('visits', where: 'substr(sessionAt, 1, 10) = ?', args: <Object?>[today]);
         final todaySessions = await _count('sessions', where: 'dateKey = ?', args: <Object?>[today]);
         final todayPatients = await _count('patients', where: 'substr(createdAt, 1, 10) = ?', args: <Object?>[today]);
         final weekPatients = await _count('patients', where: 'createdAt >= ?', args: <Object?>[weekAgo]);
         final appointments = await _count('appointments');
         final pending = await pendingSyncCount();
-        final due = (charges - (income + paymentsReceived));
+        final due = (charges - income);
         return <String, dynamic>{
           'patients': patientCount,
           'totalPatients': patientCount,
@@ -576,10 +586,10 @@ class SqliteRepository implements AlsefaRepository {
           'completedSessions': completedSessions,
           'ledgerEntries': ledgerCount,
           'appointments': appointments,
-          'income': income + paymentsReceived,
+          'income': income,
           'charges': charges,
           'expenses': expenses,
-          'balance': (income + paymentsReceived) - expenses,
+          'balance': income - expenses,
           'outstandingDue': due < 0 ? 0 : due,
           'todayVisits': todayVisits,
           'todaySessions': todaySessions,
@@ -748,6 +758,25 @@ class SqliteRepository implements AlsefaRepository {
       _queueMap(item),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  // Patient-scoped ledger/payment totals used by patient account UI.
+  Future<Map<String, double>> patientMoney(String patientId) async {
+    final ledger = await this.ledger(patientId: patientId);
+    double charges = 0, ledgerIncome = 0, expenses = 0;
+    for (final e in ledger) {
+      if (e.type == 'charge') charges += e.amount;
+      if (e.type == 'income') ledgerIncome += e.amount;
+      if (e.type == 'expense') expenses += e.amount;
+    }
+    double payments = 0;
+    final paymentRows = await queryRows('payments', patientId: patientId);
+    for (final p in paymentRows) {
+      payments += (p['amount'] as num?)?.toDouble() ?? double.tryParse('${p['amount']}') ?? 0;
+    }
+    final income = ledgerIncome > 0 ? ledgerIncome : payments;
+    final due = charges - income;
+    return {'charges': charges, 'income': income, 'expenses': expenses, 'due': due < 0 ? 0 : due};
   }
 
   Future<int> _count(

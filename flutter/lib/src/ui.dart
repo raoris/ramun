@@ -814,30 +814,24 @@ class _AlsefaAppState extends State<AlsefaApp> {
         if (pid.isEmpty) return <String, dynamic>{};
         final p = await repository.patient(pid);
         if (p == null) return <String, dynamic>{};
-        final ledger = await repository.ledger(patientId: pid);
-        double charges = 0, income = 0;
-        for (final e in ledger) {
-          if (e.type == 'charge') charges += e.amount;
-          if (e.type == 'income') income += e.amount;
-        }
-        final payments = await repository.queryRows('payments', patientId: pid);
-        for (final pay in payments) {
-          income += (pay['amount'] as num?)?.toDouble() ?? double.tryParse('${pay['amount']}') ?? 0;
-        }
-        final due = charges - income;
+        final money = await repository.patientMoney(pid);
         return <String, dynamic>{
           ...p.toJson(),
-          'totalCharges': charges,
-          'totalPaid': income,
-          'outstandingDue': due < 0 ? 0 : due,
+          'totalCharges': money['charges'] ?? 0,
+          'totalPaid': money['income'] ?? 0,
+          'outstandingDue': money['due'] ?? 0,
         };
       default:
         final store = _recordStore;
         if (store != null && RecordStore.entities.contains(source)) {
+          final isPatientAccountScreen = _screen == 'patient_account_overview' || _screen == 'patient_account_detail';
+          final patientScopedSources = <String>{'documents', 'sessions', 'treatments', 'visits', 'ledger', 'payments', 'appointments'};
+          final shouldScope = isPatientAccountScreen && patientScopedSources.contains(source);
+          final pid = shouldScope ? (_formData['patientId'] ?? _formData['id'] ?? '').toString().trim() : '';
           final items = await store.list(
             source,
             query: query,
-            patientId: _formData['patientId'],
+            patientId: pid.isEmpty ? null : pid,
           );
           return <String, dynamic>{'items': items};
         }

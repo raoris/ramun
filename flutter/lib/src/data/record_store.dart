@@ -52,11 +52,8 @@ class RecordStore {
             .toList();
         return rows;
       case 'documents':
-        rows = scoped
-            ? (await _repo.documents(patientId!))
-                .map((record) => record.toJson())
-                .toList()
-            : const <Map<String, dynamic>>[];
+        rows = (await _repo.queryRows('documents', patientId: scoped ? patientId : null))
+            .toList();
         break;
       case 'visits':
         rows = (await _repo.visits(patientId: patientId))
@@ -64,18 +61,12 @@ class RecordStore {
             .toList();
         break;
       case 'treatments':
-        rows = scoped
-            ? (await _repo.treatments(patientId!))
-                .map((record) => record.toJson())
-                .toList()
-            : const <Map<String, dynamic>>[];
+        rows = (await _repo.queryRows('treatments', patientId: scoped ? patientId : null))
+            .toList();
         break;
       case 'sessions':
-        rows = scoped
-            ? (await _repo.sessions(patientId!))
-                .map((record) => record.toJson())
-                .toList()
-            : const <Map<String, dynamic>>[];
+        rows = (await _repo.queryRows('sessions', patientId: scoped ? patientId : null))
+            .toList();
         break;
       case 'ledger':
         rows = (await _repo.ledger(patientId: patientId))

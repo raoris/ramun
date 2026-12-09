@@ -2508,7 +2508,7 @@
                     },
                     {
                       "type": "text",
-                      "text": "First {{form:firstFee}} / Paid {{form:initialPayment}}",
+                      "text": "Charges {{money:totalCharges}} / Paid {{money:totalPaid}}",
                       "sizeDp": 11,
                       "color": "#8D5A2B",
                       "weight": "700"
@@ -2955,21 +2955,21 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Regular Fee: {{form:regularFee}}",
+                  "text": "Regular Fee: {{money:regularFee}}",
                   "sizeDp": 11,
                   "color": "#263238",
                   "weight": "500"
                 },
                 {
                   "type": "text",
-                  "text": "First Day Fee: {{form:firstFee}}",
+                  "text": "First Day Fee: {{money:firstFee}}",
                   "sizeDp": 11,
                   "color": "#263238",
                   "weight": "500"
                 },
                 {
                   "type": "text",
-                  "text": "Initial Payment: {{form:initialPayment}}",
+                  "text": "Total Paid: {{money:totalPaid}} / Due: {{money:outstandingDue}}",
                   "sizeDp": 11,
                   "color": "#263238",
                   "weight": "500"
@@ -3017,6 +3017,96 @@
                   "subtitle": "{{type}}  •  {{amount}}",
                   "icon": "ic_accounts",
                   "emptyText": "No payment records."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "cornerRadiusDp": 8,
+          "color": "#FFFFFF",
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Appointments",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "#078F91"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1,
+              "children": []
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "list",
+                  "source": "appointments",
+                  "title": "{{appointmentAt}}",
+                  "subtitle": "{{status}}",
+                  "detail": "{{therapist}}  {{notes}}",
+                  "icon": "ic_calendar",
+                  "emptyText": "No appointments yet."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "paddingDp": 0,
+          "cornerRadiusDp": 8,
+          "color": "#FFFFFF",
+          "children": [
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "heading",
+                  "text": "Session History",
+                  "sizeDp": 12,
+                  "weight": "700",
+                  "color": "#078F91"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "heightDp": 1,
+              "children": []
+            },
+            {
+              "type": "container",
+              "paddingDp": 10,
+              "borderColor": "#00000000",
+              "color": "#00000000",
+              "children": [
+                {
+                  "type": "list",
+                  "source": "sessions",
+                  "title": "Session {{dateKey}}",
+                  "subtitle": "Completed: {{completed}}",
+                  "detail": "{{notes}}",
+                  "icon": "ic_progress",
+                  "emptyText": "No sessions yet."
                 }
               ]
             }
