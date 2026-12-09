@@ -419,8 +419,23 @@ class _AlsefaAppState extends State<AlsefaApp> {
       _pageIndexes.remove('home');
       _pageIndexes.remove('home_modules');
       if (mounted) setState(() => _dataVersion++);
-      _showSnack(action.value.isEmpty ? 'Saved' : action.value);
-      if (nextScreen.isNotEmpty) {
+      if (mounted && entity == 'patients') {
+        final name = (saved['name'] ?? '').toString().trim();
+        final id = (saved['id'] ?? '').toString().trim();
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Registration Successful'),
+            content: Text('Patient saved successfully.\n\nName: ${name.isEmpty ? '-' : name}\nPatient ID: ${id.isEmpty ? '-' : id}'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK')),
+            ],
+          ),
+        );
+      } else {
+        _showSnack(action.value.isEmpty ? 'Saved' : action.value);
+      }
+      if (nextScreen.isNotEmpty && mounted) {
         _goTo(nextScreen);
       }
     } catch (error) {
