@@ -13,23 +13,7 @@
       "accentAlt": "#62B58A",
       "border": "#DCE5E5",
       "muted": "#78909C",
-      "onPrimary": "#FFFFFF",
-      "palette": {
-        "background": "#030B18",
-        "surface": "#0B2038",
-        "text": "#F4FAFF",
-        "accent": "#00F5C4",
-        "primary": "#00E5FF",
-        "secondary": "#168BFF",
-        "accentAlt": "#A855F7",
-        "border": "#16476A",
-        "muted": "#91A8C0",
-        "onPrimary": "#030B18",
-        "elevated": "#102A46",
-        "success": "#00E676",
-        "warning": "#FFB547",
-        "danger": "#FF4567"
-      }
+      "onPrimary": "#FFFFFF"
     },
     "dark": {
       "background": "#122326",
@@ -41,23 +25,7 @@
       "accentAlt": "#62B58A",
       "border": "#335054",
       "muted": "#90A4AE",
-      "onPrimary": "#FFFFFF",
-      "palette": {
-        "background": "#030B18",
-        "surface": "#0B2038",
-        "text": "#F4FAFF",
-        "accent": "#00F5C4",
-        "primary": "#00E5FF",
-        "secondary": "#168BFF",
-        "accentAlt": "#A855F7",
-        "border": "#16476A",
-        "muted": "#91A8C0",
-        "onPrimary": "#030B18",
-        "elevated": "#102A46",
-        "success": "#00E676",
-        "warning": "#FFB547",
-        "danger": "#FF4567"
-      }
+      "onPrimary": "#FFFFFF"
     }
   },
   "features": {
@@ -66,17 +34,19 @@
     "footer": true
   },
   "branding": {
-    "name": "ALSEFA",
-    "subtitle": "Clinical Intelligence System"
+    "appName": "Alsefa Physiotherapy Center",
+    "brand": "ALSEFA",
+    "subtitle": "Physiotherapy & Rehabilitation Center"
   },
   "header": {
+    "id": "header",
     "brand": "ALSEFA",
+    "title": "Alsefa Physiotherapy Center",
+    "subtitle": "Physiotherapy & Rehabilitation Center",
     "logo": "ic_alsefa_logo",
-    "title": "Al-Shefa Physiotherapy Center",
-    "subtitle": "Clinical Intelligence System",
     "showNotification": true,
     "notificationAction": "notifications",
-    "heightDp": 56
+    "heightDp": 48
   },
   "banner": {
     "id": "banner",
@@ -140,61 +110,49 @@
     ]
   },
   "bottomNavigation": {
-    "heightDp": 68,
-    "backgroundOpacity": 0.98,
+    "id": "bottom_nav",
+    "heightDp": 56,
     "items": [
       {
-        "id": "command_center",
-        "label": "Command",
-        "icon": "ic_dashboard",
-        "action": "command_center",
+        "id": "home",
+        "label": "Home",
+        "icon": "ic_home",
+        "action": "nav_home",
         "visible": true
       },
       {
-        "id": "patient_clinical",
-        "label": "Clinical",
+        "id": "appointments",
+        "label": "Appointments",
+        "icon": "ic_appointments",
+        "action": "nav_appointments",
+        "visible": true
+      },
+      {
+        "id": "patients",
+        "label": "Patients",
         "icon": "ic_patients",
-        "action": "patient_clinical",
+        "action": "nav_patients",
         "visible": true
       },
       {
-        "id": "finance_accounts",
-        "label": "Finance",
-        "icon": "ic_finance",
-        "action": "finance_accounts",
-        "visible": true
-      },
-      {
-        "id": "intelligence_lab",
-        "label": "Intel",
-        "icon": "ic_progress",
-        "action": "intelligence_lab",
-        "visible": true
-      },
-      {
-        "id": "system_control",
-        "label": "System",
-        "icon": "ic_settings",
-        "action": "system_control",
+        "id": "profile",
+        "label": "Profile",
+        "icon": "ic_profile",
+        "action": "nav_profile",
         "visible": true
       }
-    ]
+    ],
+    "backgroundOpacity": 0.3
   },
   "navigation": {
-    "startScreen": "command_center",
+    "startScreen": "home",
     "aliases": {
       "patient_progress": "patient_accounts",
       "treatment_management": "treatment_plans",
       "treatment": "treatment_plans",
       "finance": "financial_reports",
       "about": "about_alsefa",
-      "services": "our_services",
-      "home": "command_center",
-      "dashboard": "command_center",
-      "patients_hub": "patient_clinical",
-      "accounts": "finance_accounts",
-      "research": "intelligence_lab",
-      "settings": "system_control"
+      "services": "our_services"
     },
     "actions": {
       "show_help": {
@@ -313,565 +271,10 @@
       "whatsapp_patient": {
         "type": "whatsapp",
         "target": "phone"
-      },
-      "command_center": {
-        "type": "go",
-        "target": "command_center"
-      },
-      "patient_clinical": {
-        "type": "go",
-        "target": "patient_clinical"
-      },
-      "finance_accounts": {
-        "type": "go",
-        "target": "finance_accounts"
-      },
-      "intelligence_lab": {
-        "type": "go",
-        "target": "intelligence_lab"
-      },
-      "system_control": {
-        "type": "go",
-        "target": "system_control"
-      },
-      "notifications": {
-        "type": "message",
-        "value": "No new alerts"
-      },
-      "patients": {
-        "type": "go",
-        "target": "patients"
-      },
-      "appointments": {
-        "type": "go",
-        "target": "appointments"
-      },
-      "backup_restore": {
-        "type": "go",
-        "target": "backup_restore"
-      },
-      "treatment": {
-        "type": "go",
-        "target": "treatment"
-      },
-      "progress": {
-        "type": "go",
-        "target": "progress"
-      },
-      "files_media": {
-        "type": "go",
-        "target": "files_media"
-      },
-      "exercise": {
-        "type": "go",
-        "target": "exercise"
-      },
-      "daily_ledger": {
-        "type": "go",
-        "target": "daily_ledger"
-      },
-      "due_payments": {
-        "type": "go",
-        "target": "due_payments"
-      },
-      "monthly_reports": {
-        "type": "go",
-        "target": "monthly_reports"
-      },
-      "refresh_data": {
-        "type": "refresh_data"
-      },
-      "update_app": {
-        "type": "update_app"
-      },
-      "profile": {
-        "type": "go",
-        "target": "profile"
       }
     }
   },
   "screens": [
-    {
-      "id": "system_control",
-      "title": "System Control",
-      "padding": {
-        "left": 16,
-        "right": 16,
-        "top": 16,
-        "bottom": 16
-      },
-      "maxWidth": 1100,
-      "components": [
-        {
-          "type": "heading",
-          "text": "SYSTEM CONTROL",
-          "level": 1,
-          "sizeDp": 22,
-          "weight": "800"
-        },
-        {
-          "type": "text",
-          "text": "Configuration, backup, updates and admin controls",
-          "muted": true,
-          "sizeDp": 12
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "grid",
-          "columns": 2,
-          "spacingDp": 10,
-          "cornerRadiusDp": 14,
-          "items": [
-            {
-              "id": "sc_backup",
-              "label": "Backup / Restore",
-              "icon": "ic_backup",
-              "action": "backup_restore",
-              "visible": true
-            },
-            {
-              "id": "sc_refresh",
-              "label": "Refresh Data",
-              "icon": "ic_refresh",
-              "action": "refresh_data",
-              "visible": true
-            },
-            {
-              "id": "sc_update",
-              "label": "Check Update",
-              "icon": "ic_settings",
-              "action": "update_app",
-              "visible": true
-            },
-            {
-              "id": "sc_profile",
-              "label": "Profile",
-              "icon": "ic_profile",
-              "action": "profile",
-              "visible": true
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "heightDp": 10
-        },
-        {
-          "type": "card",
-          "title": "Security / Staff / Audit (Planned)",
-          "subtitle": "RBAC, staff accounts, audit logs, and permission matrix are planned next phases; this build preserves existing local-only operation.",
-          "icon": "ic_settings",
-          "paddingDp": 16,
-          "cornerRadiusDp": 14
-        }
-      ]
-    },
-    {
-      "id": "intelligence_lab",
-      "title": "Intelligence Lab",
-      "padding": {
-        "left": 16,
-        "right": 16,
-        "top": 16,
-        "bottom": 16
-      },
-      "maxWidth": 1100,
-      "components": [
-        {
-          "type": "heading",
-          "text": "INTELLIGENCE LAB",
-          "level": 1,
-          "sizeDp": 22,
-          "weight": "800"
-        },
-        {
-          "type": "text",
-          "text": "Clinical data, trends and research workspace (incremental rollout)",
-          "muted": true,
-          "sizeDp": 12
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "card",
-          "title": "Nine-Year Analytics",
-          "subtitle": "Uses available local records; missing periods shown as unavailable. Full analytics engine is being rolled out incrementally.",
-          "icon": "ic_progress",
-          "paddingDp": 16,
-          "cornerRadiusDp": 14
-        },
-        {
-          "type": "spacer",
-          "heightDp": 10
-        },
-        {
-          "type": "stats",
-          "title": "Available Data Snapshot",
-          "source": "dashboard_stats",
-          "columns": 2,
-          "spacingDp": 10,
-          "items": [
-            {
-              "label": "Total Patients",
-              "value": "{{totalPatients}}"
-            },
-            {
-              "label": "Total Sessions",
-              "value": "{{totalSessions}}"
-            },
-            {
-              "label": "New This Week",
-              "value": "{{weekPatients}}"
-            },
-            {
-              "label": "Pending Sync",
-              "value": "{{pendingSync}}"
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "heightDp": 10
-        },
-        {
-          "type": "card",
-          "title": "Research Projects / Experiments",
-          "subtitle": "Planned: structured research/experiment records with consent/authorization tracking. Not yet enabled in this build.",
-          "icon": "ic_treatment",
-          "paddingDp": 16,
-          "cornerRadiusDp": 14
-        }
-      ]
-    },
-    {
-      "id": "finance_accounts",
-      "title": "Finance & Accounts",
-      "padding": {
-        "left": 16,
-        "right": 16,
-        "top": 16,
-        "bottom": 16
-      },
-      "maxWidth": 1100,
-      "components": [
-        {
-          "type": "heading",
-          "text": "FINANCE & ACCOUNTS",
-          "level": 1,
-          "sizeDp": 22,
-          "weight": "800"
-        },
-        {
-          "type": "text",
-          "text": "Patient ledger, payments, expenses and financial visibility",
-          "muted": true,
-          "sizeDp": 12
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "grid",
-          "columns": 2,
-          "spacingDp": 10,
-          "cornerRadiusDp": 14,
-          "items": [
-            {
-              "id": "fa_accounts",
-              "label": "Patient Accounts",
-              "icon": "ic_accounts",
-              "action": "patient_accounts",
-              "visible": true
-            },
-            {
-              "id": "fa_ledger",
-              "label": "Ledger Entry",
-              "icon": "ic_finance",
-              "action": "daily_ledger",
-              "visible": true
-            },
-            {
-              "id": "fa_due",
-              "label": "Due Payments",
-              "icon": "ic_finance",
-              "action": "due_payments",
-              "visible": true
-            },
-            {
-              "id": "fa_reports",
-              "label": "Monthly Reports",
-              "icon": "ic_progress",
-              "action": "monthly_reports",
-              "visible": true
-            },
-            {
-              "id": "fa_backup",
-              "label": "Backup/Restore",
-              "icon": "ic_backup",
-              "action": "backup_restore",
-              "visible": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "patient_clinical",
-      "title": "Patient & Clinical",
-      "padding": {
-        "left": 16,
-        "right": 16,
-        "top": 16,
-        "bottom": 16
-      },
-      "maxWidth": 1100,
-      "components": [
-        {
-          "type": "heading",
-          "text": "PATIENT & CLINICAL",
-          "level": 1,
-          "sizeDp": 22,
-          "weight": "800"
-        },
-        {
-          "type": "text",
-          "text": "Registration, profiles, treatment and clinical workflow",
-          "muted": true,
-          "sizeDp": 12
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "grid",
-          "columns": 2,
-          "spacingDp": 10,
-          "cornerRadiusDp": 14,
-          "items": [
-            {
-              "id": "pc_reg",
-              "label": "Registration",
-              "icon": "ic_registration",
-              "action": "patient_registration",
-              "visible": true
-            },
-            {
-              "id": "pc_list",
-              "label": "Patient List",
-              "icon": "ic_patients",
-              "action": "patients",
-              "visible": true
-            },
-            {
-              "id": "pc_accounts",
-              "label": "Patient Accounts",
-              "icon": "ic_accounts",
-              "action": "patient_accounts",
-              "visible": true
-            },
-            {
-              "id": "pc_treatment",
-              "label": "Treatment",
-              "icon": "ic_treatment",
-              "action": "treatment",
-              "visible": true
-            },
-            {
-              "id": "pc_progress",
-              "label": "Progress",
-              "icon": "ic_progress",
-              "action": "progress",
-              "visible": true
-            },
-            {
-              "id": "pc_schedule",
-              "label": "Appointments",
-              "icon": "ic_calendar",
-              "action": "appointments",
-              "visible": true
-            },
-            {
-              "id": "pc_files",
-              "label": "Documents",
-              "icon": "ic_files",
-              "action": "files_media",
-              "visible": true
-            },
-            {
-              "id": "pc_exercise",
-              "label": "Exercise",
-              "icon": "ic_exercise",
-              "action": "exercise",
-              "visible": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "command_center",
-      "title": "Command Center",
-      "padding": {
-        "left": 16,
-        "right": 16,
-        "top": 16,
-        "bottom": 16
-      },
-      "maxWidth": 1100,
-      "components": [
-        {
-          "type": "heading",
-          "text": "COMMAND CENTER",
-          "level": 1,
-          "sizeDp": 24,
-          "weight": "800"
-        },
-        {
-          "type": "text",
-          "text": "Clinical Operations & Intelligence Overview",
-          "muted": true,
-          "sizeDp": 12
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "card",
-          "title": "Welcome, Administrator",
-          "subtitle": "ALSEFA local command system online",
-          "icon": "ic_alsefa_logo",
-          "borderColor": "#00E5FF",
-          "paddingDp": 16,
-          "cornerRadiusDp": 16
-        },
-        {
-          "type": "spacer",
-          "heightDp": 12
-        },
-        {
-          "type": "stats",
-          "title": "Live KPIs",
-          "source": "dashboard_stats",
-          "columns": 2,
-          "spacingDp": 10,
-          "items": [
-            {
-              "label": "Total Patients",
-              "value": "{{totalPatients}}"
-            },
-            {
-              "label": "Today Patients",
-              "value": "{{todayPatients}}"
-            },
-            {
-              "label": "Today Sessions",
-              "value": "{{todaySessions}}"
-            },
-            {
-              "label": "Pending Sync",
-              "value": "{{pendingSync}}"
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "heightDp": 14
-        },
-        {
-          "type": "heading",
-          "text": "Quick Actions",
-          "level": 3,
-          "sizeDp": 14
-        },
-        {
-          "type": "spacer",
-          "heightDp": 8
-        },
-        {
-          "type": "grid",
-          "columns": 2,
-          "spacingDp": 10,
-          "cornerRadiusDp": 14,
-          "items": [
-            {
-              "id": "qa_reg",
-              "label": "Register Patient",
-              "icon": "ic_registration",
-              "action": "patient_registration",
-              "visible": true
-            },
-            {
-              "id": "qa_patients",
-              "label": "Patient List",
-              "icon": "ic_patients",
-              "action": "patients",
-              "visible": true
-            },
-            {
-              "id": "qa_appt",
-              "label": "Appointments",
-              "icon": "ic_calendar",
-              "action": "appointments",
-              "visible": true
-            },
-            {
-              "id": "qa_backup",
-              "label": "Backup / Restore",
-              "icon": "ic_backup",
-              "action": "backup_restore",
-              "visible": true
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "heightDp": 14
-        },
-        {
-          "type": "heading",
-          "text": "Recent Patients",
-          "level": 3,
-          "sizeDp": 14
-        },
-        {
-          "type": "list",
-          "source": "patients",
-          "limit": 5,
-          "icon": "ic_profile",
-          "title": "{{name}}",
-          "subtitle": "ID {{id}}  |  {{phone}}",
-          "detail": "C/C: {{diagnosis}}",
-          "rowAction": {
-            "setForm": {
-              "patientId": "{{id}}",
-              "id": "{{id}}",
-              "name": "{{name}}",
-              "age": "{{age}}",
-              "gender": "{{gender}}",
-              "bp": "{{bp}}",
-              "address": "{{address}}",
-              "phone": "{{phone}}",
-              "weightKg": "{{weightKg}}",
-              "diagnosis": "{{diagnosis}}",
-              "regularFee": "{{regularFee}}",
-              "firstFee": "{{firstFee}}",
-              "initialPayment": "{{initialPayment}}",
-              "preferredTime": "{{preferredTime}}",
-              "createdAt": "{{createdAt}}"
-            },
-            "action": "patient_account_detail"
-          }
-        }
-      ]
-    },
     {
       "id": "home",
       "title": "Home",
@@ -3138,19 +2541,15 @@
     }
   ],
   "palette": {
-    "background": "#030B18",
-    "surface": "#0B2038",
-    "text": "#F4FAFF",
-    "accent": "#00F5C4",
-    "primary": "#00E5FF",
-    "secondary": "#168BFF",
-    "accentAlt": "#A855F7",
-    "border": "#16476A",
-    "muted": "#91A8C0",
-    "onPrimary": "#030B18",
-    "elevated": "#102A46",
-    "success": "#00E676",
-    "warning": "#FFB547",
-    "danger": "#FF4567"
+    "background": "#E8F3F2",
+    "surface": "#FFFFFF",
+    "text": "#263238",
+    "accent": "#62B58A",
+    "primary": "#078F91",
+    "secondary": "#1769A5",
+    "accentAlt": "#62B58A",
+    "border": "#DCE5E5",
+    "muted": "#78909C",
+    "onPrimary": "#FFFFFF"
   }
 }
