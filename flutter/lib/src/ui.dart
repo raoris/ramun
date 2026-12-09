@@ -402,6 +402,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
       // ensure bound values are present as strings
       formPayload.updateAll((k, v) => v?.toString() ?? '');
       final saved = await store.save(entity, formPayload);
+      try { await _repository?.addAudit('save', entity, (saved['id'] ?? '').toString(), 'Saved $entity'); } catch (_) {}
       final nextScreen = action.pageScreen;
       if (nextScreen.isNotEmpty) {
         _formData
@@ -437,6 +438,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     try {
       await store.delete(entity, id);
+      try { await _repository?.addAudit('delete', entity, id, 'Deleted $entity'); } catch (_) {}
       setState(() => _dataVersion++);
       _showSnack(action.value.isEmpty ? 'Deleted' : action.value);
     } catch (error) {

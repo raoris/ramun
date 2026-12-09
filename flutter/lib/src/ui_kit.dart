@@ -4,6 +4,100 @@ import 'config.dart';
 
 const double cardRadius = 8;
 
+/// Global corner-bracket visual style (single source of truth).
+class CornerBracketStyle {
+  const CornerBracketStyle({
+    this.size = 14,
+    this.stroke = 1.4,
+    this.inset = 4,
+    this.radius = 2,
+    this.opacity = 0.85,
+  });
+  final double size;
+  final double stroke;
+  final double inset;
+  final double radius;
+  final double opacity;
+}
+
+const CornerBracketStyle kCornerBracketStyle = CornerBracketStyle();
+
+class CornerBrackets extends StatelessWidget {
+  const CornerBrackets({
+    super.key,
+    required this.child,
+    this.color,
+    this.style = kCornerBracketStyle,
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final Color? color;
+  final CornerBracketStyle style;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    final c = (color ?? Theme.of(context).colorScheme.primary).withOpacity(style.opacity);
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _CornerBracketsPainter(color: c, style: style),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CornerBracketsPainter extends CustomPainter {
+  const _CornerBracketsPainter({required this.color, required this.style});
+  final Color color;
+  final CornerBracketStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = style.stroke
+      ..strokeCap = StrokeCap.square
+      ..isAntiAlias = true;
+    final l = style.size;
+    final i = style.inset;
+    final r = style.radius;
+    final w = size.width;
+    final h = size.height;
+    if (w < (i * 2 + l) || h < (i * 2 + l)) return;
+
+    void corner(double x, double y, double sx, double sy) {
+      final path = Path();
+      // horizontal arm
+      path.moveTo(x + sx * (l), y);
+      path.lineTo(x + sx * r, y);
+      // small rounded bend
+      path.quadraticBezierTo(x, y, x, y + sy * r);
+      // vertical arm
+      path.lineTo(x, y + sy * l);
+      canvas.drawPath(path, p);
+    }
+
+    corner(i, i, 1, 1); // top-left
+    corner(w - i, i, -1, 1); // top-right
+    corner(i, h - i, 1, -1); // bottom-left
+    corner(w - i, h - i, -1, -1); // bottom-right
+  }
+
+  @override
+  bool shouldRepaint(covariant _CornerBracketsPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.style != style;
+}
+
 void showMessage(BuildContext context, String message) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger != null) {
@@ -33,16 +127,21 @@ Widget uiCard(
   Palette palette, {
   required Widget child,
   EdgeInsetsGeometry padding = const EdgeInsets.all(14),
+  bool brackets = true,
 }) =>
-    Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(cardRadius),
-        border: Border.all(color: palette.border),
+    CornerBrackets(
+      color: palette.primary,
+      enabled: brackets,
+      child: Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(cardRadius),
+          border: Border.all(color: palette.border),
+        ),
+        child: child,
       ),
-      child: child,
     );
 
 Widget sectionTitle(String text, Palette palette) => Padding(

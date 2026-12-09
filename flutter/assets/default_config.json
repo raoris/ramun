@@ -271,6 +271,142 @@
       "whatsapp_patient": {
         "type": "whatsapp",
         "target": "phone"
+      },
+      "appointments_queue": {
+        "type": "go",
+        "target": "appointments_queue"
+      },
+      "clinical_assessment": {
+        "type": "go",
+        "target": "clinical_assessment"
+      },
+      "therapy_sessions": {
+        "type": "go",
+        "target": "therapy_sessions"
+      },
+      "receive_payment": {
+        "type": "go",
+        "target": "receive_payment"
+      },
+      "expenses": {
+        "type": "go",
+        "target": "expenses"
+      },
+      "research_projects": {
+        "type": "go",
+        "target": "research_projects"
+      },
+      "experiments": {
+        "type": "go",
+        "target": "experiments"
+      },
+      "staff_management": {
+        "type": "go",
+        "target": "staff_management"
+      },
+      "audit_logs": {
+        "type": "go",
+        "target": "audit_logs"
+      },
+      "analytics_lab": {
+        "type": "go",
+        "target": "analytics_lab"
+      },
+      "save_appointment": {
+        "type": "save_record",
+        "target": "appointments",
+        "value": "Appointment saved"
+      },
+      "delete_appointment": {
+        "type": "delete_record",
+        "target": "appointments",
+        "value": "Appointment deleted"
+      },
+      "save_expense": {
+        "type": "save_record",
+        "target": "expenses",
+        "value": "Expense saved"
+      },
+      "delete_expense": {
+        "type": "delete_record",
+        "target": "expenses",
+        "value": "Expense deleted"
+      },
+      "save_payment": {
+        "type": "save_record",
+        "target": "payments",
+        "value": "Payment saved"
+      },
+      "save_research": {
+        "type": "save_record",
+        "target": "research_projects",
+        "value": "Research saved"
+      },
+      "save_experiment": {
+        "type": "save_record",
+        "target": "experiments",
+        "value": "Experiment saved"
+      },
+      "save_audit": {
+        "type": "save_record",
+        "target": "audit_logs",
+        "value": "Saved"
+      },
+      "save_treatment_record": {
+        "type": "save_record",
+        "target": "treatments",
+        "value": "Assessment saved"
+      },
+      "save_session_record": {
+        "type": "save_record",
+        "target": "sessions",
+        "value": "Session saved"
+      },
+      "save_visit_record": {
+        "type": "save_record",
+        "target": "visits",
+        "value": "Visit saved"
+      },
+      "save_ledger_record": {
+        "type": "save_record",
+        "target": "ledger",
+        "value": "Ledger saved"
+      },
+      "save_user": {
+        "type": "save_record",
+        "target": "app_users",
+        "value": "Staff saved"
+      },
+      "clear_patient_form": {
+        "type": "clear_form",
+        "value": "Form cleared"
+      },
+      "save_patient_record": {
+        "type": "save_record",
+        "target": "patients",
+        "value": "Patient saved",
+        "pageScreen": "patient_account_detail"
+      },
+      "delete_patient_record": {
+        "type": "delete_record",
+        "target": "patients",
+        "value": "Deleted"
+      },
+      "refresh": {
+        "type": "refresh"
+      },
+      "refresh_data": {
+        "type": "refresh_data"
+      },
+      "update_app": {
+        "type": "update_app"
+      },
+      "logout": {
+        "type": "logout"
+      },
+      "clear_data": {
+        "type": "message",
+        "value": "Clear data is disabled for safety"
       }
     }
   },
@@ -2520,6 +2656,970 @@
         }
       ],
       "silent": false
+    },
+    {
+      "id": "appointments_queue",
+      "title": "Appointments & Queue",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "APPOINTMENTS & QUEUE",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Schedule, check-in, queue and session status (local/offline).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "New Appointment",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Patient Name",
+              "bind": "patientName",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Phone",
+              "bind": "phone",
+              "keyboard": "phone"
+            },
+            {
+              "type": "field",
+              "label": "Appointment Time (YYYY-MM-DD hh:mm AM/PM)",
+              "bind": "appointmentAt"
+            },
+            {
+              "type": "field",
+              "label": "Therapist",
+              "bind": "therapist"
+            },
+            {
+              "type": "field",
+              "label": "Status (scheduled/checked_in/in_treatment/completed/cancelled/missed)",
+              "bind": "status"
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Appointment",
+                  "action": "save_appointment",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "heading",
+          "text": "Queue / Appointments",
+          "level": 3,
+          "sizeDp": 14
+        },
+        {
+          "type": "list",
+          "source": "appointments",
+          "search": true,
+          "searchHint": "Search patient, phone, status...",
+          "icon": "ic_calendar",
+          "title": "{{patientName}}",
+          "subtitle": "{{appointmentAt}}  |  {{status}}",
+          "detail": "Therapist: {{therapist}}  Phone: {{phone}}",
+          "footnote": "{{notes}}",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "patientId": "{{patientId}}",
+              "patientName": "{{patientName}}",
+              "phone": "{{phone}}",
+              "appointmentAt": "{{appointmentAt}}",
+              "therapist": "{{therapist}}",
+              "status": "{{status}}",
+              "notes": "{{notes}}"
+            },
+            "action": "appointments_queue"
+          },
+          "rowActions": [
+            {
+              "icon": "ic_back",
+              "label": "Delete",
+              "action": "delete_appointment",
+              "confirm": "Delete this appointment?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clinical_assessment",
+      "title": "Clinical Assessment",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "CLINICAL ASSESSMENT",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Record assessment, diagnosis, pain score and plan.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Assessment (saved to treatments)",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Patient ID",
+              "bind": "patientId",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Assessment / Chief Complaint",
+              "bind": "assessment",
+              "multiline": true,
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Diagnosis / Findings",
+              "bind": "plan",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Checklist/Notes (comma separated)",
+              "bind": "checklistText"
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Assessment",
+                  "action": "save_treatment_record",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "text",
+          "text": "Tip: open a patient from list first so Patient ID is filled.",
+          "muted": true,
+          "sizeDp": 11
+        }
+      ]
+    },
+    {
+      "id": "therapy_sessions",
+      "title": "Therapy Sessions",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "THERAPY SESSIONS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Track session completion and notes per patient.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Session Record",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Patient ID",
+              "bind": "patientId",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Treatment ID (optional)",
+              "bind": "treatmentId"
+            },
+            {
+              "type": "field",
+              "label": "Date (YYYY-MM-DD)",
+              "bind": "dateKey",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Completed (true/false)",
+              "bind": "completed"
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Session",
+                  "action": "save_session_record",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "sessions",
+          "search": false,
+          "icon": "ic_progress",
+          "title": "Session {{dateKey}}",
+          "subtitle": "Completed: {{completed}}",
+          "detail": "{{notes}}"
+        }
+      ]
+    },
+    {
+      "id": "receive_payment",
+      "title": "Receive Payment",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "RECEIVE PAYMENT",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Record patient payment (also postable to ledger).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Payment Entry",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Patient ID",
+              "bind": "patientId",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Amount (BDT)",
+              "bind": "amount",
+              "keyboard": "number",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Method (Cash/MFS/Bank/Other)",
+              "bind": "method"
+            },
+            {
+              "type": "field",
+              "label": "Reference",
+              "bind": "reference"
+            },
+            {
+              "type": "field",
+              "label": "Received By",
+              "bind": "receivedBy"
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Payment",
+                  "action": "save_payment",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "payments",
+          "search": true,
+          "searchHint": "Search payments...",
+          "icon": "ic_finance",
+          "title": "৳ {{amount}}",
+          "subtitle": "{{method}}  |  {{occurredAt}}",
+          "detail": "Patient: {{patientId}}  Ref: {{reference}}",
+          "footnote": "{{notes}}"
+        }
+      ]
+    },
+    {
+      "id": "expenses",
+      "title": "Expenses",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "EXPENSE MANAGEMENT",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Track clinic expenses locally.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Add Expense",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Category",
+              "bind": "category",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Description",
+              "bind": "description"
+            },
+            {
+              "type": "field",
+              "label": "Amount (BDT)",
+              "bind": "amount",
+              "keyboard": "number",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Method",
+              "bind": "method"
+            },
+            {
+              "type": "field",
+              "label": "Reference",
+              "bind": "reference"
+            },
+            {
+              "type": "field",
+              "label": "Recorded By",
+              "bind": "recordedBy"
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Expense",
+                  "action": "save_expense",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "expenses",
+          "search": true,
+          "searchHint": "Search expenses...",
+          "icon": "ic_finance",
+          "title": "{{category}} — ৳ {{amount}}",
+          "subtitle": "{{occurredAt}}  |  {{method}}",
+          "detail": "{{description}}",
+          "footnote": "{{notes}}",
+          "rowAction": {
+            "setForm": {
+              "id": "{{id}}",
+              "category": "{{category}}",
+              "description": "{{description}}",
+              "amount": "{{amount}}",
+              "method": "{{method}}",
+              "reference": "{{reference}}",
+              "recordedBy": "{{recordedBy}}",
+              "notes": "{{notes}}"
+            },
+            "action": "expenses"
+          },
+          "rowActions": [
+            {
+              "icon": "ic_back",
+              "label": "Delete",
+              "action": "delete_expense",
+              "confirm": "Delete this expense?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "research_projects",
+      "title": "Research Projects",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "RESEARCH PROJECTS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Local research records (no fabricated results).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Project",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Title",
+              "bind": "title",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Objective",
+              "bind": "objective",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Methodology",
+              "bind": "methodology",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Status",
+              "bind": "status"
+            },
+            {
+              "type": "field",
+              "label": "Start Date",
+              "bind": "startDate"
+            },
+            {
+              "type": "field",
+              "label": "End Date",
+              "bind": "endDate"
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Project",
+                  "action": "save_research",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "research_projects",
+          "search": true,
+          "searchHint": "Search projects...",
+          "icon": "ic_progress",
+          "title": "{{title}}",
+          "subtitle": "{{status}}  {{startDate}} - {{endDate}}",
+          "detail": "{{objective}}",
+          "footnote": "{{notes}}"
+        }
+      ]
+    },
+    {
+      "id": "experiments",
+      "title": "Experiments",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "EXPERIMENT LAB",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Track hypotheses and observations (local).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Experiment",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Title",
+              "bind": "title",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Hypothesis",
+              "bind": "hypothesis",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Method",
+              "bind": "method",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Status",
+              "bind": "status"
+            },
+            {
+              "type": "field",
+              "label": "Result / Findings",
+              "bind": "result",
+              "multiline": true
+            },
+            {
+              "type": "field",
+              "label": "Notes",
+              "bind": "notes",
+              "multiline": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Experiment",
+                  "action": "save_experiment",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "experiments",
+          "search": true,
+          "searchHint": "Search experiments...",
+          "icon": "ic_progress",
+          "title": "{{title}}",
+          "subtitle": "{{status}}",
+          "detail": "{{hypothesis}}",
+          "footnote": "{{result}}"
+        }
+      ]
+    },
+    {
+      "id": "staff_management",
+      "title": "Staff & Roles",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "STAFF & ROLES",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Local role records (permission enforcement planned in service layer).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Staff/User (local record)",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Name",
+              "bind": "name",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Email/Username",
+              "bind": "email"
+            },
+            {
+              "type": "field",
+              "label": "Role (Admin/Receptionist/Therapist/Accountant)",
+              "bind": "role"
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Staff",
+                  "action": "save_user",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "app_users",
+          "search": true,
+          "searchHint": "Search staff...",
+          "icon": "ic_profile",
+          "title": "{{name}}",
+          "subtitle": "{{role}}",
+          "detail": "{{email}}"
+        }
+      ]
+    },
+    {
+      "id": "audit_logs",
+      "title": "Audit Logs",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "AUDIT LOGS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Local audit trail for key record actions.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "audit_logs",
+          "search": true,
+          "searchHint": "Search audit...",
+          "icon": "ic_settings",
+          "title": "{{action}} — {{entity}}",
+          "subtitle": "{{createdAt}}  |  {{userName}}",
+          "detail": "{{summary}}",
+          "footnote": "ID: {{entityId}}"
+        }
+      ]
+    },
+    {
+      "id": "analytics_lab",
+      "title": "Analytics & Reports",
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "ANALYTICS & REPORTS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Real local data summaries (no fabricated history).",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Live Summary",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Total Patients",
+              "value": "{{totalPatients}}"
+            },
+            {
+              "label": "Today Patients",
+              "value": "{{todayPatients}}"
+            },
+            {
+              "label": "Today Sessions",
+              "value": "{{todaySessions}}"
+            },
+            {
+              "label": "Completed Sessions",
+              "value": "{{completedSessions}}"
+            },
+            {
+              "label": "Pending Sync",
+              "value": "{{pendingSync}}"
+            },
+            {
+              "label": "Income (BDT)",
+              "value": "{{income}}"
+            },
+            {
+              "label": "Expenses (BDT)",
+              "value": "{{expenses}}"
+            },
+            {
+              "label": "Balance (BDT)",
+              "value": "{{balance}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "9-Year / Seasonal Analytics",
+          "subtitle": "Shows available local records only. Missing years/periods remain unavailable (not zero-filled as fake data). Full period-comparison engine will be expanded incrementally.",
+          "icon": "ic_progress",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        }
+      ]
     }
   ],
   "components": [

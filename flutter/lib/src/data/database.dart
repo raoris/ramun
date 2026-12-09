@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database_config.dart';
 
-const int alsefaSchemaVersion = 1;
+const int alsefaSchemaVersion = 2;
 const String _databaseFileName = 'alsefa.db';
 
 const List<String> alsefaTables = <String>[
@@ -15,6 +15,12 @@ const List<String> alsefaTables = <String>[
   'sync_queue',
   'app_users',
   'settings',
+  'appointments',
+  'expenses',
+  'payments',
+  'audit_logs',
+  'research_projects',
+  'experiments',
 ];
 
 Future<void> _createSchemaV1(DatabaseExecutor db) async {
@@ -148,14 +154,117 @@ Future<void> _createSchemaV1(DatabaseExecutor db) async {
   await db.execute('CREATE INDEX IF NOT EXISTS idx_sync_queue_synced ON sync_queue(synced)');
 }
 
+Future<void> _createSchemaV2(DatabaseExecutor db) async {
+  await _createSchemaV1(db);
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS appointments (
+      id TEXT PRIMARY KEY,
+      patientId TEXT NOT NULL,
+      patientName TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      appointmentAt TEXT NOT NULL,
+      therapist TEXT NOT NULL,
+      status TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      checkedInAt TEXT NOT NULL,
+      completedAt TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      syncStatus TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS expenses (
+      id TEXT PRIMARY KEY,
+      category TEXT NOT NULL,
+      description TEXT NOT NULL,
+      amount REAL NOT NULL,
+      method TEXT NOT NULL,
+      reference TEXT NOT NULL,
+      recordedBy TEXT NOT NULL,
+      occurredAt TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      syncStatus TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      patientId TEXT NOT NULL,
+      amount REAL NOT NULL,
+      method TEXT NOT NULL,
+      reference TEXT NOT NULL,
+      receivedBy TEXT NOT NULL,
+      occurredAt TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      syncStatus TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      userName TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity TEXT NOT NULL,
+      entityId TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      createdAt TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS research_projects (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      objective TEXT NOT NULL,
+      methodology TEXT NOT NULL,
+      status TEXT NOT NULL,
+      startDate TEXT NOT NULL,
+      endDate TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      syncStatus TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS experiments (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      hypothesis TEXT NOT NULL,
+      method TEXT NOT NULL,
+      status TEXT NOT NULL,
+      result TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      syncStatus TEXT NOT NULL
+    )
+  ''');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_appointments_patient ON appointments(patientId)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_appointments_time ON appointments(appointmentAt)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_expenses_occurred ON expenses(occurredAt)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_payments_patient ON payments(patientId)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(createdAt)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity, entityId)');
+}
+
 Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
   for (var version = oldVersion + 1; version <= newVersion; version++) {
     switch (version) {
       case 1:
         await _createSchemaV1(db);
         break;
+      case 2:
+        await _createSchemaV2(db);
+        break;
       default:
-        await _createSchemaV1(db);
+        await _createSchemaV2(db);
         break;
     }
   }
@@ -210,7 +319,7 @@ class AppDatabase {
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
-        onCreate: (db, version) => _createSchemaV1(db),
+        onCreate: (db, version) => _createSchemaV2(db),
         onUpgrade: _onUpgrade,
         onDowngrade: _onDowngrade,
       );

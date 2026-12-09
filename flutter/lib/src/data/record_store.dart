@@ -25,6 +25,12 @@ class RecordStore {
     'treatments',
     'sessions',
     'ledger',
+    'appointments',
+    'expenses',
+    'payments',
+    'audit_logs',
+    'research_projects',
+    'experiments',
   };
 
   /// Returns rows for [entity]. `query` filters client-side (the
@@ -76,6 +82,14 @@ class RecordStore {
             .map((record) => record.toJson())
             .toList();
         break;
+      case 'appointments':
+      case 'expenses':
+      case 'payments':
+      case 'audit_logs':
+      case 'research_projects':
+      case 'experiments':
+        rows = await _repo.queryRows(entity, patientId: patientId);
+        break;
       default:
         throw ArgumentError('Unknown record entity: $entity');
     }
@@ -111,13 +125,37 @@ class RecordStore {
     data['createdAt'] = (data['createdAt'] ?? '').toString().trim().isEmpty
         ? now
         : data['createdAt'];
-    data['updatedAt'] = now;
-    data['syncStatus'] = (data['syncStatus'] ?? '').toString().trim().isEmpty
-        ? 'pending'
-        : data['syncStatus'];
+    if (entity != 'audit_logs') {
+      data['updatedAt'] = now;
+      data['syncStatus'] = (data['syncStatus'] ?? '').toString().trim().isEmpty ? 'pending' : data['syncStatus'];
+    } else {
+      data['createdAt'] = (data['createdAt'] ?? '').toString().trim().isEmpty ? now : data['createdAt'];
+    }
     // normalize common text fields
-    for (final key in const ['name','phone','address','gender','bp','diagnosis','preferredTime']) {
+    for (final key in const ['name','phone','address','gender','bp','diagnosis','preferredTime','patientName','therapist','status','category','description','method','reference','receivedBy','recordedBy','title','objective','methodology','hypothesis','result','notes']) {
       if (data.containsKey(key) && data[key] != null) data[key] = data[key].toString().trim();
+    }
+    if (entity == 'appointments') {
+      data['appointmentAt'] = (data['appointmentAt'] ?? '').toString().trim().isEmpty ? _localTimeNow() : data['appointmentAt'];
+      data['status'] = (data['status'] ?? '').toString().trim().isEmpty ? 'scheduled' : data['status'];
+      data['checkedInAt'] = data['checkedInAt'] ?? '';
+      data['completedAt'] = data['completedAt'] ?? '';
+    }
+    if (entity == 'expenses') {
+      data['occurredAt'] = (data['occurredAt'] ?? '').toString().trim().isEmpty ? now : data['occurredAt'];
+      data['recordedBy'] = (data['recordedBy'] ?? '').toString().trim().isEmpty ? 'Admin' : data['recordedBy'];
+      data['category'] = (data['category'] ?? '').toString().trim().isEmpty ? 'General' : data['category'];
+    }
+    if (entity == 'payments') {
+      data['occurredAt'] = (data['occurredAt'] ?? '').toString().trim().isEmpty ? now : data['occurredAt'];
+      data['receivedBy'] = (data['receivedBy'] ?? '').toString().trim().isEmpty ? 'Admin' : data['receivedBy'];
+      data['method'] = (data['method'] ?? '').toString().trim().isEmpty ? 'Cash' : data['method'];
+    }
+    if (entity == 'research_projects') {
+      data['status'] = (data['status'] ?? '').toString().trim().isEmpty ? 'planned' : data['status'];
+    }
+    if (entity == 'experiments') {
+      data['status'] = (data['status'] ?? '').toString().trim().isEmpty ? 'planned' : data['status'];
     }
     if (entity == 'patients') {
       data['firstFee'] = (data['firstFee'] ?? '').toString().trim().isEmpty
@@ -155,6 +193,16 @@ class RecordStore {
         final saved = LedgerEntry.fromJson(data);
         await _repo.saveLedger(saved);
         return saved.toJson();
+      case 'appointments':
+      case 'expenses':
+      case 'payments':
+      case 'research_projects':
+      case 'experiments':
+      case 'audit_logs':
+      case 'app_users':
+      case 'settings':
+        await _repo.upsertRow(entity, data);
+        return data;
       default:
         throw ArgumentError('Unknown record entity: $entity');
     }
@@ -170,6 +218,15 @@ class RecordStore {
         return;
       case 'ledger':
         await _repo.deleteLedger(id);
+        return;
+      case 'appointments':
+      case 'expenses':
+      case 'payments':
+      case 'research_projects':
+      case 'experiments':
+      case 'settings':
+      case 'app_users':
+        await _repo.deleteRow(entity, id);
         return;
       default:
         throw ArgumentError('Delete not supported for entity: $entity');

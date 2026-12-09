@@ -5,7 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'config.dart';
 import 'shell.dart';
-import 'ui_kit.dart' show fieldDecoration, formatMoney, iconForAction, toAmount;
+import 'ui_kit.dart' show CornerBrackets, fieldDecoration, formatMoney, iconForAction, toAmount, kCornerBracketStyle;
 
 class ServerDrivenScreen extends StatefulWidget {
   const ServerDrivenScreen({
@@ -657,34 +657,37 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           ),
           itemBuilder: (context, index) {
             final item = asMap(items[index]);
-            return Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(color: palette.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _resolve(asString(item['label']), data),
-                    style: TextStyle(
-                      color: palette.muted,
-                      fontSize: asInt(item['labelSizeDp'], 11).toDouble(),
+            return CornerBrackets(
+              color: palette.primary,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(color: palette.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _resolve(asString(item['label']), data),
+                      style: TextStyle(
+                        color: palette.muted,
+                        fontSize: asInt(item['labelSizeDp'], 11).toDouble(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _resolve(asString(item['value']), data),
-                    style: TextStyle(
-                      color: palette.primary,
-                      fontSize: asInt(item['valueSizeDp'], 18).toDouble(),
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(height: 6),
+                    Text(
+                      _resolve(asString(item['value']), data),
+                      style: TextStyle(
+                        color: palette.primary,
+                        fontSize: asInt(item['valueSizeDp'], 18).toDouble(),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -722,6 +725,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     );
     final minW = asDouble(json['minWidthDp'], 0);
     if (minW > 0) box = ConstrainedBox(constraints: BoxConstraints(minWidth: minW), child: box);
+    if (asBool(json['brackets'], true)) {
+      box = CornerBrackets(color: _colorValue(json, 'bracketColor', palette.primary), child: box);
+    }
     return box;
   }
 
@@ -922,7 +928,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           .map((child) => UiComponent.fromJson(asMap(child)))
           .where((component) => _isVisible(component.json))
           .toList();
-      final card = Container(
+      Widget card = Container(
         width: double.infinity,
         padding: EdgeInsets.all(padding),
         decoration: BoxDecoration(
@@ -940,6 +946,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
           ],
         ),
       );
+      if (asBool(json['brackets'], true)) {
+        card = CornerBrackets(color: _colorValue(json, 'bracketColor', palette.primary), child: card);
+      }
       if (action.isEmpty) return card;
       return InkWell(
         borderRadius: BorderRadius.circular(radius),
@@ -953,7 +962,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
     final footnote = asString(json['footnote']);
     final iconStyle = asString(json['iconStyle'], 'circle');
     final showChevron = asBool(json['chevron'], action.isNotEmpty);
-    final card = Container(
+    Widget card = Container(
       clipBehavior: chip.isNotEmpty ? Clip.antiAlias : Clip.none,
       decoration: BoxDecoration(
         color: _color(json, palette.surface),
@@ -1110,6 +1119,9 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
         ],
       ),
     );
+    if (asBool(json['brackets'], true)) {
+      card = CornerBrackets(color: _colorValue(json, 'bracketColor', palette.primary), child: card);
+    }
     if (action.isEmpty) return card;
     return InkWell(
       borderRadius: BorderRadius.circular(radius),
@@ -1281,35 +1293,39 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                 ),
               );
             }
-            return Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(grid.cornerRadius),
-                onTap: () => onAction(item.action),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: palette.surface,
-                    borderRadius: BorderRadius.circular(grid.cornerRadius),
-                    border: Border.all(color: palette.border),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(iconData, size: 32, color: palette.primary),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.onSurface,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+            return CornerBrackets(
+              color: palette.primary,
+              enabled: asBool(json['brackets'], true),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(grid.cornerRadius),
+                  onTap: () => onAction(item.action),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(grid.cornerRadius),
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(iconData, size: 32, color: palette.primary),
+                        const SizedBox(height: 8),
+                        Text(
+                          item.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: palette.onSurface,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'config.dart';
 import 'shell.dart';
+import 'ui_kit.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key, required this.config, required this.onAction});
@@ -22,15 +23,17 @@ class HomeView extends StatelessWidget {
           InkWell(
             borderRadius: BorderRadius.circular(banner.cornerRadius),
             onTap: () => onAction(banner.action),
-            child: Container(
-              height: banner.height,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colorFromHex(banner.backgroundColor, palette.surface),
-                borderRadius: BorderRadius.circular(banner.cornerRadius),
-                border: Border.all(color: palette.border),
-              ),
-              child: Row(
+            child: CornerBrackets(
+              color: palette.primary,
+              child: Container(
+                height: banner.height,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: colorFromHex(banner.backgroundColor, palette.surface),
+                  borderRadius: BorderRadius.circular(banner.cornerRadius),
+                  border: Border.all(color: palette.border),
+                ),
+                child: Row(
                 children: [
                   Expanded(
                     child: Column(
@@ -72,6 +75,7 @@ class HomeView extends StatelessWidget {
                 ],
               ),
             ),
+            ),
           ),
           const SizedBox(height: 8),
           LayoutBuilder(
@@ -100,7 +104,9 @@ class HomeView extends StatelessWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(config.grid.cornerRadius),
                       onTap: () => onAction(item.action),
-                      child: Container(
+                      child: CornerBrackets(
+                        color: palette.primary,
+                        child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: palette.surface,
@@ -123,6 +129,7 @@ class HomeView extends StatelessWidget {
                               ),
                             ),
                           ],
+                        ),
                         ),
                       ),
                     ),

@@ -57,6 +57,16 @@ abstract class AlsefaRepository {
 
   Future<int> pendingSyncCount();
 
+  Future<void> addAudit(String action, String entity, String entityId, String summary, {String userName='Admin'});
+
+  Future<List<Map<String,dynamic>>> auditLogs({int limit=100});
+
+  Future<List<Map<String, dynamic>>> queryRows(String table, {String? patientId, int? limit});
+
+  Future<void> upsertRow(String table, Map<String, dynamic> row);
+
+  Future<void> deleteRow(String table, String id);
+
   Future<List<SyncQueueItem>> pendingSync();
 
   Future<void> markSynced(String id);
@@ -390,6 +400,52 @@ class SqliteRepository implements AlsefaRepository {
         await _db.transaction((tx) async {
           await tx.delete('ledger', where: 'id = ?', whereArgs: <Object?>[id]);
           await _enqueue(tx, 'ledger', id, 'delete', jsonEncode(<String, dynamic>{'id': id}));
+        });
+      });
+
+  @override
+  Future<void> addAudit(String action, String entity, String entityId, String summary, {String userName='Admin'}) => _dbAction('add audit', () async {
+        final item = AuditLogRecord(userName:userName, action:action, entity:entity, entityId:entityId, summary:summary);
+        await _db.insert('audit_logs', item.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+      });
+
+  @override
+  Future<List<Map<String,dynamic>>> auditLogs({int limit=100}) => _dbAction('load audit logs', () async {
+        final rows = await _db.query('audit_logs', orderBy: 'createdAt DESC', limit: limit);
+        return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
+      });
+
+  @override
+  Future<List<Map<String, dynamic>>> queryRows(String table, {String? patientId, int? limit}) => _dbAction('load $table', () async {
+        _assertTable(table);
+        String? where;
+        List<Object?>? args;
+        if (patientId != null && patientId.trim().isNotEmpty) {
+          final cols = (await _db.rawQuery("PRAGMA table_info($table)")).map((r)=>r['name']?.toString()??'').toSet();
+          final pid = cols.contains('patientId') ? 'patientId' : (cols.contains('patient_id') ? 'patient_id' : null);
+          if (pid != null) { where='$pid = ?'; args=<Object?>[patientId]; }
+        }
+        final rows = await _db.query(table, where: where, whereArgs: args, orderBy: 'rowid DESC', limit: limit);
+        return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
+      });
+
+  @override
+  Future<void> upsertRow(String table, Map<String, dynamic> row) => _dbAction('save $table', () async {
+        _assertTable(table);
+        final data = _normalizeRow(table, Map<String,dynamic>.from(row));
+        await _db.transaction((tx) async {
+          await tx.insert(table, data, conflictAlgorithm: ConflictAlgorithm.replace);
+          await _enqueue(tx, table, (data['id'] ?? '').toString(), 'upsert', jsonEncode(data));
+        });
+      });
+
+  @override
+  Future<void> deleteRow(String table, String id) => _dbAction('delete $table', () async {
+        _assertTable(table);
+        _requireText(id, 'id');
+        await _db.transaction((tx) async {
+          await tx.delete(table, where: 'id = ?', whereArgs: <Object?>[id]);
+          await _enqueue(tx, table, id, 'delete', jsonEncode({'id':id}));
         });
       });
 
@@ -782,6 +838,18 @@ Map<String, Object?> _normalizeRow(
       };
     case 'settings':
       return _settingsMap(row);
+    case 'appointments':
+      return <String,Object?>{...AppointmentRecord.fromJson(row).toJson(),'syncStatus':'pending'};
+    case 'expenses':
+      return <String,Object?>{...ExpenseRecord.fromJson(row).toJson(),'syncStatus':'pending'};
+    case 'payments':
+      return <String,Object?>{...PaymentRecord.fromJson(row).toJson(),'syncStatus':'pending'};
+    case 'audit_logs':
+      return <String,Object?>{...AuditLogRecord.fromJson(row).toJson()};
+    case 'research_projects':
+      return <String,Object?>{...ResearchProjectRecord.fromJson(row).toJson(),'syncStatus':'pending'};
+    case 'experiments':
+      return <String,Object?>{...ExperimentRecord.fromJson(row).toJson(),'syncStatus':'pending'};
     default:
       throw FormatException('Unsupported backup table: $table');
   }
