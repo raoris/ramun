@@ -2523,6 +2523,56 @@
               ]
             }
           ]
+        },
+        {
+          "type": "card",
+          "title": "Linked Workflow",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "text",
+              "text": "Use same Patient ID across modules. No duplicate records.",
+              "muted": true,
+              "sizeDp": 11
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Appointment/Queue",
+                  "action": "appointments_queue",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Assessment",
+                  "action": "clinical_assessment",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Sessions",
+                  "action": "therapy_sessions",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Receive Payment",
+                  "action": "receive_payment",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Ledger",
+                  "action": "daily_ledger",
+                  "style": "secondary"
+                },
+                {
+                  "label": "Documents",
+                  "action": "files_media",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -3615,6 +3665,225 @@
           "type": "card",
           "title": "9-Year / Seasonal Analytics",
           "subtitle": "Shows available local records only. Missing years/periods remain unavailable (not zero-filled as fake data). Full period-comparison engine will be expanded incrementally.",
+          "icon": "ic_progress",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10
+        }
+      ]
+    },
+    {
+      "id": "daily_ledger",
+      "title": "Patient Ledger",
+      "padding": 16,
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "PATIENT LEDGER",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Charges, payments, refunds/adjustments linked by Patient ID.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Add Ledger Entry",
+          "paddingDp": 14,
+          "cornerRadiusDp": 10,
+          "spacingDp": 8,
+          "children": [
+            {
+              "type": "field",
+              "label": "Patient ID (optional for clinic expense)",
+              "bind": "patientId"
+            },
+            {
+              "type": "field",
+              "label": "Type (charge/income/expense/refund/adjustment)",
+              "bind": "type",
+              "required": true
+            },
+            {
+              "type": "field",
+              "label": "Category",
+              "bind": "category"
+            },
+            {
+              "type": "field",
+              "label": "Description",
+              "bind": "description"
+            },
+            {
+              "type": "field",
+              "label": "Amount (BDT)",
+              "bind": "amount",
+              "keyboard": "number",
+              "required": true
+            },
+            {
+              "type": "buttons",
+              "items": [
+                {
+                  "label": "Save Entry",
+                  "action": "save_ledger_record",
+                  "style": "primary"
+                },
+                {
+                  "label": "Clear",
+                  "action": "clear_patient_form",
+                  "style": "secondary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "ledger",
+          "search": true,
+          "searchHint": "Search ledger...",
+          "icon": "ic_finance",
+          "title": "{{category}} — ৳ {{amount}}",
+          "subtitle": "{{type}} | {{occurredAt}}",
+          "detail": "{{description}}",
+          "footnote": "Patient: {{patientId}}"
+        }
+      ]
+    },
+    {
+      "id": "due_payments",
+      "title": "Due Payments",
+      "padding": 16,
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "DUE / OUTSTANDING",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Outstanding is calculated from charges minus received payments. Registration does not auto-receive payment.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Summary",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Charges (BDT)",
+              "value": "{{charges}}"
+            },
+            {
+              "label": "Received (BDT)",
+              "value": "{{income}}"
+            },
+            {
+              "label": "Outstanding Due (BDT)",
+              "value": "{{outstandingDue}}"
+            },
+            {
+              "label": "Expenses (BDT)",
+              "value": "{{expenses}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "list",
+          "source": "ledger",
+          "search": true,
+          "searchHint": "Search charges/payments...",
+          "icon": "ic_finance",
+          "title": "{{category}} — ৳ {{amount}}",
+          "subtitle": "{{type}} | {{occurredAt}}",
+          "detail": "{{description}}",
+          "footnote": "Patient: {{patientId}}"
+        }
+      ]
+    },
+    {
+      "id": "monthly_reports",
+      "title": "Monthly Reports",
+      "padding": 16,
+      "maxWidth": 980,
+      "components": [
+        {
+          "type": "heading",
+          "text": "MONTHLY / FINANCIAL REPORTS",
+          "level": 1,
+          "sizeDp": 24,
+          "weight": "800"
+        },
+        {
+          "type": "text",
+          "text": "Local real-data summary. No fake history.",
+          "muted": true,
+          "sizeDp": 12
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "stats",
+          "title": "Financial Snapshot",
+          "source": "dashboard_stats",
+          "columns": 2,
+          "spacingDp": 10,
+          "items": [
+            {
+              "label": "Received Income (BDT)",
+              "value": "{{income}}"
+            },
+            {
+              "label": "Expenses (BDT)",
+              "value": "{{expenses}}"
+            },
+            {
+              "label": "Net (BDT)",
+              "value": "{{balance}}"
+            },
+            {
+              "label": "Outstanding Due (BDT)",
+              "value": "{{outstandingDue}}"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "card",
+          "title": "Notes",
+          "subtitle": "Cash-flow is based on received payments and recorded expenses. Charges/due are tracked separately.",
           "icon": "ic_progress",
           "paddingDp": 14,
           "cornerRadiusDp": 10

@@ -153,12 +153,42 @@ class SqliteRepository implements AlsefaRepository {
         );
         final payload = jsonEncode(record.toJson());
         await _db.transaction((tx) async {
+          final existing = await tx.query('patients', columns: <String>['id'], where: 'id = ?', whereArgs: <Object?>[record.id], limit: 1);
+          final isNew = existing.isEmpty;
           await tx.insert(
             'patients',
             record.toJson(),
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
           await _enqueue(tx, 'patients', record.id, 'upsert', payload);
+
+          if (isNew) {
+            // Auto-link profile records (no duplicate, no auto-payment).
+            final visit = Visit(patientId: record.id, arrivedAt: record.createdAt, sessionAt: record.preferredTime.isEmpty ? record.createdAt : record.preferredTime, status: 'registered', isRushHour: false, notes: 'Auto-created on registration');
+            await tx.insert('visits', _visitMap(visit), conflictAlgorithm: ConflictAlgorithm.ignore);
+            await _enqueue(tx, 'visits', visit.id, 'upsert', jsonEncode(visit.toJson()));
+
+            final treatment = Treatment(patientId: record.id, assessment: record.diagnosis, plan: 'Initial plan pending', checklist: const <String>[]);
+            await tx.insert('treatments', _treatmentMap(treatment), conflictAlgorithm: ConflictAlgorithm.ignore);
+            await _enqueue(tx, 'treatments', treatment.id, 'upsert', jsonEncode(treatment.toJson()));
+
+            final appt = AppointmentRecord(patientId: record.id, patientName: record.name, phone: record.phone, appointmentAt: record.preferredTime.isEmpty ? record.createdAt : record.preferredTime, therapist: '', status: 'scheduled', notes: 'Auto-created on registration');
+            await tx.insert('appointments', appt.toJson(), conflictAlgorithm: ConflictAlgorithm.ignore);
+            await _enqueue(tx, 'appointments', appt.id, 'upsert', jsonEncode(appt.toJson()));
+
+            // Financial ledger initialization (charge due only; NO payment received automatically).
+            if (record.firstFee > 0) {
+              final regCharge = LedgerEntry(patientId: record.id, type: 'charge', category: 'Registration Fee', description: 'Registration fee due for ${record.name} (${record.id})', amount: record.firstFee, occurredAt: record.createdAt);
+              await tx.insert('ledger', regCharge.toJson(), conflictAlgorithm: ConflictAlgorithm.ignore);
+              await _enqueue(tx, 'ledger', regCharge.id, 'upsert', jsonEncode(regCharge.toJson()));
+            }
+
+            final audit = AuditLogRecord(action: 'create', entity: 'patients', entityId: record.id, summary: 'Registered patient ${record.name} (${record.id}); profile/appointment/ledger initialized');
+            await tx.insert('audit_logs', audit.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+          } else {
+            final audit = AuditLogRecord(action: 'update', entity: 'patients', entityId: record.id, summary: 'Updated patient ${record.name} (${record.id})');
+            await tx.insert('audit_logs', audit.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+          }
         });
       });
 
@@ -436,6 +466,32 @@ class SqliteRepository implements AlsefaRepository {
         await _db.transaction((tx) async {
           await tx.insert(table, data, conflictAlgorithm: ConflictAlgorithm.replace);
           await _enqueue(tx, table, (data['id'] ?? '').toString(), 'upsert', jsonEncode(data));
+
+          // Keep payment and ledger connected but separate from session completion.
+          if (table == 'payments') {
+            final patientId = (data['patientId'] ?? '').toString();
+            final amount = (data['amount'] as num?)?.toDouble() ?? 0;
+            if (patientId.isNotEmpty && amount > 0) {
+              final exists = await tx.query('ledger', columns: ['id'], where: "category='Payment Received' AND description LIKE ?", whereArgs: <Object?>['%ref:${data['id']}%'], limit: 1);
+              if (exists.isEmpty) {
+                final entry = LedgerEntry(patientId: patientId, type: 'income', category: 'Payment Received', description: 'Payment received (${data['method'] ?? 'Cash'}) ref:${data['id']}', amount: amount, occurredAt: (data['occurredAt'] ?? nowIso()).toString());
+                await tx.insert('ledger', entry.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+                await _enqueue(tx, 'ledger', entry.id, 'upsert', jsonEncode(entry.toJson()));
+              }
+            }
+          }
+
+          if (table == 'expenses') {
+            final amount = (data['amount'] as num?)?.toDouble() ?? 0;
+            if (amount > 0) {
+              final exists = await tx.query('ledger', columns: ['id'], where: "type='expense' AND description LIKE ?", whereArgs: <Object?>['%ref:${data['id']}%'], limit: 1);
+              if (exists.isEmpty) {
+                final entry = LedgerEntry(patientId: null, type: 'expense', category: (data['category'] ?? 'Expense').toString(), description: '${(data['description'] ?? 'Expense').toString()} ref:${data['id']}', amount: amount, occurredAt: (data['occurredAt'] ?? nowIso()).toString());
+                await tx.insert('ledger', entry.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+                await _enqueue(tx, 'ledger', entry.id, 'upsert', jsonEncode(entry.toJson()));
+              }
+            }
+          }
         });
       });
 
@@ -485,41 +541,46 @@ class SqliteRepository implements AlsefaRepository {
   Future<Map<String, dynamic>> dashboardSummary() =>
       _dbAction('load dashboard', () async {
         final today = dateKey();
+        final now = DateTime.now();
+        final weekAgo = now.subtract(const Duration(days: 7)).toIso8601String();
         final patientCount = await _count('patients');
         final documentCount = await _count('documents');
         final visitCount = await _count('visits');
         final treatmentCount = await _count('treatments');
         final sessionCount = await _count('sessions');
-        final completedSessions = await _count(
-          'sessions',
-          where: 'completed = 1',
-        );
+        final completedSessions = await _count('sessions', where: 'completed = 1');
         final ledgerCount = await _count('ledger');
         final income = await _sum('ledger', where: "type = 'income'");
-        final expenses = await _sum('ledger', where: "type = 'expense'");
-        final todayVisits = await _count(
-          'visits',
-          where: 'substr(sessionAt, 1, 10) = ?',
-          args: <Object?>[today],
-        );
-        final todaySessions = await _count(
-          'sessions',
-          where: 'dateKey = ?',
-          args: <Object?>[today],
-        );
+        final expenseLedger = await _sum('ledger', where: "type = 'expense'");
+        final expenseTable = await _sum('expenses');
+        final expenses = expenseLedger + expenseTable;
+        final charges = await _sum('ledger', where: "type = 'charge'");
+        final paymentsReceived = await _sum('payments');
+        final todayVisits = await _count('visits', where: 'substr(sessionAt, 1, 10) = ?', args: <Object?>[today]);
+        final todaySessions = await _count('sessions', where: 'dateKey = ?', args: <Object?>[today]);
+        final todayPatients = await _count('patients', where: 'substr(createdAt, 1, 10) = ?', args: <Object?>[today]);
+        final weekPatients = await _count('patients', where: 'createdAt >= ?', args: <Object?>[weekAgo]);
+        final appointments = await _count('appointments');
         final pending = await pendingSyncCount();
+        final due = (charges - (income + paymentsReceived));
         return <String, dynamic>{
           'patients': patientCount,
           'totalPatients': patientCount,
+          'todayPatients': todayPatients,
+          'weekPatients': weekPatients,
           'documents': documentCount,
           'visits': visitCount,
           'treatments': treatmentCount,
           'sessions': sessionCount,
+          'totalSessions': sessionCount,
           'completedSessions': completedSessions,
           'ledgerEntries': ledgerCount,
-          'income': income,
+          'appointments': appointments,
+          'income': income + paymentsReceived,
+          'charges': charges,
           'expenses': expenses,
-          'balance': income - expenses,
+          'balance': (income + paymentsReceived) - expenses,
+          'outstandingDue': due < 0 ? 0 : due,
           'todayVisits': todayVisits,
           'todaySessions': todaySessions,
           'pendingSync': pending,
