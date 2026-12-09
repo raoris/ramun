@@ -394,7 +394,12 @@
     {
       "id": "system_control",
       "title": "System Control",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 1100,
       "components": [
         {
@@ -467,7 +472,12 @@
     {
       "id": "intelligence_lab",
       "title": "Intelligence Lab",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 1100,
       "components": [
         {
@@ -541,7 +551,12 @@
     {
       "id": "finance_accounts",
       "title": "Finance & Accounts",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 1100,
       "components": [
         {
@@ -609,7 +624,12 @@
     {
       "id": "patient_clinical",
       "title": "Patient & Clinical",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 1100,
       "components": [
         {
@@ -698,7 +718,12 @@
     {
       "id": "command_center",
       "title": "Command Center",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 1100,
       "components": [
         {
