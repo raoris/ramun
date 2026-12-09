@@ -4,7 +4,9 @@ import 'repository.dart';
 String _localTimeNow() {
   final now = DateTime.now();
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${now.year.toString().padLeft(4, '0')}-${two(now.month)}-${two(now.day)} ${two(now.hour)}:${two(now.minute)}';
+  final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
+  final ampm = now.hour >= 12 ? 'PM' : 'AM';
+  return '${now.year.toString().padLeft(4, '0')}-${two(now.month)}-${two(now.day)} ${two(hour12)}:${two(now.minute)} $ampm';
 }
 
 /// Generic entity access for the JSON engine. Written once — which
