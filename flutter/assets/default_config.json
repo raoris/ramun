@@ -407,7 +407,74 @@
       "clear_data": {
         "type": "message",
         "value": "Clear data is disabled for safety"
+      },
+      "notifications": {
+        "type": "go",
+        "target": "notifications"
+      },
+      "backup_restore": {
+        "type": "go",
+        "target": "backup_restore"
+      },
+      "files_media": {
+        "type": "go",
+        "target": "files_media"
+      },
+      "settings": {
+        "type": "go",
+        "target": "settings"
+      },
+      "dashboard": {
+        "type": "go",
+        "target": "dashboard"
+      },
+      "patients": {
+        "type": "go",
+        "target": "patients"
+      },
+      "contact_us": {
+        "type": "go",
+        "target": "contact_us"
+      },
+      "our_services": {
+        "type": "go",
+        "target": "our_services"
+      },
+      "daily_ledger": {
+        "type": "go",
+        "target": "daily_ledger"
+      },
+      "monthly_reports": {
+        "type": "go",
+        "target": "monthly_reports"
+      },
+      "due_payments": {
+        "type": "go",
+        "target": "due_payments"
+      },
+      "exercise_library": {
+        "type": "go",
+        "target": "exercise_library"
+      },
+      "our_therapists": {
+        "type": "go",
+        "target": "our_therapists"
+      },
+      "patient_progress": {
+        "type": "go",
+        "target": "patient_progress"
+      },
+      "appointments": {
+        "type": "go",
+        "target": "appointments"
+      },
+      "treatment_management": {
+        "type": "go",
+        "target": "treatment_management"
       }
+    },
+    "actionAliases": {
+      "open_notifications": "notifications"
     }
   },
   "screens": [
@@ -868,6 +935,16 @@
               "label": "Therapy Sessions",
               "action": "therapy_sessions",
               "style": "secondary"
+            },
+            {
+              "label": "Exercise Library",
+              "action": "exercise_library",
+              "style": "secondary"
+            },
+            {
+              "label": "Patient Progress",
+              "action": "patient_progress",
+              "style": "secondary"
             }
           ]
         },
@@ -1146,6 +1223,30 @@
           "title": "Continued support",
           "subtitle": "Home exercise guidance and follow-up help maintain results.",
           "icon": "ic_exercise"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Our Services",
+              "action": "our_services",
+              "style": "primary"
+            },
+            {
+              "label": "Our Therapists",
+              "action": "our_therapists",
+              "style": "secondary"
+            },
+            {
+              "label": "Contact Us",
+              "action": "contact_us",
+              "style": "secondary"
+            }
+          ]
         }
       ]
     },
@@ -1455,6 +1556,30 @@
       "spacingDp": 0,
       "components": [
         {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Settings",
+              "action": "settings",
+              "style": "secondary"
+            },
+            {
+              "label": "Notifications",
+              "action": "notifications",
+              "style": "secondary"
+            },
+            {
+              "label": "Files & Media",
+              "action": "files_media",
+              "style": "secondary"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "heightDp": 10
+        },
+        {
           "type": "icon",
           "icon": "ic_accessibility",
           "circle": true,
@@ -1676,6 +1801,16 @@
               "label": "Refresh",
               "action": "refresh_data",
               "style": "secondary"
+            },
+            {
+              "label": "All Appointments",
+              "action": "appointments",
+              "style": "secondary"
+            },
+            {
+              "label": "Manage Treatment",
+              "action": "treatment_management",
+              "style": "secondary"
             }
           ]
         },
@@ -1890,6 +2025,16 @@
             {
               "label": "Ledger",
               "action": "daily_ledger",
+              "style": "secondary"
+            },
+            {
+              "label": "Monthly Reports",
+              "action": "monthly_reports",
+              "style": "secondary"
+            },
+            {
+              "label": "Due Payments",
+              "action": "due_payments",
               "style": "secondary"
             }
           ]
@@ -2265,6 +2410,42 @@
           "borderColor": "$border",
           "heightDp": 44,
           "cornerRadiusDp": 8
+        },
+        {
+          "type": "spacer",
+          "heightDp": 16
+        },
+        {
+          "type": "heading",
+          "text": "Data & tools",
+          "color": "$primary",
+          "sizeDp": 15,
+          "weight": "700",
+          "align": "left"
+        },
+        {
+          "type": "spacer",
+          "heightDp": 8
+        },
+        {
+          "type": "buttons",
+          "items": [
+            {
+              "label": "Backup / Restore",
+              "action": "backup_restore",
+              "style": "primary"
+            },
+            {
+              "label": "Files & Media",
+              "action": "files_media",
+              "style": "secondary"
+            },
+            {
+              "label": "Dashboard",
+              "action": "dashboard",
+              "style": "secondary"
+            }
+          ]
         }
       ]
     },
