@@ -807,7 +807,30 @@ class _AlsefaAppState extends State<AlsefaApp> {
           'pending_sync': await repository.pendingSyncCount(),
         };
       case 'dashboard_summary':
+      case 'dashboard_stats':
         return Map<String, dynamic>.from(await repository.dashboardSummary());
+      case 'patient_account':
+        final pid = (_formData['patientId'] ?? _formData['id'] ?? '').toString().trim();
+        if (pid.isEmpty) return <String, dynamic>{};
+        final p = await repository.patient(pid);
+        if (p == null) return <String, dynamic>{};
+        final ledger = await repository.ledger(patientId: pid);
+        double charges = 0, income = 0;
+        for (final e in ledger) {
+          if (e.type == 'charge') charges += e.amount;
+          if (e.type == 'income') income += e.amount;
+        }
+        final payments = await repository.queryRows('payments', patientId: pid);
+        for (final pay in payments) {
+          income += (pay['amount'] as num?)?.toDouble() ?? double.tryParse('${pay['amount']}') ?? 0;
+        }
+        final due = charges - income;
+        return <String, dynamic>{
+          ...p.toJson(),
+          'totalCharges': charges,
+          'totalPaid': income,
+          'outstandingDue': due < 0 ? 0 : due,
+        };
       default:
         final store = _recordStore;
         if (store != null && RecordStore.entities.contains(source)) {
