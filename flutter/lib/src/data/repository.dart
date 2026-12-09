@@ -29,6 +29,8 @@ abstract class AlsefaRepository {
 
   Future<void> deletePatient(String id);
 
+  Future<Map<String, double>> patientMoney(String patientId);
+
   Future<List<DocumentRecord>> documents(String patientId);
 
   Future<void> saveDocument(DocumentRecord d);
