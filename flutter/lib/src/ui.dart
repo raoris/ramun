@@ -32,6 +32,12 @@ class AlsefaApp extends StatefulWidget {
   State<AlsefaApp> createState() => _AlsefaAppState();
 }
 
+class _NavEntry {
+  const _NavEntry(this.screen, {this.pageIndex});
+  final String screen;
+  final int? pageIndex;
+}
+
 class _AlsefaAppState extends State<AlsefaApp> {
   ConfigService? _service;
   AlsefaRepository? _repository;
@@ -43,6 +49,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
   int _dataVersion = 0;
   final Map<String, String> _formData = <String, String>{};
   final Map<String, int> _pageIndexes = <String, int>{};
+  final List<_NavEntry> _navStack = <_NavEntry>[];
   DateTime? _lastBackPress;
 
   @override
@@ -130,15 +137,34 @@ class _AlsefaAppState extends State<AlsefaApp> {
 
   Future<void> _handleSystemBack() async {
     final start = _config?.navigation.startScreen ?? 'home';
-    if (_screen != start) {
-      _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : start);
+    // 1) Close keyboard first.
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus != null && focus.hasPrimaryFocus == false) {
+      focus.unfocus();
       return;
     }
+    // 2) Close modal route/dialog if any.
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    // 3) Real previous screen history.
+    if (_navStack.isNotEmpty) {
+      final prev = _navStack.removeLast();
+      setState(() {
+        _screen = prev.screen;
+        if (prev.pageIndex != null) _pageIndexes[prev.screen] = prev.pageIndex!;
+      });
+      return;
+    }
+    // 4) Inside swipe module: go to module start page before exit prompt.
     final currentPage = _currentPageScreen(_screen);
     if (currentPage != null && currentPage != start) {
       setState(() => _pageIndexes[_screen] = _pageIndexFor(_screen, start));
       return;
     }
+    // 5) At root: double-back to exit.
     final now = DateTime.now();
     if (_lastBackPress == null ||
         now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
@@ -248,7 +274,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
 
   /// Navigate to [target] screen. If [pageScreen]/[page] is provided and
   /// the target is a swipe module, jump to that page.
-  void _goTo(String target, {String pageScreen = '', int page = -1}) {
+  void _goTo(String target, {String pageScreen = '', int page = -1, bool pushHistory = true}) {
     final config = _config;
     var pageIndex = page;
     final resolvedPageScreen = pageScreen;
@@ -267,7 +293,18 @@ class _AlsefaAppState extends State<AlsefaApp> {
     }
     final landing = (resolvedPageScreen.isNotEmpty ? resolvedPageScreen : target);
     final shouldClear = landing == 'patient_registration';
+    final nextIndex = pageIndex >= 0 ? pageIndex : _pageIndexes[target];
+    final isSame = _screen == target && (_pageIndexes[target] ?? -1) == (nextIndex ?? -1);
+    if (isSame) return;
+    final start = config?.navigation.startScreen ?? 'home';
     setState(() {
+      if (pushHistory && _screen.isNotEmpty) {
+        _navStack.add(_NavEntry(_screen, pageIndex: _pageIndexes[_screen]));
+        if (_navStack.length > 40) _navStack.removeAt(0);
+      }
+      if (target == start) {
+        _navStack.clear();
+      }
       if (shouldClear) {
         _formData.clear();
         _dataVersion++; // force ServerDrivenScreen form fields to rebuild/reset
@@ -755,7 +792,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
                     config: config,
                     onAction: _handleAction,
                     showBack: showBack,
-                    onBack: () => _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : 'home'),
+                    onBack: () => _handleSystemBack(),
                   ),
               screen,
               if (showNav)
@@ -785,7 +822,7 @@ class _AlsefaAppState extends State<AlsefaApp> {
                 config: config,
                 onAction: _handleAction,
                 showBack: showBack,
-                onBack: () => _handleAction(_screen == 'patient_account_detail' ? 'patient_accounts' : 'home'),
+                onBack: () => _handleSystemBack(),
               ),
                   screen,
                 ],
