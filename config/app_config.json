@@ -3674,7 +3674,12 @@
     {
       "id": "daily_ledger",
       "title": "Patient Ledger",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 980,
       "components": [
         {
@@ -3766,7 +3771,12 @@
     {
       "id": "due_payments",
       "title": "Due Payments",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 980,
       "components": [
         {
@@ -3831,7 +3841,12 @@
     {
       "id": "monthly_reports",
       "title": "Monthly Reports",
-      "padding": 16,
+      "padding": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
       "maxWidth": 980,
       "components": [
         {
