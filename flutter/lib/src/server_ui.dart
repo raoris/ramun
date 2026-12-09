@@ -1058,15 +1058,15 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
                           ),
                         ),
                       ],
-                      if (phoneLine.isNotEmpty) ...[
+                      if (asString(json['phoneText']).trim().isNotEmpty) ...[
                         const SizedBox(height: 3),
                         InkWell(
                           onTap: () => onAction('__json__:${Uri.encodeComponent(jsonEncode({
                             'type':'TAP_TO_CALL',
-                            'params': {'phone_number': phoneLine}
+                            'params': {'phone_number': asString(json['phoneText']).trim()}
                           }))}'),
                           child: Text(
-                            phoneLine,
+                            asString(json['phoneText']).trim(),
                             textAlign: _textAlign(asString(json['contentTextAlign'], 'left')),
                             style: TextStyle(
                               color: _colorValue(json, 'footnoteColor', palette.primary),
@@ -1420,6 +1420,7 @@ class _ServerDrivenScreenState extends State<ServerDrivenScreen> {
       'subtitle': subtitle,
       'detail': detail,
       'footnote': footnote,
+      'phoneText': _resolve(asString(json['phoneText']), row).trim(),
       'chip': chip,
       'icon': _resolve(asString(json['icon']), row),
       if (json['titleSizeDp'] != null) 'titleSizeDp': json['titleSizeDp'],
