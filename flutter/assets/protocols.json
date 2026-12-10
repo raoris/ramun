@@ -1,0 +1,92 @@
+[
+  {
+    "id": "stroke-foot-drop",
+    "name_en": "Stroke Foot Drop",
+    "name_bn": "স্ট্রোক ফুট ড্রপ",
+    "diagnosisKey": "stroke foot drop",
+    "overview": {
+      "en": "Foot drop after stroke occurs due to weakness of ankle dorsiflexors (tibialis anterior) and impaired motor control. Goal: restore safe gait, prevent contracture, and improve ankle clearance.",
+      "bn": "স্ট্রোকের পর ফুট ড্রপ হয় গোড়ালির ডর্সিফ্লেক্সর (টিবিয়ালিস অ্যান্টেরিয়র) দুর্বলতা ও মোটর কন্ট্রোল কমে যাওয়ার কারণে। লক্ষ্য: নিরাপদ হাঁটা, কন্ট্রাকচার প্রতিরোধ ও গোড়ালি তুলতে সক্ষম করা।"
+    },
+    "steps": [
+      {"en": "Warm-up: gentle ankle PROM 10-15 reps, heel slides, breathing.", "bn": "ওয়ার্ম-আপ: মৃদু গোড়ালি PROM ১০-১৫ বার, হিল স্লাইড, শ্বাস-প্রশ্বাস।"},
+      {"en": "Active-assisted dorsiflexion in sitting with towel support (3x10).", "bn": "বসে তোয়ালে সাপোর্টে অ্যাক্টিভ-অ্যাসিস্টেড ডর্সিফ্লেক্সন (৩x১০)।"},
+      {"en": "Isometric dorsiflexion: hold 5 sec, relax 5 sec (10 reps).", "bn": "আইসোমেট্রিক ডর্সিফ্লেক্সন: ৫ সেকেন্ড ধরে রাখুন, ৫ সেকেন্ড ছাড়ুন (১০ বার)।"},
+      {"en": "Functional electrical stimulation assisted gait training if available.", "bn": "সম্ভব হলে ফাংশনাল ইলেকট্রিক্যাল স্টিমুলেশন সহ গেইট ট্রেনিং।"},
+      {"en": "Balance & gait: weight shift, step-to pattern, obstacle practice (10 min).", "bn": "ব্যালেন্স ও হাঁটা: ওজন স্থানান্তর, স্টেপ-টু প্যাটার্ন, বাধা পার হওয়া অনুশীলন (১০ মিনিট)।"}
+    ],
+    "modalities": {
+      "en": "EMS/FES: Tibialis anterior, 30-50 Hz, pulse 200-300 µs, 10-15 min, ON:OFF 1:2. Place active electrode over motor point of tibialis anterior (upper lateral tibia), reference over distal tendon near ankle. IFT: not primary. UST: not routine (use only for associated calf tightness, 0.8 W/cm2, 5 min).",
+      "bn": "EMS/FES: টিবিয়ালিস অ্যান্টেরিয়র, ৩০-৫০ Hz, পালস ২০০-৩০০ µs, ১০-১৫ মিনিট, ON:OFF ১:২। অ্যাক্টিভ ইলেকট্রোড টিবিয়ালিস অ্যান্টেরিয়রের মোটর পয়েন্টে (উপরের পাশের টিবিয়া), রেফারেন্স গোড়ালির কাছে ডিস্টাল টেন্ডনে। IFT: প্রধান নয়। UST: নিয়মিত নয় (কাফ টাইটনেস থাকলে ০.৮ W/cm2, ৫ মিনিট)।"
+    },
+    "redFlags": [
+      {"en": "New severe headache, facial droop, slurred speech — emergency.", "bn": "নতুন তীব্র মাথাব্যথা, মুখ বেঁকে যাওয়া, কথা জড়িয়ে যাওয়া — জরুরি।"},
+      {"en": "DVT signs: calf swelling, redness, pain — stop and refer.", "bn": "DVT লক্ষণ: পায়ের পেশিতে ফোলা, লালচে, ব্যথা — বন্ধ করুন ও রেফার করুন।"},
+      {"en": "Skin burn/irritation under electrodes.", "bn": "ইলেকট্রোডের নিচে ত্বক পুড়ে যাওয়া/জ্বালা।"}
+    ],
+    "homeChart": {
+      "en": "Home: ankle pumps 20 reps x3/day, seated toe lifts 10 reps x3, walk with AFO/support as advised, avoid dragging foot.",
+      "bn": "বাড়িতে: অ্যাঙ্কেল পাম্প ২০ বার x৩/দিন, বসে টো লিফট ১০ বার x৩, পরামর্শ অনুযায়ী AFO/সাপোর্ট নিয়ে হাঁটুন, পা টেনে হাঁটবেন না।"
+    }
+  },
+  {
+    "id": "patella-fracture-stiffness",
+    "name_en": "Patella Fracture Knee Stiffness",
+    "name_bn": "প্যাটেলা ফ্র্যাকচার পরবর্তী হাঁটু জড়তা",
+    "diagnosisKey": "patella fracture knee stiffness",
+    "overview": {
+      "en": "Post-patella fracture stiffness is caused by immobilization, quadriceps inhibition, and patellar adhesions. Goal: regain pain-free ROM, quadriceps strength, and functional mobility (respect surgeon protocol).",
+      "bn": "প্যাটেলা ফ্র্যাকচারের পর জড়তা হয় ইমোবিলাইজেশন, কোয়াড্রিসেপস ইনহিবিশন ও প্যাটেলার আঠালো ভাবের কারণে। লক্ষ্য: ব্যথামুক্ত ROM, কোয়াড্রিসেপস শক্তি ও ফাংশনাল চলাফেরা ফিরিয়ে আনা (সার্জনের নির্দেশ মেনে)।"
+    },
+    "steps": [
+      {"en": "Cryotherapy 10 min if swelling/pain (post-session as needed).", "bn": "ফোলা/ব্যথা থাকলে ক্রায়োথেরাপি ১০ মিনিট (প্রয়োজনে সেশনের পরে)।"},
+      {"en": "Patellar mobilization (superior/inferior/medial) gentle, 5 min.", "bn": "প্যাটেলার মোবিলাইজেশন (উপর/নিচ/মধ্য) মৃদু, ৫ মিনিট।"},
+      {"en": "Heel slides & wall slides within pain-free range (3x10).", "bn": "ব্যথামুক্ত সীমায় হিল স্লাইড ও ওয়াল স্লাইড (৩x১০)।"},
+      {"en": "Quadriceps set + SLR when cleared (hold 5 sec, 10 reps).", "bn": "কোয়াড্রিসেপস সেট + SLR (অনুমতি পেলে) (৫ সেকেন্ড ধরে, ১০ বার)।"},
+      {"en": "Mini-squats/step-ups as ROM improves (progressive).", "bn": "ROM বাড়লে মিনি-স্কোয়াট/স্টেপ-আপ (ধাপে ধাপে)।"}
+    ],
+    "modalities": {
+      "en": "IFT: around knee (4-pole), 80-120 Hz for pain, 15 min. Pads around patella borders (avoid incision). UST: 1 MHz, 0.8-1.2 W/cm2, 5-7 min around peri-patellar tissue (avoid fresh fracture site). EMS: quadriceps, 35-50 Hz, 200 µs, 10 min to reduce inhibition.",
+      "bn": "IFT: হাঁটুর চারপাশে (৪-পোল), ব্যথার জন্য ৮০-১২০ Hz, ১৫ মিনিট। প্যাটেলার চারপাশে প্যাড (কাটা জায়গা এড়িয়ে)। UST: ১ MHz, ০.৮-১.২ W/cm2, ৫-৭ মিনিট পেরি-প্যাটেলার টিস্যুতে (তাজা ফ্র্যাকচার সাইট এড়িয়ে)। EMS: কোয়াড্রিসেপস, ৩৫-৫০ Hz, ২০০ µs, ১০ মিনিট ইনহিবিশন কমাতে।"
+    },
+    "redFlags": [
+      {"en": "Sudden severe pain, deformity, or loss of active extension — refer.", "bn": "হঠাৎ তীব্র ব্যথা, বিকৃতি, বা অ্যাক্টিভ এক্সটেনশন হারানো — রেফার করুন।"},
+      {"en": "Signs of infection: fever, wound redness/discharge.", "bn": "সংক্রমণের লক্ষণ: জ্বর, ক্ষত লাল/পুঁজ।"},
+      {"en": "Increasing swelling with calf pain (DVT).", "bn": "কাফ ব্যথাসহ ফোলা বাড়া (DVT)।"}
+    ],
+    "homeChart": {
+      "en": "Home: quad sets 10x3/day, heel slides 10x3, patella self-mob (gentle) as taught, ice 10 min after exercise.",
+      "bn": "বাড়িতে: কোয়াড সেট ১০x৩/দিন, হিল স্লাইড ১০x৩, শেখানো মতে মৃদু প্যাটেলা মোবিলাইজেশন, ব্যায়ামের পর বরফ ১০ মিনিট।"
+    }
+  },
+  {
+    "id": "sciatica-lbp",
+    "name_en": "Sciatica / Lumbar Radiculopathy",
+    "name_bn": "সায়াটিকা / কোমর থেকে পায়ে ব্যথা",
+    "diagnosisKey": "sciatica",
+    "overview": {
+      "en": "Sciatica is radiating leg pain from lumbar nerve root irritation (disc/herniation/stenosis). Goal: reduce pain, centralize symptoms, restore core stability and function.",
+      "bn": "সায়াটিকা হলো লাম্বার নার্ভ রুটে জ্বালা (ডিস্ক/হার্নিয়েশন/স্টেনোসিস) থেকে পায়ে ছড়ানো ব্যথা। লক্ষ্য: ব্যথা কমানো, উপসর্গ কেন্দ্রীভূত করা, কোর স্থিতিশীলতা ও ফাংশন ফিরিয়ে আনা।"
+    },
+    "steps": [
+      {"en": "Position of relief: prone lying / prone on elbows (McKenzie) 5-10 min if centralizes.", "bn": "আরামের অবস্থান: উপুড় শোয়া / কনুইয়ে ভর (ম্যাকেনজি) ৫-১০ মিনিট যদি উপসর্গ কেন্দ্রীভূত হয়।"},
+      {"en": "Repeated lumbar extension (press-ups) 10 reps x3 sets (stop if peripheralizes).", "bn": "বারবার লাম্বার এক্সটেনশন (প্রেস-আপ) ১০ বার x৩ সেট (পায়ে ছড়ালে বন্ধ করুন)।"},
+      {"en": "Core activation: transverse abdominis / pelvic tilt (10 reps).", "bn": "কোর অ্যাক্টিভেশন: ট্রান্সভার্স অ্যাবডোমিনিস / পেলভিক টিল্ট (১০ বার)।"},
+      {"en": "Sciatic nerve glide (gentle, symptom-free range) 10 reps.", "bn": "সায়াটিক নার্ভ গ্লাইড (মৃদু, উপসর্গমুক্ত সীমায়) ১০ বার।"},
+      {"en": "Education: posture, avoid prolonged sitting/flexion, hip hinge.", "bn": "শিক্ষা: সঠিক ভঙ্গি, দীর্ঘক্ষণ বসা/ঝোঁকা এড়ানো, হিপ হিঞ্জ।"}
+    ],
+    "modalities": {
+      "en": "IFT: lumbar paraspinal 4-pole, 80-150 Hz sweep, 15-20 min for pain. TENS alternative: 80-100 Hz. UST: 1 MHz, 1.0-1.5 W/cm2, 5-8 min paraspinal (avoid over abdomen). Hot pack 10 min pre-exercise if muscle spasm.",
+      "bn": "IFT: লাম্বার প্যারাস্পাইনাল ৪-পোল, ৮০-১৫০ Hz সুইপ, ব্যথার জন্য ১৫-২০ মিনিট। বিকল্প TENS: ৮০-১০০ Hz। UST: ১ MHz, ১.০-১.৫ W/cm2, ৫-৮ মিনিট প্যারাস্পাইনাল (পেটের উপর নয়)। মাংসপেশি স্পাজম হলে ব্যায়ামের আগে হট প্যাক ১০ মিনিট।"
+    },
+    "redFlags": [
+      {"en": "Bowel/bladder loss, saddle anesthesia — emergency (cauda equina).", "bn": "মল/মূত্র নিয়ন্ত্রণ হারানো, স্যাডল অ্যানেসথেসিয়া — জরুরি (কডা ইকুইনা)।"},
+      {"en": "Progressive leg weakness or foot drop.", "bn": "ক্রমবর্ধমান পায়ের দুর্বলতা বা ফুট ড্রপ।"},
+      {"en": "Fever, unexplained weight loss, cancer history, trauma.", "bn": "জ্বর, অকারণ ওজন কমা, ক্যান্সারের ইতিহাস, আঘাত।"}
+    ],
+    "homeChart": {
+      "en": "Home: press-ups 10 reps every 2-3 hours if helpful, walk short frequent bouts, avoid heavy lifting & deep forward bending, use lumbar roll when sitting.",
+      "bn": "বাড়িতে: উপকার পেলে প্রতি ২-৩ ঘণ্টায় প্রেস-আপ ১০ বার, অল্প অল্প করে বারবার হাঁটুন, ভারী উত্তোলন ও গভীর সামনে ঝোঁকা এড়ান, বসে লাম্বার রোল ব্যবহার করুন।"
+    }
+  }
+]

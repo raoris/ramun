@@ -1,0 +1,41 @@
+{
+  "appName": "Al-Shefa Physiotherapy Center",
+  "theme": {
+    "canvas": "#0B1E22",
+    "canvasAlt": "#102A2E",
+    "hudCyan": "#18A999",
+    "hudTeal": "#26A6A8",
+    "gold": "#D4AF37",
+    "parchment": "#F3EAD8",
+    "parchmentAlt": "#EFE5CE",
+    "ink": "#1F2421",
+    "inkMuted": "#5A5A52",
+    "danger": "#D9534F",
+    "success": "#2E8B6E"
+  },
+  "roles": [
+    {"id": "admin", "label": "ADMIN", "pin": "1234"},
+    {"id": "receptionist", "label": "RECEPTIONIST", "pin": "2222"},
+    {"id": "therapist", "label": "THERAPIST", "pin": "3333"}
+  ],
+  "fees": {
+    "registrationFee": 300,
+    "regularSessionFee": 250,
+    "currency": "৳"
+  },
+  "dashboardGrid": [
+    {"id": "patients_total", "label": "Total Patients", "icon": "patients", "tone": "cyan"},
+    {"id": "today_queue", "label": "Today's Queue", "icon": "queue", "tone": "gold"},
+    {"id": "sessions_today", "label": "Sessions Today", "icon": "session", "tone": "cyan"},
+    {"id": "unpaid_alerts", "label": "Unpaid Alerts", "icon": "alert", "tone": "danger"},
+    {"id": "income_today", "label": "Income Today", "icon": "money", "tone": "gold"},
+    {"id": "due_total", "label": "Total Due", "icon": "due", "tone": "danger"},
+    {"id": "completed_today", "label": "Completed Today", "icon": "done", "tone": "cyan"},
+    {"id": "recovery_avg", "label": "Avg Recovery", "icon": "recovery", "tone": "gold"},
+    {"id": "top_protocol", "label": "Top Protocol", "icon": "protocol", "tone": "cyan"}
+  ],
+  "sync": {
+    "aspcenterEndpoint": "",
+    "enabled": false
+  }
+}
