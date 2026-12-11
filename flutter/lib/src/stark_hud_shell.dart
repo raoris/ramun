@@ -1,19 +1,18 @@
 // ignore_for_file: deprecated_member_use
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 class StarkColors {
-  static const bgTop = Color(0xFF061014);
-  static const bgBottom = Color(0xFF0B1E22);
-  static const panel = Color(0xFF0D1D22);
-  static const cyan = Color(0xFF00E5FF);
-  static const gold = Color(0xFFD4AF37);
+  static const bgTop = Color(0xFF060B14);
+  static const bgBottom = Color(0xFF060B14);
+  static const panel = Color(0xFF0B1424);
+  static const cyan = Color(0xFF00F0FF);
+  static const gold = Color(0xFFE5B84B);
   static const amber = Color(0xFFFFB300);
   static const danger = Color(0xFFFF3B30);
   static const success = Color(0xFF00E676);
-  static const text = Color(0xFFD7F7FA);
-  static const muted = Color(0xFF7FA6AA);
+  static const text = Color(0xFFE8F7FF);
+  static const muted = Color(0xFF8FA9B8);
 }
 
 String formatStarkDateTime(DateTime dt) {
@@ -92,49 +91,84 @@ class _TopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final nowStr = formatStarkDateTime(now);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Column(
         children: [
           SizedBox(
-            height: 46,
+            height: 24,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text('${now.hour.toString().padLeft(2,'0')}:${now.minute.toString().padLeft(2,'0')}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 6),
+                Icon(Icons.chat_bubble_outline, color: Colors.white.withOpacity(0.9), size: 12),
+                const SizedBox(width: 4),
+                Icon(Icons.notifications_none, color: Colors.white.withOpacity(0.9), size: 12),
+                const Spacer(),
+                Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black, border: Border.all(color: Colors.white24))),
+                const Spacer(),
+                Icon(Icons.signal_cellular_alt, color: Colors.white.withOpacity(0.9), size: 12),
+                const SizedBox(width: 4),
+                Icon(Icons.wifi, color: Colors.white.withOpacity(0.9), size: 12),
+                const SizedBox(width: 4),
+                const Text('100%', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 2),
+                Icon(Icons.battery_full, color: Colors.white.withOpacity(0.9), size: 14),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 48,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Expanded(
                   child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('AL-SHEFA', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0))),
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('AL-SHEFA', style: TextStyle(color: StarkColors.cyan, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5))),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: StarkColors.cyan.withOpacity(0.6)), color: Colors.black)),
-                      const SizedBox(height: 2),
-                      const FittedBox(fit: BoxFit.scaleDown, child: Text('PHYSIOTHERAPY', textAlign: TextAlign.center, style: TextStyle(color: StarkColors.gold, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2.2))),
+                      Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: StarkColors.cyan, width: 1.5), boxShadow: [BoxShadow(color: StarkColors.cyan.withOpacity(0.4), blurRadius: 8)]), child: Center(child: Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: StarkColors.cyan)))),
+                      const SizedBox(height: 3),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(border: Border.all(color: StarkColors.cyan.withOpacity(0.8)), borderRadius: BorderRadius.circular(4), color: const Color(0xFF08131D)),
+                        child: const FittedBox(fit: BoxFit.scaleDown, child: Text('PHYSIOTHERAPY', style: TextStyle(color: StarkColors.gold, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+                      ),
                     ],
                   ),
                 ),
                 const Expanded(
                   child: Align(
-                    alignment: Alignment.centerRight,
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text('CENTER', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0))),
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text('CENTER', style: TextStyle(color: StarkColors.cyan, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5))),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 2),
-          Container(height: 1, color: StarkColors.cyan.withOpacity(0.25)),
-          const SizedBox(height: 6),
-          Text(
-            '${screenName.toUpperCase()} // ${formatStarkDateTime(now)} • $syncLabel • 👤 $roleLabel ▾',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: StarkColors.muted, fontSize: 9.5, letterSpacing: 0.8, fontWeight: FontWeight.w600),
+          const SizedBox(height: 4),
+          Container(height: 1, color: StarkColors.cyan.withOpacity(0.20)),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${screenName.toUpperCase()} // $nowStr • $syncLabel • ', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500)),
+              Icon(Icons.person, size: 11, color: const Color(0xFFB0BEC5)),
+              Text(' $roleLabel ▾', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500)),
+            ]),
           ),
         ],
       ),
@@ -163,144 +197,19 @@ class _BottomDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 92,
+      height: 52,
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          Positioned(left: 0, right: 0, bottom: 0, child: CustomPaint(size: const Size(double.infinity, 72), painter: _DockPainter(color: lineColor))),
-          Positioned(left: 18, right: 18, bottom: 10, child: Row(
+          Positioned(left: 0, right: 0, bottom: 0, child: Container(height: 48, color: StarkColors.bgTop, child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _DockSideButton(icon: Icons.menu_rounded, color: StarkColors.cyan, onTap: onMenu),
-              Expanded(child: _TelemetryLines(color: lineColor, pulse: telemetry == TelemetryState.danger)),
-              _ArcReactorButton(onTap: onHome),
-              Expanded(child: _TelemetryLines(color: lineColor, pulse: telemetry == TelemetryState.danger, reverse: true)),
-              _DockSideButton(icon: Icons.arrow_left_rounded, color: StarkColors.cyan, onTap: onBack),
+              IconButton(onPressed: onBack, icon: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20), tooltip: 'Back'),
+              IconButton(onPressed: onHome, icon: Container(width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.8))), tooltip: 'Home'),
+              IconButton(onPressed: onMenu, icon: Container(width: 15, height: 15, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), border: Border.all(color: Colors.white, width: 1.8))), tooltip: 'Menu'),
             ],
-          )),
+          ))),
         ],
-      ),
-    );
-  }
-}
-
-class _DockPainter extends CustomPainter {
-  _DockPainter({required this.color});
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill..color = const Color(0xCC08181C);
-    final border = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = StarkColors.cyan.withOpacity(0.45);
-    final glow = Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = color.withOpacity(0.18)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-    final path = Path();
-    final mid = size.width / 2;
-    path.moveTo(0, size.height);
-    path.lineTo(0, 26);
-    path.quadraticBezierTo(18, 18, 40, 18);
-    path.lineTo(mid - 70, 18);
-    path.quadraticBezierTo(mid - 48, 18, mid - 38, 0);
-    path.lineTo(mid + 38, 0);
-    path.quadraticBezierTo(mid + 48, 18, mid + 70, 18);
-    path.lineTo(size.width - 40, 18);
-    path.quadraticBezierTo(size.width - 18, 18, size.width, 26);
-    path.lineTo(size.width, size.height);
-    path.close();
-    canvas.drawPath(path, paint);
-    canvas.drawPath(path, glow);
-    canvas.drawPath(path, border);
-    // gold accent line
-    final gold = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = StarkColors.gold.withOpacity(0.35);
-    canvas.drawLine(Offset(mid - 34, 2), Offset(mid + 34, 2), gold);
-  }
-  @override
-  bool shouldRepaint(covariant _DockPainter oldDelegate) => oldDelegate.color != color;
-}
-
-class _TelemetryLines extends StatefulWidget {
-  const _TelemetryLines({required this.color, required this.pulse, this.reverse = false});
-  final Color color;
-  final bool pulse;
-  final bool reverse;
-  @override
-  State<_TelemetryLines> createState() => _TelemetryLinesState();
-}
-
-class _TelemetryLinesState extends State<_TelemetryLines> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat(reverse: true);
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          return CustomPaint(painter: _TelemetryPainter(color: widget.color, t: widget.pulse ? _c.value : 0.6, reverse: widget.reverse));
-        },
-      ),
-    );
-  }
-}
-
-class _TelemetryPainter extends CustomPainter {
-  _TelemetryPainter({required this.color, required this.t, required this.reverse});
-  final Color color; final double t; final bool reverse;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color.withOpacity(0.25 + 0.55 * t)..strokeWidth = 1.2..style = PaintingStyle.stroke;
-    final y = size.height / 2;
-    for (var i = 0; i < 3; i++) {
-      final yy = y - 6 + i * 6;
-      final path = Path()..moveTo(0, yy);
-      for (double x = 0; x < size.width; x += 10) {
-        final bump = (sin((x / size.width * 4 * pi) + (reverse ? -t * 2 * pi : t * 2 * pi)) * 3);
-        path.lineTo(x, yy + bump);
-      }
-      canvas.drawPath(path, p);
-    }
-  }
-  @override
-  bool shouldRepaint(covariant _TelemetryPainter oldDelegate) => oldDelegate.t != t || oldDelegate.color != color;
-}
-
-class _DockSideButton extends StatelessWidget {
-  const _DockSideButton({required this.icon, required this.color, required this.onTap});
-  final IconData icon; final Color color; final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        width: 44, height: 44,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xAA0A1A1E), border: Border.all(color: color.withOpacity(0.6)), boxShadow: [BoxShadow(color: color.withOpacity(0.2), blurRadius: 10)]),
-        child: Icon(icon, color: color, size: 22),
-      ),
-    );
-  }
-}
-
-class _ArcReactorButton extends StatelessWidget {
-  const _ArcReactorButton({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 68, height: 68,
-        margin: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const RadialGradient(colors: [Color(0xFFFFE8A0), StarkColors.gold, Color(0xFF6A5210)]),
-          boxShadow: [BoxShadow(color: StarkColors.gold.withOpacity(0.6), blurRadius: 18, spreadRadius: 1), BoxShadow(color: StarkColors.cyan.withOpacity(0.2), blurRadius: 24, spreadRadius: 4)],
-          border: Border.all(color: const Color(0xFFFFF0B8), width: 2),
-        ),
-        child: Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2), color: const Color(0xAA4A3A10)),
-          child: const Icon(Icons.home_rounded, color: Colors.white, size: 26),
-        ),
       ),
     );
   }

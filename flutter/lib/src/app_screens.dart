@@ -278,8 +278,7 @@ class _AppScreensState extends State<AppScreens> {
           return Opacity(opacity: 0.55 + 0.45*v, child: HudCard(borderColor: StarkColors.danger, glow: true, color: const Color(0x33FF3B30), child: Row(children: [
             const Icon(Icons.warning_amber_rounded, color: StarkColors.danger),
             const SizedBox(width: 10),
-            Expanded(child: Text('⚠️ UNSETTLED BILL ALERT: ${rows.length} completed session(s) unpaid. Last: ${first['patient_name']} (${first['patient_code']}) due $currency${_fmtNum(first['due_amount'])}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700))),
-            if (!isTherapist) TextButton(onPressed: ()=>_go(ScreenId.dues), child: const Text('VIEW', style: TextStyle(color: StarkColors.gold, fontWeight: FontWeight.w800))),
+            Expanded(child: Text('⚠ UNSETTLED BILL ALERT • DUE: $currency${_fmtNum(first['due_amount'])} (${first['patient_code']} ${first['patient_name']}) | COLLECT PAYMENT →', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700))),
           ])));
         });
       },
@@ -292,18 +291,21 @@ class _AppScreensState extends State<AppScreens> {
     final progress = (monthCash / target).clamp(0.0, 1.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       LayoutBuilder(builder: (context, c) {
-        final w = c.maxWidth;
-        final cardW = w >= 700 ? (w - 30) / 4 : (w - 10) / 2;
-        return Wrap(spacing: 10, runSpacing: 10, children: [
-          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S EXPENSE", value: '$currency${_fmtNum(summary['expense'])}', color: StarkColors.danger, icon: Icons.money_off_csred_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: cardW, child: HudMetricCard(label: 'NET PROFIT', value: '$currency${_fmtNum(summary['net'])}', color: StarkColors.cyan, icon: Icons.show_chart_rounded, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: cardW, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.amber, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
+        final gap = 6.0;
+        final cardW = ((c.maxWidth - (gap * 3)) / 4).clamp(72.0, 220.0);
+        return Row(children: [
+          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.cyan, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: gap),
+          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S EXPENSE", value: '$currency${_fmtNum(summary['expense'])}', color: StarkColors.gold, icon: Icons.money_off_csred_outlined, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: gap),
+          SizedBox(width: cardW, child: HudMetricCard(label: 'NET PROFIT', value: '$currency${_fmtNum(summary['net'])}', color: StarkColors.success, icon: Icons.show_chart_rounded, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: gap),
+          SizedBox(width: cardW, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: const Color(0xFFFF5252), icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
         ]);
       }),
       const SizedBox(height: 10),
       HudCard(padding: const EdgeInsets.all(10), borderColor: StarkColors.gold.withOpacity(0.5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children:[const Text('MONTHLY TARGET PROGRESS', style: TextStyle(color: StarkColors.gold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)), const Spacer(), Text('$currency${_fmtNum(monthCash)} / $currency${_fmtNum(monthlyTarget)}', style: const TextStyle(color: StarkColors.muted, fontSize: 10))]),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('DECEMBER TARGET: $currency${_fmtNum(monthlyTarget)} | COLLECTED: $currency${_fmtNum(monthCash)} (${(progress*100).toStringAsFixed(0)}%) | REMAINING DUE: $currency${_fmtNum((monthlyTarget-monthCash).clamp(0, monthlyTarget))}', style: const TextStyle(color: Color(0xFFCFD8DC), fontSize: 9, fontWeight: FontWeight.w500))),
         const SizedBox(height: 8),
         ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: const Color(0xFF183238), valueColor: const AlwaysStoppedAnimation<Color>(StarkColors.gold))),
       ])),
@@ -463,15 +465,17 @@ class _AppScreensState extends State<AppScreens> {
   Widget _numField(TextEditingController c, String label) => TextField(controller: c, keyboardType: TextInputType.number, style: const TextStyle(color: StarkColors.text), decoration: InputDecoration(labelText: label, labelStyle: const TextStyle(color: StarkColors.muted), filled: true, fillColor: const Color(0xFF08161A), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E4A52))), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: StarkColors.cyan))));
 
   Widget _bottomActions({bool showExpense = true}) {
-    return Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-      _actionBtn('+ NEW PATIENT', StarkColors.cyan, () => _go(ScreenId.newPatient)),
-      _actionBtn('⚡ 125 GUIDE', StarkColors.gold, () => _go(ScreenId.guide)),
-      if (showExpense && isAdmin) _actionBtn('+ ADD EXPENSE', StarkColors.amber, _addExpenseDialog),
+    return Row(children: [
+      Expanded(child: _actionBtn('+ NEW PATIENT', StarkColors.cyan, () => _go(ScreenId.newPatient))),
+      const SizedBox(width: 8),
+      Expanded(child: _actionBtn('⚡ 125 GUIDE', StarkColors.gold, () => _go(ScreenId.guide))),
+      const SizedBox(width: 8),
+      Expanded(child: (showExpense && isAdmin) ? _actionBtn('+ ADD EXPENSE', StarkColors.gold, _addExpenseDialog) : _actionBtn('+ ADD EXPENSE', StarkColors.gold.withOpacity(0.35), () {})),
     ]);
   }
 
   Widget _actionBtn(String label, Color color, VoidCallback onTap) {
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14), decoration: BoxDecoration(color: color.withOpacity(0.08), borderRadius: BorderRadius.circular(10), border: Border.all(color: color.withOpacity(0.8)), boxShadow: [BoxShadow(color: color.withOpacity(0.12), blurRadius: 12)]), child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 0.8))));
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(6), child: Container(height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: StarkColors.panel, borderRadius: BorderRadius.circular(6), border: Border.all(color: color, width: 1.5)), child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4))));
   }
 
 
