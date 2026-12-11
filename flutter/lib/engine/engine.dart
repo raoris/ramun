@@ -177,6 +177,7 @@ class ScreenSpec {
     this.telemetry = '',
     this.body = const [],
     this.bottomActions = const [],
+    this.fill = false,
   });
 
   final String id;
@@ -184,6 +185,7 @@ class ScreenSpec {
   final String telemetry;
   final List<NodeSpec> body;
   final List<ActionSpec> bottomActions;
+  final bool fill;
 
   factory ScreenSpec.fromJson(Map<String, dynamic> json) {
     final body = <NodeSpec>[];
@@ -207,6 +209,7 @@ class ScreenSpec {
       telemetry: (json['telemetry'] ?? '').toString(),
       body: body,
       bottomActions: actions,
+      fill: json['fill'] == true,
     );
   }
 }
@@ -259,6 +262,7 @@ class EngineConfig {
           telemetry: spec.telemetry,
           body: spec.body,
           bottomActions: spec.bottomActions,
+          fill: spec.fill,
         );
       });
     }

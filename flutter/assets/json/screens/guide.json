@@ -1,0 +1,8 @@
+{
+  "id": "guide",
+  "title": "125 GUIDE",
+  "fill": true,
+  "body": [
+    { "type": "custom", "name": "guideScreen" }
+  ]
+}

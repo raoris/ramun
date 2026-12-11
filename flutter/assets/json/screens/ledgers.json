@@ -1,0 +1,13 @@
+{
+  "id": "ledgers",
+  "title": "FINANCIAL LEDGERS",
+  "body": [
+    { "type": "title", "text": "INCOME / EXPENSE LEDGERS", "color": "gold" },
+    { "type": "spacer", "height": 10 },
+    { "type": "custom", "name": "ledgersIncome" },
+    { "type": "spacer", "height": 10 },
+    { "type": "custom", "name": "ledgersExpense" },
+    { "type": "spacer", "height": 10 },
+    { "type": "custom", "name": "ledgersActions" }
+  ]
+}

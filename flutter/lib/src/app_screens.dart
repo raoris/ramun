@@ -322,16 +322,47 @@ class _AppScreensState extends State<AppScreens> {
   Widget _body(Map<String,dynamic> summary) {
     switch (screen) {
       case ScreenId.dashboard: return _dashboardRoute(summary);
-      case ScreenId.queue: return _queueScreen();
-      case ScreenId.profile: return _profileScreen();
-      case ScreenId.newPatient: return _newPatientScreen();
-      case ScreenId.guide: return ProtocolGuideScreen(protocols: protocols, onChanged: () async { _refresh(); });
-      case ScreenId.research: return canSeeProfit ? const ResearchExportScreen() : _blocked();
-      case ScreenId.ledgers: return canSeeProfit ? _ledgersScreen() : _blocked();
+      case ScreenId.queue: return _jsonPage('queue', _queueScreen, summary);
+      case ScreenId.profile: return _jsonPage('profile', _profileScreen, summary);
+      case ScreenId.newPatient: return _jsonPage('newPatient', _newPatientScreen, summary);
+      case ScreenId.guide: return _jsonPage('guide', _guideScreen, summary);
+      case ScreenId.research: return canSeeProfit ? _jsonPage('research', _researchScreen, summary) : _blocked();
+      case ScreenId.ledgers: return canSeeProfit ? _jsonPage('ledgers', _ledgersScreen, summary) : _blocked();
       case ScreenId.dues: return canSeeMoney ? _duesRoute() : _blocked();
-      case ScreenId.cashLock: return canSeeProfit ? _cashLockScreen(summary) : _blocked();
+      case ScreenId.cashLock: return canSeeProfit ? _jsonPage('cashLock', () => _cashLockScreen(summary), summary) : _blocked();
     }
   }
+
+  Widget _jsonPage(String id, Widget Function() fallback, Map<String,dynamic> summary) {
+    final spec = _engine.screens[id];
+    if (spec == null) return fallback();
+    return JsonScreen(
+      key: ValueKey('json_${id}_$_tick'),
+      spec: spec,
+      theme: _engine.theme,
+      data: {'currency': currency, 'role': role},
+      dataSource: _jsonDataSource,
+      onMethod: _jsonMethod,
+      onNavigate: (route, _) => _handleNavRoute(route),
+      customBuilders: _pageBuilders(summary),
+    );
+  }
+
+  Map<String, JsonCustomBuilder> _pageBuilders(Map<String,dynamic> summary) => {
+    'queueScreen': (_, __, ___, ____) => _queueScreen(),
+    'profileView': (_, __, ___, ____) => _profileScreen(),
+    'newPatientForm': (_, __, ___, ____) => _newPatientScreen(),
+    'guideScreen': (_, __, ___, ____) => _guideScreen(),
+    'researchScreen': (_, __, ___, ____) => _researchScreen(),
+    'ledgersIncome': (_, __, ___, ____) => _ledgersIncome(),
+    'ledgersExpense': (_, __, ___, ____) => _ledgersExpense(),
+    'ledgersActions': (_, __, ___, ____) => _ledgersActions(),
+    'cashLockCard': (_, __, ___, ____) => _cashLockCard(summary),
+    'cashLockArchive': (_, __, ___, ____) => _cashLockArchive(),
+  };
+
+  Widget _guideScreen() => ProtocolGuideScreen(protocols: protocols, onChanged: () async { _refresh(); });
+  Widget _researchScreen() => const ResearchExportScreen();
 
   Widget _blocked() => const Center(child: Text('Access restricted for this role.', style: TextStyle(color: StarkColors.danger, fontWeight: FontWeight.w700)));
 
@@ -769,31 +800,43 @@ class _AppScreensState extends State<AppScreens> {
     return ListView(children: [
       const HudSectionTitle('INCOME / EXPENSE LEDGERS', color: StarkColors.gold),
       const SizedBox(height: 10),
-      FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allSessions(), builder: (context, snap){
-        final rows = snap.data ?? [];
-        final income = rows.where((r)=> ((r['paid_amount'] as num?)?.toDouble() ?? 0) > 0).toList();
-        return HudCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('INCOME (SESSION PAYMENTS)', style: TextStyle(color: StarkColors.success, fontWeight: FontWeight.w800, fontSize: 12)),
-          const SizedBox(height: 8),
-          ...income.take(100).map((r)=>_ledgerRow('${r['session_date']}  ${r['patient_code']} ${r['patient_name']}', '+$currency${_fmtNum(r['paid_amount'])}', StarkColors.success)),
-          if (income.isEmpty) const Text('No income records.', style: TextStyle(color: StarkColors.muted)),
-        ]));
-      }),
+      _ledgersIncome(),
       const SizedBox(height: 10),
-      FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allExpenses(), builder: (context, snap){
-        final rows = snap.data ?? [];
-        return HudCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('EXPENSES', style: TextStyle(color: StarkColors.danger, fontWeight: FontWeight.w800, fontSize: 12)),
-          const SizedBox(height: 8),
-          ...rows.take(100).map((r)=>_ledgerRow('${r['expense_date']}  ${r['title']} (${r['category']})', '-$currency${_fmtNum(r['amount'])}', StarkColors.danger)),
-          if (rows.isEmpty) const Text('No expense records.', style: TextStyle(color: StarkColors.muted)),
-        ]));
-      }),
+      _ledgersExpense(),
       const SizedBox(height: 10),
-      Wrap(spacing: 10, children: [
-        _actionBtn('RESEARCH EXPORT', StarkColors.gold, ()=>_go(ScreenId.research)),
-        _actionBtn('CASH LOCK ARCHIVE', StarkColors.cyan, ()=>_go(ScreenId.cashLock)),
-      ]),
+      _ledgersActions(),
+    ]);
+  }
+
+  Widget _ledgersIncome() {
+    return FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allSessions(), builder: (context, snap){
+      final rows = snap.data ?? [];
+      final income = rows.where((r)=> ((r['paid_amount'] as num?)?.toDouble() ?? 0) > 0).toList();
+      return HudCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('INCOME (SESSION PAYMENTS)', style: TextStyle(color: StarkColors.success, fontWeight: FontWeight.w800, fontSize: 12)),
+        const SizedBox(height: 8),
+        ...income.take(100).map((r)=>_ledgerRow('${r['session_date']}  ${r['patient_code']} ${r['patient_name']}', '+$currency${_fmtNum(r['paid_amount'])}', StarkColors.success)),
+        if (income.isEmpty) const Text('No income records.', style: TextStyle(color: StarkColors.muted)),
+      ]));
+    });
+  }
+
+  Widget _ledgersExpense() {
+    return FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allExpenses(), builder: (context, snap){
+      final rows = snap.data ?? [];
+      return HudCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('EXPENSES', style: TextStyle(color: StarkColors.danger, fontWeight: FontWeight.w800, fontSize: 12)),
+        const SizedBox(height: 8),
+        ...rows.take(100).map((r)=>_ledgerRow('${r['expense_date']}  ${r['title']} (${r['category']})', '-$currency${_fmtNum(r['amount'])}', StarkColors.danger)),
+        if (rows.isEmpty) const Text('No expense records.', style: TextStyle(color: StarkColors.muted)),
+      ]));
+    });
+  }
+
+  Widget _ledgersActions() {
+    return Wrap(spacing: 10, children: [
+      _actionBtn('RESEARCH EXPORT', StarkColors.gold, ()=>_go(ScreenId.research)),
+      _actionBtn('CASH LOCK ARCHIVE', StarkColors.cyan, ()=>_go(ScreenId.cashLock)),
     ]);
   }
 
@@ -872,29 +915,37 @@ class _AppScreensState extends State<AppScreens> {
   // ---------------- CASH LOCK ----------------
   Widget _cashLockScreen(Map<String,dynamic> summary) {
     return ListView(children: [
-      HudCard(borderColor: StarkColors.gold, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const HudSectionTitle('MIDNIGHT CASH LOCK (12:00 AM AUTO-STYLE MANUAL CLOSE)', color: StarkColors.gold),
-        const SizedBox(height: 8),
-        Text("Today's Cash: $currency${_fmtNum(summary['cash'])}   •   Expense: $currency${_fmtNum(summary['expense'])}   •   Net: $currency${_fmtNum(summary['net'])}", style: const TextStyle(color: StarkColors.text)),
-        const SizedBox(height: 10),
-        ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: StarkColors.gold, foregroundColor: Colors.black), onPressed: () async {
-          await CoreDb.instance.lockCash(cash: (summary['cash'] as num).toDouble(), expense: (summary['expense'] as num).toDouble(), net: (summary['net'] as num).toDouble(), note: 'Manual lock at ${formatStarkDateTime(DateTime.now())}');
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cash lock archived for today.')));
-          _refresh();
-        }, icon: const Icon(Icons.lock), label: const Text('LOCK TODAY\'S CASH')),
-      ])),
+      _cashLockCard(summary),
       const SizedBox(height: 10),
       const HudSectionTitle('ARCHIVED CASH LOCKS'),
       const SizedBox(height: 8),
-      FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.cashLocks(), builder: (context, snap){
-        final rows = snap.data ?? [];
-        if (rows.isEmpty) return const HudCard(child: Text('No cash lock archives yet.', style: TextStyle(color: StarkColors.muted)));
-        return Column(children: rows.map((r)=>Padding(padding: const EdgeInsets.only(bottom:8), child: HudCard(child: Row(children:[
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('${r['lock_date']}', style: const TextStyle(color: StarkColors.gold, fontWeight: FontWeight.w800)), Text('${r['note']}', style: const TextStyle(color: StarkColors.muted, fontSize: 10))])),
-          Text('Net $currency${_fmtNum(r['net_profit'])}', style: const TextStyle(color: StarkColors.success, fontWeight: FontWeight.w900)),
-        ])))).toList());
-      }),
+      _cashLockArchive(),
     ]);
+  }
+
+  Widget _cashLockCard(Map<String,dynamic> summary) {
+    return HudCard(borderColor: StarkColors.gold, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const HudSectionTitle('MIDNIGHT CASH LOCK (12:00 AM AUTO-STYLE MANUAL CLOSE)', color: StarkColors.gold),
+      const SizedBox(height: 8),
+      Text("Today's Cash: $currency${_fmtNum(summary['cash'])}   •   Expense: $currency${_fmtNum(summary['expense'])}   •   Net: $currency${_fmtNum(summary['net'])}", style: const TextStyle(color: StarkColors.text)),
+      const SizedBox(height: 10),
+      ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: StarkColors.gold, foregroundColor: Colors.black), onPressed: () async {
+        await CoreDb.instance.lockCash(cash: (summary['cash'] as num).toDouble(), expense: (summary['expense'] as num).toDouble(), net: (summary['net'] as num).toDouble(), note: 'Manual lock at ${formatStarkDateTime(DateTime.now())}');
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cash lock archived for today.')));
+        _refresh();
+      }, icon: const Icon(Icons.lock), label: const Text('LOCK TODAY\'S CASH')),
+    ]));
+  }
+
+  Widget _cashLockArchive() {
+    return FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.cashLocks(), builder: (context, snap){
+      final rows = snap.data ?? [];
+      if (rows.isEmpty) return const HudCard(child: Text('No cash lock archives yet.', style: TextStyle(color: StarkColors.muted)));
+      return Column(children: rows.map((r)=>Padding(padding: const EdgeInsets.only(bottom:8), child: HudCard(child: Row(children:[
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('${r['lock_date']}', style: const TextStyle(color: StarkColors.gold, fontWeight: FontWeight.w800)), Text('${r['note']}', style: const TextStyle(color: StarkColors.muted, fontSize: 10))])),
+        Text('Net $currency${_fmtNum(r['net_profit'])}', style: const TextStyle(color: StarkColors.success, fontWeight: FontWeight.w900)),
+      ])))).toList());
+    });
   }
 }
 

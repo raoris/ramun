@@ -1,0 +1,8 @@
+{
+  "id": "profile",
+  "title": "PATIENT PROFILE & CASE HUB",
+  "fill": true,
+  "body": [
+    { "type": "custom", "name": "profileView" }
+  ]
+}

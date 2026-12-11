@@ -40,6 +40,9 @@ class JsonScreen extends StatelessWidget {
     if (spec.body.isEmpty) {
       return const Center(child: Text('No JSON screen body defined.', style: TextStyle(color: StarkColors.muted)));
     }
+    if (spec.fill) {
+      return _render(context, spec.body.first, data, actions);
+    }
     return ListView(padding: EdgeInsets.zero, children: [for (final node in spec.body) _render(context, node, data, actions)]);
   }
 

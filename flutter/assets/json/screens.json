@@ -1,4 +1,16 @@
 {
   "version": 1,
-  "screens": ["dues", "dashboard.admin", "dashboard.receptionist", "dashboard.therapist"]
+  "screens": [
+    "dues",
+    "dashboard.admin",
+    "dashboard.receptionist",
+    "dashboard.therapist",
+    "queue",
+    "profile",
+    "newPatient",
+    "guide",
+    "research",
+    "ledgers",
+    "cashLock"
+  ]
 }

@@ -424,6 +424,122 @@
           "height": 14
         }
       ]
+    },
+    "queue": {
+      "id": "queue",
+      "title": "LIVE QUEUE",
+      "fill": true,
+      "body": [
+        {
+          "type": "custom",
+          "name": "queueScreen"
+        }
+      ]
+    },
+    "profile": {
+      "id": "profile",
+      "title": "PATIENT PROFILE & CASE HUB",
+      "fill": true,
+      "body": [
+        {
+          "type": "custom",
+          "name": "profileView"
+        }
+      ]
+    },
+    "newPatient": {
+      "id": "newPatient",
+      "title": "NEW PATIENT",
+      "fill": true,
+      "body": [
+        {
+          "type": "custom",
+          "name": "newPatientForm"
+        }
+      ]
+    },
+    "guide": {
+      "id": "guide",
+      "title": "125 GUIDE",
+      "fill": true,
+      "body": [
+        {
+          "type": "custom",
+          "name": "guideScreen"
+        }
+      ]
+    },
+    "research": {
+      "id": "research",
+      "title": "RESEARCH & ANALYTICS",
+      "fill": true,
+      "body": [
+        {
+          "type": "custom",
+          "name": "researchScreen"
+        }
+      ]
+    },
+    "ledgers": {
+      "id": "ledgers",
+      "title": "FINANCIAL LEDGERS",
+      "body": [
+        {
+          "type": "title",
+          "text": "INCOME / EXPENSE LEDGERS",
+          "color": "gold"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "ledgersIncome"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "ledgersExpense"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "ledgersActions"
+        }
+      ]
+    },
+    "cashLock": {
+      "id": "cashLock",
+      "title": "CASH LOCK ARCHIVE",
+      "body": [
+        {
+          "type": "custom",
+          "name": "cashLockCard"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "title",
+          "text": "ARCHIVED CASH LOCKS"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "cashLockArchive"
+        }
+      ]
     }
   }
 }

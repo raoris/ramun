@@ -1,0 +1,11 @@
+{
+  "id": "cashLock",
+  "title": "CASH LOCK ARCHIVE",
+  "body": [
+    { "type": "custom", "name": "cashLockCard" },
+    { "type": "spacer", "height": 10 },
+    { "type": "title", "text": "ARCHIVED CASH LOCKS" },
+    { "type": "spacer", "height": 8 },
+    { "type": "custom", "name": "cashLockArchive" }
+  ]
+}
