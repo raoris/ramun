@@ -10,6 +10,9 @@ import 'config_service.dart';
 import 'core_db.dart';
 import 'protocol_research.dart';
 import 'stark_hud_shell.dart';
+import 'update_service.dart';
+import '../engine/engine.dart';
+import '../engine/json_screen.dart';
 
 String _fmtNum(Object? v) {
   final d = (v as num?)?.toDouble() ?? 0;
@@ -27,6 +30,7 @@ enum ScreenId { dashboard, queue, profile, newPatient, guide, research, ledgers,
 class _AppScreensState extends State<AppScreens> {
   Map<String, dynamic> config = {};
   List<Map<String, dynamic>> protocols = [];
+  EngineConfig _engine = EngineConfig.empty;
   String role = 'admin';
   ScreenId screen = ScreenId.dashboard;
   Map<String, Object?>? selectedPatient;
@@ -34,11 +38,14 @@ class _AppScreensState extends State<AppScreens> {
   final _searchCtl = TextEditingController();
   bool loaded = false;
   int _tick = 0;
+  final _updates = UpdateService.instance;
+  bool _autoUpdateStarted = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _autoCheckForUpdate();
   }
 
   @override
@@ -46,10 +53,12 @@ class _AppScreensState extends State<AppScreens> {
 
   Future<void> _load({bool forceRefresh = false}) async {
     final cfg = await StarkConfigService().load(forceRefresh: forceRefresh);
+    final engine = await EngineConfig.load();
     final protoRaw = jsonDecode(await rootBundle.loadString('assets/protocols.json')) as List;
     if (!mounted) return;
     setState(() {
       config = cfg;
+      _engine = engine;
       protocols = protoRaw.cast<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
       loaded = true;
     });
@@ -99,7 +108,9 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   Future<void> _switchRole() async {
-    final roles = (config['roles'] as List? ?? []).cast<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+    final roles = _engine.roles.isNotEmpty
+        ? _engine.roles.map((r) => <String, dynamic>{'id': r.id, 'label': r.label, 'pin': r.pin}).toList()
+        : (config['roles'] as List? ?? []).cast<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     final picked = await showDialog<String>(context: context, builder: (ctx) {
       String sel = role; final pin = TextEditingController(); String? err;
       return StatefulBuilder(builder: (ctx, setS) => AlertDialog(
@@ -130,20 +141,77 @@ class _AppScreensState extends State<AppScreens> {
   Future<void> _openMenu() async {
     await showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF0D1D22), shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16)), side: BorderSide(color: StarkColors.cyan)), builder: (ctx){
       Widget item(IconData icon, String label, VoidCallback onTap, {Color color = StarkColors.cyan}) => ListTile(leading: Icon(icon, color: color), title: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)), onTap: (){ Navigator.pop(ctx); onTap(); });
+      final nav = _effectiveNav();
       return SafeArea(child: Padding(padding: const EdgeInsets.all(8), child: Column(mainAxisSize: MainAxisSize.min, children: [
         const ListTile(title: Text('QUICK MENU // NAVIGATION', style: TextStyle(color: StarkColors.gold, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-        item(Icons.dashboard_rounded, 'Dashboard / Home', () => _go(ScreenId.dashboard)),
-        item(Icons.queue_rounded, 'Today\'s Live Queue', () => _go(ScreenId.queue)),
-        item(Icons.menu_book_rounded, '125 Guide', () => _go(ScreenId.guide)),
-        if (isAdmin) item(Icons.science_rounded, 'Research & Analytics Lab', () => _go(ScreenId.research), color: StarkColors.gold),
-        if (canSeeProfit) item(Icons.account_balance_wallet_rounded, 'Financial Ledgers', () => _go(ScreenId.ledgers), color: StarkColors.gold),
-        if (canSeeProfit) item(Icons.lock_clock_rounded, 'Cash Lock Archive', () => _go(ScreenId.cashLock), color: StarkColors.gold),
-        item(Icons.backup_rounded, 'Backup (AES-256 / aspcenter)', _backup),
-        item(Icons.restore_rounded, 'Restore Backup', _restore),
-        item(Icons.system_update_alt_rounded, 'Update OTA Config', _refreshOtaConfig, color: StarkColors.success),
-        item(Icons.switch_account_rounded, 'Switch Role / PIN', _switchRole, color: StarkColors.amber),
+        ...nav.map((n) => item(engineIcon(n.icon), n.label, () => _handleNavRoute(n.route), color: _navColor(n.id))),
       ])));
     });
+  }
+
+  List<NavItem> _effectiveNav() {
+    final visible = _engine.navigation.where((n) => n.visibleFor(role)).toList();
+    if (visible.isNotEmpty) return visible;
+    final fallback = <NavItem>[
+      const NavItem(id: 'dashboard', label: 'Dashboard / Home', route: 'dashboard', icon: 'dashboard', order: 10),
+      const NavItem(id: 'queue', label: "Today's Live Queue", route: 'queue', icon: 'queue', order: 20),
+      const NavItem(id: 'guide', label: '125 Guide', route: 'guide', icon: 'book', order: 30),
+      if (isAdmin) const NavItem(id: 'research', label: 'Research & Analytics Lab', route: 'research', icon: 'science', order: 40),
+      if (canSeeProfit) const NavItem(id: 'ledgers', label: 'Financial Ledgers', route: 'ledgers', icon: 'wallet', order: 50),
+      const NavItem(id: 'backup', label: 'Backup (AES-256 / aspcenter)', route: 'action:backup', icon: 'backup', order: 70),
+      const NavItem(id: 'restore', label: 'Restore Backup', route: 'action:restore', icon: 'restore', order: 80),
+      const NavItem(id: 'otaApp', label: 'Check App Update (Android OTA)', route: 'action:otaApp', icon: 'systemUpdate', order: 100),
+      const NavItem(id: 'otaConfig', label: 'Update OTA Config', route: 'action:otaConfig', icon: 'systemUpdateAlt', order: 90),
+      const NavItem(id: 'role', label: 'Switch Role / PIN', route: 'action:switchRole', icon: 'switchAccount', order: 110),
+    ];
+    fallback.sort((a, b) => a.order.compareTo(b.order));
+    return fallback;
+  }
+
+  Color _navColor(String id) {
+    switch (id) {
+      case 'research':
+      case 'ledgers':
+      case 'cashLock':
+        return StarkColors.gold;
+      case 'otaApp':
+      case 'otaConfig':
+        return StarkColors.success;
+      case 'role':
+        return StarkColors.amber;
+      default:
+        return StarkColors.cyan;
+    }
+  }
+
+  void _handleNavRoute(String route) {
+    if (route.startsWith('action:')) {
+      switch (route.substring(7)) {
+        case 'backup':
+          _backup();
+          return;
+        case 'restore':
+          _restore();
+          return;
+        case 'otaConfig':
+          _refreshOtaConfig();
+          return;
+        case 'otaApp':
+          _checkForUpdate();
+          return;
+        case 'switchRole':
+          _switchRole();
+          return;
+      }
+      return;
+    }
+    final id = route.startsWith('screen:') ? route.substring(7) : route;
+    for (final value in ScreenId.values) {
+      if (value.name == id) {
+        _go(value);
+        return;
+      }
+    }
   }
 
   Future<void> _refreshOtaConfig() async {
@@ -151,6 +219,60 @@ class _AppScreensState extends State<AppScreens> {
     await _load(forceRefresh: true);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTA config refreshed (signed remote if available).')));
+  }
+
+  Future<void> _autoCheckForUpdate() async {
+    if (_autoUpdateStarted) return;
+    _autoUpdateStarted = true;
+    if (!_updates.isAndroid) return;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    final info = await _updates.checkForUpdate();
+    if (!mounted || info == null || !info.available) return;
+    await _promptUpdate(info);
+  }
+
+  Future<void> _checkForUpdate() async {
+    if (!_updates.isAndroid) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('App OTA update is available on Android only.')));
+      return;
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checking for app update...')));
+    final info = await _updates.checkForUpdate();
+    if (!mounted) return;
+    if (info == null || info.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update check failed${info?.error != null ? ': ${info!.error}' : '.'}')));
+      return;
+    }
+    if (!info.available) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Already up to date (build ${info.currentCode}).')));
+      return;
+    }
+    await _promptUpdate(info);
+  }
+
+  Future<void> _promptUpdate(UpdateInfo info) async {
+    final tag = info.latestTag.isEmpty ? 'v1.0.${info.latestCode}' : info.latestTag;
+    final install = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF0D1D22),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: StarkColors.success, width: 1.5)),
+      title: const Text('OTA UPDATE AVAILABLE', style: TextStyle(color: StarkColors.success, fontWeight: FontWeight.w900, fontSize: 16)),
+      content: Text('A new Al-Shefa build $tag is available.\nCurrent build: ${info.currentCode}  →  Latest: ${info.latestCode}\n\nDownload and install now?', style: const TextStyle(color: StarkColors.text, height: 1.4)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('LATER', style: TextStyle(color: StarkColors.muted))),
+        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: StarkColors.success, foregroundColor: Colors.black), onPressed: () => Navigator.pop(ctx, true), child: const Text('UPDATE NOW')),
+      ],
+    ));
+    if (install != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Downloading update...')));
+    final status = await _updates.downloadAndInstall();
+    if (!mounted) return;
+    final message = switch (status) {
+      'install_prompted' => 'Update downloaded. Follow the system prompt to install.',
+      'up_to_date' => 'Already up to date.',
+      _ => 'Update failed: $status',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _backup() async {
@@ -206,7 +328,7 @@ class _AppScreensState extends State<AppScreens> {
       case ScreenId.guide: return ProtocolGuideScreen(protocols: protocols, onChanged: () async { _refresh(); });
       case ScreenId.research: return canSeeProfit ? const ResearchExportScreen() : _blocked();
       case ScreenId.ledgers: return canSeeProfit ? _ledgersScreen() : _blocked();
-      case ScreenId.dues: return canSeeMoney ? _duesScreen() : _blocked();
+      case ScreenId.dues: return canSeeMoney ? _duesRoute() : _blocked();
       case ScreenId.cashLock: return canSeeProfit ? _cashLockScreen(summary) : _blocked();
     }
   }
@@ -634,6 +756,52 @@ class _AppScreensState extends State<AppScreens> {
   Widget _ledgerRow(String left, String right, Color c) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children:[Expanded(child: Text(left, style: const TextStyle(color: StarkColors.text, fontSize: 11))), Text(right, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 11))]));
 
   // ---------------- DUES ----------------
+  Widget _duesRoute() {
+    final spec = _engine.screens['dues'];
+    if (spec == null) return _duesScreen();
+    return JsonScreen(
+      key: ValueKey('json_dues_$_tick'),
+      spec: spec,
+      theme: _engine.theme,
+      data: {'currency': currency, 'role': role},
+      dataSource: _jsonDataSource,
+      onMethod: _jsonMethod,
+      onNavigate: (route, _) => _handleNavRoute(route),
+    );
+  }
+
+  Future<List<Map<String, Object?>>> _jsonDataSource(String source) async {
+    switch (source) {
+      case 'db:dueSessions':
+        return CoreDb.instance.dueSessions();
+      case 'db:unpaidCompletedSessions':
+        return CoreDb.instance.unpaidCompletedSessions();
+      case 'db:todayQueue':
+        return CoreDb.instance.todayQueue();
+      case 'db:allSessions':
+        return CoreDb.instance.allSessions();
+      default:
+        return const <Map<String, Object?>>[];
+    }
+  }
+
+  Future<void> _jsonMethod(String name, Map<String, dynamic> args) async {
+    switch (name) {
+      case 'quickPay':
+        final row = args['row'];
+        if (row is Map) await _quickPay(Map<String, Object?>.from(row));
+        break;
+      case 'collectDue':
+        await CoreDb.instance.collectDue(
+          sessionId: (args['id'] ?? '').toString(),
+          amount: (args['amount'] as num?)?.toDouble() ?? 0,
+          discount: (args['discount'] as num?)?.toDouble() ?? 0,
+        );
+        _refresh();
+        break;
+    }
+  }
+
   Widget _duesScreen() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const HudSectionTitle('OUTSTANDING DUES LIST', color: StarkColors.danger),

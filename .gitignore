@@ -8,3 +8,4 @@ build/
 .externalNativeBuild/
 .cxx/
 captures/
+flutter/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

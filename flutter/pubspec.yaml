@@ -30,6 +30,8 @@ flutter:
   assets:
     - assets/app_config.json
     - assets/protocols.json
+    - assets/json/
+    - assets/json/screens/
 
 hooks:
   user_defines:

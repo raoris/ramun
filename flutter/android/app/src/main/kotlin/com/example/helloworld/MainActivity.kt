@@ -11,10 +11,11 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method == "checkAndInstall") {
-                    updater.checkAndInstall { status -> result.success(status) }
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "checkForUpdate" -> updater.checkForUpdate { info -> result.success(info) }
+                    "downloadAndInstall" -> updater.downloadAndInstall { status -> result.success(status) }
+                    "checkAndInstall" -> updater.checkAndInstall { status -> result.success(status) }
+                    else -> result.notImplemented()
                 }
             }
     }

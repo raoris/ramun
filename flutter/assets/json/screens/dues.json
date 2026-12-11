@@ -1,0 +1,42 @@
+{
+  "id": "dues",
+  "title": "OUTSTANDING DUES",
+  "body": [
+    { "type": "title", "text": "OUTSTANDING DUES LIST", "color": "danger" },
+    { "type": "spacer", "height": 10 },
+    {
+      "type": "list",
+      "source": "db:dueSessions",
+      "empty": "No outstanding dues.",
+      "emptyColor": "success",
+      "item": {
+        "type": "card",
+        "border": "danger",
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "column",
+                "expand": true,
+                "children": [
+                  { "type": "text", "value": "${row.patient_code} • ${row.patient_name}", "weight": "bold" },
+                  { "type": "text", "value": "${row.diagnosis} • Sess #${row.session_no} • ${row.session_date} ${row.session_time}", "color": "muted", "size": 10 }
+                ]
+              },
+              { "type": "spacer", "width": 10 },
+              { "type": "text", "value": "${currency}${row.due_amount}", "color": "danger", "size": 16, "weight": "black" },
+              { "type": "spacer", "width": 10 },
+              {
+                "type": "button",
+                "label": "৳ COLLECT",
+                "color": "gold",
+                "action": { "type": "method", "name": "quickPay", "row": true }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

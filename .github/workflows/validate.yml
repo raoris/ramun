@@ -1,0 +1,58 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate JSON bundle
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys
+
+          paths = sorted(
+              glob.glob('flutter/assets/json/**/*.json', recursive=True)
+              + ['config/app_config.json', 'flutter/assets/app_config.json', 'flutter/assets/protocols.json']
+          )
+          if not paths:
+              print('No JSON files found', file=sys.stderr)
+              sys.exit(1)
+          for path in paths:
+              try:
+                  with open(path, 'r', encoding='utf-8') as handle:
+                      json.load(handle)
+              except Exception as error:
+                  print(f'Invalid JSON: {path}: {error}', file=sys.stderr)
+                  sys.exit(1)
+          print(f'JSON OK ({len(paths)} files)')
+          PY
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: flutter
+        run: flutter analyze
+
+      - name: Test
+        working-directory: flutter
+        run: flutter test

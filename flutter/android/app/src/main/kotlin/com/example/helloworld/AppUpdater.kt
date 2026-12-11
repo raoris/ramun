@@ -17,29 +17,48 @@ class AppUpdater(private val context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun checkAndInstall(onResult: (String) -> Unit) {
+    fun checkForUpdate(onResult: (Map<String, Any?>) -> Unit) {
         Thread {
-            try {
+            val result: Map<String, Any?> = try {
+                val release = fetchLatestRelease()
+                val latestCode = versionCodeFromTag(release.first)
+                mapOf(
+                    "available" to (release.second != null && latestCode > appVersion()),
+                    "latestTag" to release.first,
+                    "latestCode" to latestCode,
+                    "currentCode" to appVersion(),
+                    "releaseUrl" to RELEASES_PAGE
+                )
+            } catch (error: Exception) {
+                mapOf("available" to false, "error" to (error.message ?: "Update check failed"))
+            }
+            Handler(Looper.getMainLooper()).post { onResult(result) }
+        }.start()
+    }
+
+    fun downloadAndInstall(onResult: (String) -> Unit) {
+        Thread {
+            val status = try {
                 val apk = downloadLatestIfNeeded()
-                Handler(Looper.getMainLooper()).post {
-                    val status = if (apk == null) {
-                        "up_to_date"
-                    } else {
-                        try {
-                            promptInstall(apk)
-                            "install_prompted"
-                        } catch (error: Exception) {
-                            "error: ${error.message ?: "Install failed"}"
-                        }
+                if (apk == null) {
+                    "up_to_date"
+                } else {
+                    try {
+                        promptInstall(apk)
+                        "install_prompted"
+                    } catch (error: Exception) {
+                        "error: ${error.message ?: "Install failed"}"
                     }
-                    onResult(status)
                 }
             } catch (error: Exception) {
-                Handler(Looper.getMainLooper()).post {
-                    onResult("error: ${error.message ?: "Update check failed"}")
-                }
+                "error: ${error.message ?: "Update failed"}"
             }
+            Handler(Looper.getMainLooper()).post { onResult(status) }
         }.start()
+    }
+
+    fun checkAndInstall(onResult: (String) -> Unit) {
+        downloadAndInstall(onResult)
     }
 
     fun resumePendingInstall() {
@@ -200,6 +219,7 @@ class AppUpdater(private val context: Context) {
 
     companion object {
         const val RELEASES_URL = "https://api.github.com/repos/raoris/ramun/releases/latest"
+        const val RELEASES_PAGE = "https://github.com/raoris/ramun/releases/latest"
         const val RELEASE_APK_NAME = "app-release.apk"
         const val APK_DIRECTORY = "apks"
         const val APK_NAME = "ramun-update.apk"

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "id": "admin",
+      "label": "ADMIN",
+      "pin": "1234",
+      "allow": ["*"],
+      "hide": []
+    },
+    {
+      "id": "receptionist",
+      "label": "RECEPTIONIST",
+      "pin": "2222",
+      "allow": [
+        "dashboard", "queue", "guide", "dues", "profile", "newPatient",
+        "action:backup", "action:restore", "action:otaConfig", "action:otaApp", "action:switchRole"
+      ],
+      "hide": ["netProfit", "expense", "research"]
+    },
+    {
+      "id": "therapist",
+      "label": "THERAPIST",
+      "pin": "3333",
+      "allow": [
+        "dashboard", "queue", "guide", "profile",
+        "action:otaConfig", "action:otaApp", "action:switchRole"
+      ],
+      "hide": ["money", "bill", "paid", "due", "profit", "expense", "research", "ledgers"]
+    }
+  ]
+}
