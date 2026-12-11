@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'config_service.dart';
 import 'core_db.dart';
 import 'protocol_research.dart';
 import 'stark_hud_shell.dart';
@@ -43,9 +44,10 @@ class _AppScreensState extends State<AppScreens> {
   @override
   void dispose() { _searchCtl.dispose(); super.dispose(); }
 
-  Future<void> _load() async {
-    final cfg = jsonDecode(await rootBundle.loadString('assets/app_config.json')) as Map<String, dynamic>;
+  Future<void> _load({bool forceRefresh = false}) async {
+    final cfg = await StarkConfigService().load(forceRefresh: forceRefresh);
     final protoRaw = jsonDecode(await rootBundle.loadString('assets/protocols.json')) as List;
+    if (!mounted) return;
     setState(() {
       config = cfg;
       protocols = protoRaw.cast<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -138,9 +140,17 @@ class _AppScreensState extends State<AppScreens> {
         if (canSeeProfit) item(Icons.lock_clock_rounded, 'Cash Lock Archive', () => _go(ScreenId.cashLock), color: StarkColors.gold),
         item(Icons.backup_rounded, 'Backup (AES-256 / aspcenter)', _backup),
         item(Icons.restore_rounded, 'Restore Backup', _restore),
+        item(Icons.system_update_alt_rounded, 'Update OTA Config', _refreshOtaConfig, color: StarkColors.success),
         item(Icons.switch_account_rounded, 'Switch Role / PIN', _switchRole, color: StarkColors.amber),
       ])));
     });
+  }
+
+  Future<void> _refreshOtaConfig() async {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checking remote OTA config...')));
+    await _load(forceRefresh: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTA config refreshed (signed remote if available).')));
   }
 
   Future<void> _backup() async {
