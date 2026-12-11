@@ -1,4 +1,4 @@
 {
   "version": 1,
-  "screens": ["dues"]
+  "screens": ["dues", "dashboard.admin", "dashboard.receptionist", "dashboard.therapist"]
 }

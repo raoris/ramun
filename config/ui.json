@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "theme": {
+    "version": 1,
+    "colors": {
+      "bgTop": "#060B14",
+      "bgBottom": "#060B14",
+      "panel": "#0B1424",
+      "cyan": "#00F0FF",
+      "gold": "#E5B84B",
+      "amber": "#FFB300",
+      "danger": "#FF3B30",
+      "success": "#00E676",
+      "text": "#FFFFFF",
+      "muted": "#8FA9B8"
+    }
+  },
+  "roles": [
+    {
+      "id": "admin",
+      "label": "ADMIN",
+      "pin": "1234",
+      "allow": [
+        "*"
+      ],
+      "hide": []
+    },
+    {
+      "id": "receptionist",
+      "label": "RECEPTIONIST",
+      "pin": "2222",
+      "allow": [
+        "dashboard",
+        "queue",
+        "guide",
+        "dues",
+        "profile",
+        "newPatient",
+        "action:backup",
+        "action:restore",
+        "action:otaConfig",
+        "action:otaApp",
+        "action:switchRole"
+      ],
+      "hide": [
+        "netProfit",
+        "expense",
+        "research"
+      ]
+    },
+    {
+      "id": "therapist",
+      "label": "THERAPIST",
+      "pin": "3333",
+      "allow": [
+        "dashboard",
+        "queue",
+        "guide",
+        "profile",
+        "action:otaConfig",
+        "action:otaApp",
+        "action:switchRole"
+      ],
+      "hide": [
+        "money",
+        "bill",
+        "paid",
+        "due",
+        "profit",
+        "expense",
+        "research",
+        "ledgers"
+      ]
+    }
+  ],
+  "navigation": {
+    "version": 1,
+    "items": [
+      {
+        "id": "dashboard",
+        "label": "Dashboard / Home",
+        "icon": "dashboard",
+        "route": "dashboard",
+        "order": 10,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "queue",
+        "label": "Today's Live Queue",
+        "icon": "queue",
+        "route": "queue",
+        "order": 20,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "guide",
+        "label": "125 Guide",
+        "icon": "book",
+        "route": "guide",
+        "order": 30,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "research",
+        "label": "Research & Analytics Lab",
+        "icon": "science",
+        "route": "research",
+        "order": 40,
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "id": "ledgers",
+        "label": "Financial Ledgers",
+        "icon": "wallet",
+        "route": "ledgers",
+        "order": 50,
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "id": "cashLock",
+        "label": "Cash Lock Archive",
+        "icon": "lockClock",
+        "route": "cashLock",
+        "order": 60,
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "id": "backup",
+        "label": "Backup (AES-256 / aspcenter)",
+        "icon": "backup",
+        "route": "action:backup",
+        "order": 70,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "restore",
+        "label": "Restore Backup",
+        "icon": "restore",
+        "route": "action:restore",
+        "order": 80,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "otaConfig",
+        "label": "Update OTA Config",
+        "icon": "systemUpdateAlt",
+        "route": "action:otaConfig",
+        "order": 90,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "otaApp",
+        "label": "Check App Update (Android OTA)",
+        "icon": "systemUpdate",
+        "route": "action:otaApp",
+        "order": 100,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      },
+      {
+        "id": "role",
+        "label": "Switch Role / PIN",
+        "icon": "switchAccount",
+        "route": "action:switchRole",
+        "order": 110,
+        "roles": [
+          "admin",
+          "receptionist",
+          "therapist"
+        ]
+      }
+    ]
+  },
+  "screens": {
+    "dues": {
+      "id": "dues",
+      "title": "OUTSTANDING DUES",
+      "body": [
+        {
+          "type": "title",
+          "text": "OUTSTANDING DUES LIST",
+          "color": "danger"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "list",
+          "source": "db:dueSessions",
+          "empty": "No outstanding dues.",
+          "emptyColor": "success",
+          "item": {
+            "type": "card",
+            "border": "danger",
+            "children": [
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "column",
+                    "expand": true,
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "${row.patient_code} • ${row.patient_name}",
+                        "weight": "bold"
+                      },
+                      {
+                        "type": "text",
+                        "value": "${row.diagnosis} • Sess #${row.session_no} • ${row.session_date} ${row.session_time}",
+                        "color": "muted",
+                        "size": 10
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer",
+                    "width": 10
+                  },
+                  {
+                    "type": "text",
+                    "value": "${currency}${row.due_amount}",
+                    "color": "danger",
+                    "size": 16,
+                    "weight": "black"
+                  },
+                  {
+                    "type": "spacer",
+                    "width": 10
+                  },
+                  {
+                    "type": "button",
+                    "label": "৳ COLLECT",
+                    "color": "gold",
+                    "action": {
+                      "type": "method",
+                      "name": "quickPay",
+                      "row": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dashboard.admin": {
+      "id": "dashboard.admin",
+      "title": "STARK ADMIN CORE",
+      "body": [
+        {
+          "type": "custom",
+          "name": "roleSwitch"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "unsettledAlert"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "financeCards"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "coreRow"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "rushExpense"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "treatedList"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "bottomActions"
+        },
+        {
+          "type": "spacer",
+          "height": 14
+        }
+      ]
+    },
+    "dashboard.receptionist": {
+      "id": "dashboard.receptionist",
+      "title": "RECEPTIONIST DASHBOARD",
+      "body": [
+        {
+          "type": "custom",
+          "name": "roleSwitch"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "unsettledAlert"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "receptionistMetrics"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "treatedList"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "bottomActions"
+        },
+        {
+          "type": "spacer",
+          "height": 14
+        }
+      ]
+    },
+    "dashboard.therapist": {
+      "id": "dashboard.therapist",
+      "title": "THERAPIST CONSOLE",
+      "body": [
+        {
+          "type": "custom",
+          "name": "roleSwitch"
+        },
+        {
+          "type": "spacer",
+          "height": 8
+        },
+        {
+          "type": "custom",
+          "name": "therapistMetrics"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "treatedList"
+        },
+        {
+          "type": "spacer",
+          "height": 10
+        },
+        {
+          "type": "custom",
+          "name": "therapistNote"
+        },
+        {
+          "type": "spacer",
+          "height": 14
+        }
+      ]
+    }
+  }
+}

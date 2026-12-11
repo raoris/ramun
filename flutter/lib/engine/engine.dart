@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../src/ui_ota_service.dart';
+
 class EngineTheme {
   const EngineTheme(this._colors);
   final Map<String, Color> _colors;
@@ -229,9 +231,63 @@ class EngineConfig {
     screens: {},
   );
 
-  static Future<EngineConfig> load({AssetBundle? bundle}) async {
-    final assets = bundle ?? rootBundle;
+  factory EngineConfig.fromBundle(Map<String, dynamic> json) {
+    final themeRaw = json['theme'];
+    final rolesRaw = json['roles'];
+    final navigationRaw = json['navigation'];
+    final screensRaw = json['screens'];
 
+    final roles = rolesRaw is List
+        ? rolesRaw
+            .whereType<Map>()
+            .map((e) => EngineRole.fromJson(Map<String, dynamic>.from(e)))
+            .where((e) => e.id.isNotEmpty)
+            .toList()
+        : <EngineRole>[];
+    final navigation = navigationRaw is Map
+        ? NavigationRegistry.fromJson(Map<String, dynamic>.from(navigationRaw)).items
+        : <NavItem>[];
+    final screens = <String, ScreenSpec>{};
+    if (screensRaw is Map) {
+      screensRaw.forEach((key, value) {
+        if (value is! Map) return;
+        final spec = ScreenSpec.fromJson(Map<String, dynamic>.from(value));
+        final id = spec.id.isEmpty ? key.toString() : spec.id;
+        screens[id] = ScreenSpec(
+          id: id,
+          title: spec.title,
+          telemetry: spec.telemetry,
+          body: spec.body,
+          bottomActions: spec.bottomActions,
+        );
+      });
+    }
+    return EngineConfig(
+      theme: themeRaw is Map
+          ? EngineTheme.fromJson(Map<String, dynamic>.from(themeRaw))
+          : EngineTheme.fallback,
+      roles: roles,
+      navigation: navigation,
+      screens: screens,
+    );
+  }
+
+  EngineConfig mergedOver(EngineConfig fallback) => EngineConfig(
+        theme: theme == EngineTheme.fallback ? fallback.theme : theme,
+        roles: roles.isEmpty ? fallback.roles : roles,
+        navigation: navigation.isEmpty ? fallback.navigation : navigation,
+        screens: {...fallback.screens, ...screens},
+      );
+
+  static Future<EngineConfig> load({AssetBundle? bundle, bool remote = true}) async {
+    final bundled = await _loadBundled(bundle ?? rootBundle);
+    if (!remote) return bundled;
+    final remoteBundle = await UiOtaService().load();
+    if (remoteBundle == null) return bundled;
+    return EngineConfig.fromBundle(remoteBundle).mergedOver(bundled);
+  }
+
+  static Future<EngineConfig> _loadBundled(AssetBundle assets) async {
     Future<Map<String, dynamic>> read(String path) async {
       try {
         final raw = await assets.loadString(path);

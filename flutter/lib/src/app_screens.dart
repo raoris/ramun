@@ -321,7 +321,7 @@ class _AppScreensState extends State<AppScreens> {
 
   Widget _body(Map<String,dynamic> summary) {
     switch (screen) {
-      case ScreenId.dashboard: return isTherapist ? _therapistDashboard(summary) : (isReceptionist ? _receptionistDashboard(summary) : _adminDashboard(summary));
+      case ScreenId.dashboard: return _dashboardRoute(summary);
       case ScreenId.queue: return _queueScreen();
       case ScreenId.profile: return _profileScreen();
       case ScreenId.newPatient: return _newPatientScreen();
@@ -338,6 +338,38 @@ class _AppScreensState extends State<AppScreens> {
   Widget _roleSwitchBar() {
     return InkWell(onTap: _switchRole, child: HudCard(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), borderColor: StarkColors.gold, child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.badge_outlined, color: StarkColors.gold, size: 16), const SizedBox(width: 8), Text('ROLE: $roleLabel ▾', style: const TextStyle(color: StarkColors.gold, fontSize: 11, fontWeight: FontWeight.w800))])));
   }
+
+  // ---------------- DASHBOARD (JSON-driven) ----------------
+  Widget _dashboardRoute(Map<String,dynamic> summary) {
+    final id = isTherapist ? 'dashboard.therapist' : (isReceptionist ? 'dashboard.receptionist' : 'dashboard.admin');
+    final spec = _engine.screens[id];
+    if (spec == null) {
+      return isTherapist ? _therapistDashboard(summary) : (isReceptionist ? _receptionistDashboard(summary) : _adminDashboard(summary));
+    }
+    return JsonScreen(
+      key: ValueKey('json_${id}_$_tick'),
+      spec: spec,
+      theme: _engine.theme,
+      data: {'currency': currency, 'role': role},
+      dataSource: _jsonDataSource,
+      onMethod: _jsonMethod,
+      onNavigate: (route, _) => _handleNavRoute(route),
+      customBuilders: _dashboardBuilders(summary),
+    );
+  }
+
+  Map<String, JsonCustomBuilder> _dashboardBuilders(Map<String,dynamic> summary) => {
+    'roleSwitch': (_, __, ___, ____) => Row(children: [const Expanded(child: SizedBox()), _roleSwitchBar()]),
+    'unsettledAlert': (_, __, ___, ____) => _unsettledAlert(),
+    'financeCards': (_, __, ___, ____) => _financeCards(summary),
+    'coreRow': (_, __, ___, ____) => _coreRow(summary),
+    'rushExpense': (_, __, ___, ____) => _rushHourAndExpense(),
+    'receptionistMetrics': (_, __, ___, ____) => _receptionistMetrics(summary),
+    'therapistMetrics': (_, __, ___, ____) => _therapistMetrics(summary),
+    'treatedList': (_, __, ___, ____) => _todayTreatedList(showPay: !isTherapist, therapistMode: isTherapist),
+    'bottomActions': (_, __, ___, ____) => _bottomActions(showExpense: !isReceptionist),
+    'therapistNote': (_, __, ___, ____) => _therapistNote(),
+  };
 
   // ---------------- ADMIN DASHBOARD ----------------
   Widget _adminDashboard(Map<String,dynamic> summary) {
@@ -365,11 +397,7 @@ class _AppScreensState extends State<AppScreens> {
       const SizedBox(height: 8),
       _unsettledAlert(),
       const SizedBox(height: 8),
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-        SizedBox(width: 180, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.danger, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
-        SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S QUEUE", value: '${summary['queueCount'] ?? 0}', color: StarkColors.gold, icon: Icons.queue_rounded, onTap: ()=>_go(ScreenId.queue))),
-      ]),
+      _receptionistMetrics(summary),
       const SizedBox(height: 10),
       _todayTreatedList(showPay: true),
       const SizedBox(height: 10),
@@ -378,25 +406,41 @@ class _AppScreensState extends State<AppScreens> {
     ]);
   }
 
+  Widget _receptionistMetrics(Map<String,dynamic> summary) {
+    return Wrap(spacing: 10, runSpacing: 10, children: [
+      SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
+      SizedBox(width: 180, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.danger, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
+      SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S QUEUE", value: '${summary['queueCount'] ?? 0}', color: StarkColors.gold, icon: Icons.queue_rounded, onTap: ()=>_go(ScreenId.queue))),
+    ]);
+  }
+
   Widget _therapistDashboard(Map<String,dynamic> summary) {
     return ListView(children: [
       Row(children: [Expanded(child: const SizedBox()), _roleSwitchBar()]),
       const SizedBox(height: 8),
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        SizedBox(width: 200, child: HudMetricCard(label: "TODAY'S PATIENTS", value: '${summary['todayCount'] ?? 0}', color: StarkColors.gold, icon: Icons.monitor_heart_outlined, onTap: ()=>_go(ScreenId.queue))),
-        SizedBox(width: 200, child: HudMetricCard(label: "QUEUE WAITING", value: '${summary['waiting'] ?? 0}', color: StarkColors.cyan, icon: Icons.people_outline, onTap: ()=>_go(ScreenId.queue))),
-      ]),
+      _therapistMetrics(summary),
       const SizedBox(height: 10),
       _todayTreatedList(showPay: false, therapistMode: true),
       const SizedBox(height: 10),
-      HudCard(borderColor: StarkColors.cyan, child: Row(children: [
-        const Icon(Icons.info_outline, color: StarkColors.cyan),
-        const SizedBox(width: 8),
-        const Expanded(child: Text('Therapist mode: billing/money hidden. Complete sessions from patient profile.', style: TextStyle(color: StarkColors.text, fontSize: 12))),
-        OutlinedButton(onPressed: ()=>_go(ScreenId.guide), style: OutlinedButton.styleFrom(foregroundColor: StarkColors.gold, side: const BorderSide(color: StarkColors.gold)), child: const Text('⚡ 125 GUIDE'))
-      ])),
+      _therapistNote(),
       const SizedBox(height: 14),
     ]);
+  }
+
+  Widget _therapistMetrics(Map<String,dynamic> summary) {
+    return Wrap(spacing: 10, runSpacing: 10, children: [
+      SizedBox(width: 200, child: HudMetricCard(label: "TODAY'S PATIENTS", value: '${summary['todayCount'] ?? 0}', color: StarkColors.gold, icon: Icons.monitor_heart_outlined, onTap: ()=>_go(ScreenId.queue))),
+      SizedBox(width: 200, child: HudMetricCard(label: "QUEUE WAITING", value: '${summary['waiting'] ?? 0}', color: StarkColors.cyan, icon: Icons.people_outline, onTap: ()=>_go(ScreenId.queue))),
+    ]);
+  }
+
+  Widget _therapistNote() {
+    return HudCard(borderColor: StarkColors.cyan, child: Row(children: [
+      const Icon(Icons.info_outline, color: StarkColors.cyan),
+      const SizedBox(width: 8),
+      const Expanded(child: Text('Therapist mode: billing/money hidden. Complete sessions from patient profile.', style: TextStyle(color: StarkColors.text, fontSize: 12))),
+      OutlinedButton(onPressed: ()=>_go(ScreenId.guide), style: OutlinedButton.styleFrom(foregroundColor: StarkColors.gold, side: const BorderSide(color: StarkColors.gold)), child: const Text('⚡ 125 GUIDE'))
+    ]));
   }
 
   Widget _unsettledAlert() {

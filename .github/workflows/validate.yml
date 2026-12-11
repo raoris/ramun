@@ -24,7 +24,7 @@ jobs:
 
           paths = sorted(
               glob.glob('flutter/assets/json/**/*.json', recursive=True)
-              + ['config/app_config.json', 'flutter/assets/app_config.json', 'flutter/assets/protocols.json']
+              + ['config/app_config.json', 'config/ui.json', 'flutter/assets/app_config.json', 'flutter/assets/protocols.json']
           )
           if not paths:
               print('No JSON files found', file=sys.stderr)
