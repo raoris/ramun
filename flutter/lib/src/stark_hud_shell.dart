@@ -74,7 +74,7 @@ class StarkHudShell extends StatelessWidget {
             children: [
               _TopHeader(screenName: screenName, roleLabel: roleLabel, now: now, syncLabel: syncLabel),
               Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 10, 0), child: body)),
-              _BottomDock(onMenu: onMenu, onHome: onHome, onBack: onBack, telemetry: telemetry),
+              SafeArea(top: false, child: _BottomDock(onMenu: onMenu, onHome: onHome, onBack: onBack, telemetry: telemetry)),
             ],
           ),
         ),
@@ -97,14 +97,14 @@ class _TopHeader extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            height: 44,
+            height: 46,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text('AL-SHEFA', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0)),
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('AL-SHEFA', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0))),
                   ),
                 ),
                 Expanded(
@@ -113,14 +113,14 @@ class _TopHeader extends StatelessWidget {
                     children: [
                       Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: StarkColors.cyan.withOpacity(0.6)), color: Colors.black)),
                       const SizedBox(height: 2),
-                      const Text('PHYSIOTHERAPY', textAlign: TextAlign.center, style: TextStyle(color: StarkColors.text, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 3.0)),
+                      const FittedBox(fit: BoxFit.scaleDown, child: Text('PHYSIOTHERAPY', textAlign: TextAlign.center, style: TextStyle(color: StarkColors.gold, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2.2))),
                     ],
                   ),
                 ),
                 const Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: Text('CENTER', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0)),
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text('CENTER', style: TextStyle(color: StarkColors.cyan, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 2.0))),
                   ),
                 ),
               ],
@@ -330,9 +330,10 @@ class HudSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Icon(Icons.chevron_right, color: color, size: 16),
-      const SizedBox(width: 4),
+      Container(width: 3, height: 14, color: color),
+      const SizedBox(width: 8),
       Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+      Container(width: 24, height: 1, color: color.withOpacity(0.5)),
     ]);
   }
 }
@@ -347,7 +348,7 @@ class HudMetricCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: color, size: 16), const Spacer(), Icon(Icons.north_east, color: color.withOpacity(0.6), size: 12)]),
         const SizedBox(height: 10),
-        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w900)),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w900))),
         const SizedBox(height: 4),
         Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: StarkColors.muted, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
       ]),

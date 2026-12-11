@@ -291,12 +291,16 @@ class _AppScreensState extends State<AppScreens> {
     final target = monthlyTarget <= 0 ? 1 : monthlyTarget;
     final progress = (monthCash / target).clamp(0.0, 1.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        SizedBox(width: 170, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-        SizedBox(width: 170, child: HudMetricCard(label: "TODAY'S EXPENSE", value: '$currency${_fmtNum(summary['expense'])}', color: StarkColors.danger, icon: Icons.money_off_csred_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-        SizedBox(width: 170, child: HudMetricCard(label: 'NET PROFIT', value: '$currency${_fmtNum(summary['net'])}', color: StarkColors.cyan, icon: Icons.show_chart_rounded, onTap: ()=>_go(ScreenId.ledgers))),
-        SizedBox(width: 170, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.amber, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
-      ]),
+      LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth;
+        final cardW = w >= 700 ? (w - 30) / 4 : (w - 10) / 2;
+        return Wrap(spacing: 10, runSpacing: 10, children: [
+          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S EXPENSE", value: '$currency${_fmtNum(summary['expense'])}', color: StarkColors.danger, icon: Icons.money_off_csred_outlined, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: cardW, child: HudMetricCard(label: 'NET PROFIT', value: '$currency${_fmtNum(summary['net'])}', color: StarkColors.cyan, icon: Icons.show_chart_rounded, onTap: ()=>_go(ScreenId.ledgers))),
+          SizedBox(width: cardW, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.amber, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
+        ]);
+      }),
       const SizedBox(height: 10),
       HudCard(padding: const EdgeInsets.all(10), borderColor: StarkColors.gold.withOpacity(0.5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children:[const Text('MONTHLY TARGET PROGRESS', style: TextStyle(color: StarkColors.gold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)), const Spacer(), Text('$currency${_fmtNum(monthCash)} / $currency${_fmtNum(monthlyTarget)}', style: const TextStyle(color: StarkColors.muted, fontSize: 10))]),
@@ -370,10 +374,14 @@ class _AppScreensState extends State<AppScreens> {
 
   Widget _todayTreatedList({required bool showPay, bool therapistMode = false}) {
     return HudCard(borderColor: StarkColors.cyan, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Expanded(child: HudSectionTitle("TODAY'S TREATED PATIENTS")),
-        SizedBox(width: 280, child: TextField(controller: _searchCtl, onChanged: (v)=>setState(()=>search=v), style: const TextStyle(color: StarkColors.text, fontSize: 12), decoration: InputDecoration(hintText: '🔍 Search ID / Name / Phone...', hintStyle: const TextStyle(color: StarkColors.muted, fontSize: 11), isDense: true, filled: true, fillColor: const Color(0xFF08161A), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E4A52))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: StarkColors.cyan))))),
-      ]),
+      LayoutBuilder(builder: (context, c) {
+        final wide = c.maxWidth > 520;
+        final searchField = TextField(controller: _searchCtl, onChanged: (v)=>setState(()=>search=v), style: const TextStyle(color: StarkColors.text, fontSize: 12), decoration: InputDecoration(hintText: '🔍 Search ID / Name / Phone...', hintStyle: const TextStyle(color: StarkColors.muted, fontSize: 11), isDense: true, filled: true, fillColor: const Color(0xFF08161A), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E4A52))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: StarkColors.cyan))));
+        if (wide) {
+          return Row(children: [const Expanded(child: HudSectionTitle("TODAY'S TREATED PATIENTS")), SizedBox(width: 280, child: searchField)]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const HudSectionTitle("TODAY'S TREATED PATIENTS"), const SizedBox(height: 8), searchField]);
+      }),
       const SizedBox(height: 10),
       FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allSessions(), builder: (context, snap){
         final rows = (snap.data ?? []).where((r)=>(r['completed'] as int? ?? 0)==1).toList();
