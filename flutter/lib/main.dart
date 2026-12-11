@@ -1,15 +1,17 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
-import 'src/app_engine.dart';
+import 'src/app_screens.dart';
 import 'src/core_db.dart';
-import 'src/theme_hud_papyrus.dart';
+import 'src/stark_hud_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   } else if (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.linux) {
@@ -17,19 +19,24 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfi;
   }
   await CoreDb.instance.init();
-  runApp(const AlShefaApp());
+  runApp(const AlShefaStarkApp());
 }
 
-class AlShefaApp extends StatelessWidget {
-  const AlShefaApp({super.key});
+class AlShefaStarkApp extends StatelessWidget {
+  const AlShefaStarkApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Al-Shefa Physiotherapy Center',
       debugShowCheckedModeBanner: false,
-      theme: buildHudPapyrusTheme(),
-      home: const AppEngine(),
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: StarkColors.bgTop,
+        colorScheme: const ColorScheme.dark(primary: StarkColors.cyan, secondary: StarkColors.gold, surface: StarkColors.panel, error: StarkColors.danger),
+        useMaterial3: true,
+      ),
+      home: const AppScreens(),
     );
   }
 }

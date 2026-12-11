@@ -1,40 +1,51 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:pointycastle/export.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CoreDb {
   CoreDb._();
   static final CoreDb instance = CoreDb._();
   Database? _db;
-
-  Database get db {
-    final d = _db;
-    if (d == null) throw StateError('Database not initialized');
-    return d;
-  }
+  Database get db => _db ?? (throw StateError('DB not initialized'));
 
   Future<void> init() async {
     if (_db != null) return;
     if (kIsWeb) {
-      _db = await databaseFactory.openDatabase(
-        'alshefa.db',
-        options: OpenDatabaseOptions(version: 1, onCreate: _onCreate),
-      );
+      _db = await databaseFactory.openDatabase('alshefa_stark.db', options: OpenDatabaseOptions(version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade));
       return;
     }
     if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
       final base = await getDatabasesPath();
-      _db = await openDatabase('$base/alshefa.db', version: 1, onCreate: _onCreate);
+      _db = await openDatabase('$base/alshefa_stark.db', version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
       return;
     }
-    _db = await openDatabase('alshefa.db', version: 1, onCreate: _onCreate);
+    _db = await openDatabase('alshefa_stark.db', version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+  }
+
+  Future<void> _onConfigure(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    await _createV1(db);
+    await _seed(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 1) {
+      await _createV1(db);
+      await _seed(db);
+    }
+    // Future migrations: add tables/columns here without deleting data.
+  }
+
+  Future<void> _createV1(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE patients(
+      CREATE TABLE IF NOT EXISTS patients(
         id TEXT PRIMARY KEY,
         patient_code TEXT NOT NULL UNIQUE,
         name TEXT NOT NULL,
@@ -43,515 +54,313 @@ class CoreDb {
         phone TEXT NOT NULL,
         address TEXT NOT NULL,
         diagnosis TEXT NOT NULL,
-        referred_by TEXT NOT NULL,
-        registration_fee REAL NOT NULL,
-        regular_fee REAL NOT NULL,
+        protocol_code TEXT NOT NULL,
         notes TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE visits_queue(
+      CREATE TABLE IF NOT EXISTS visits_queue(
         id TEXT PRIMARY KEY,
         patient_id TEXT NOT NULL,
         patient_code TEXT NOT NULL,
         patient_name TEXT NOT NULL,
         visit_date TEXT NOT NULL,
+        visit_time TEXT NOT NULL,
         status TEXT NOT NULL,
-        is_rush INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE treatment_sessions(
+      CREATE TABLE IF NOT EXISTS treatment_sessions(
         id TEXT PRIMARY KEY,
         patient_id TEXT NOT NULL,
         patient_code TEXT NOT NULL,
         patient_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
         diagnosis TEXT NOT NULL,
-        protocol_id TEXT NOT NULL,
+        protocol_code TEXT NOT NULL,
+        session_no INTEGER NOT NULL,
         session_date TEXT NOT NULL,
+        session_time TEXT NOT NULL,
         vas_pain INTEGER NOT NULL,
         recovery_percent INTEGER NOT NULL,
-        rom_notes TEXT NOT NULL,
-        modality TEXT NOT NULL,
-        therapist TEXT NOT NULL,
-        completed INTEGER NOT NULL DEFAULT 0,
-        fee_amount REAL NOT NULL,
+        pain_area TEXT NOT NULL,
+        clinical_notes TEXT NOT NULL,
+        bill_amount REAL NOT NULL,
+        paid_amount REAL NOT NULL,
+        due_amount REAL NOT NULL,
+        discount_amount REAL NOT NULL,
         payment_status TEXT NOT NULL,
-        notes TEXT NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0,
+        therapist TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE financial_ledger(
+      CREATE TABLE IF NOT EXISTS expenses(
         id TEXT PRIMARY KEY,
-        patient_id TEXT NOT NULL,
-        patient_code TEXT NOT NULL,
-        patient_name TEXT NOT NULL,
-        type TEXT NOT NULL,
-        description TEXT NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
         amount REAL NOT NULL,
-        method TEXT NOT NULL,
-        status TEXT NOT NULL,
-        session_id TEXT NOT NULL,
+        expense_date TEXT NOT NULL,
         created_at TEXT NOT NULL,
-        settled_at TEXT NOT NULL
+        notes TEXT NOT NULL
       )
     ''');
     await db.execute('''
-      CREATE TABLE custom_protocols(
+      CREATE TABLE IF NOT EXISTS cash_locks(
         id TEXT PRIMARY KEY,
+        lock_date TEXT NOT NULL UNIQUE,
+        total_cash REAL NOT NULL,
+        total_expense REAL NOT NULL,
+        net_profit REAL NOT NULL,
+        locked_at TEXT NOT NULL,
+        note TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS custom_protocols(
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
         name_en TEXT NOT NULL,
         name_bn TEXT NOT NULL,
-        diagnosis_key TEXT NOT NULL,
         payload_json TEXT NOT NULL,
         image_path TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
     ''');
-    await db.execute('''
-      CREATE TABLE research_analytics(
-        id TEXT PRIMARY KEY,
-        patient_id TEXT NOT NULL,
-        diagnosis TEXT NOT NULL,
-        protocol_id TEXT NOT NULL,
-        modality TEXT NOT NULL,
-        pain_before INTEGER NOT NULL,
-        pain_after INTEGER NOT NULL,
-        recovery_percent INTEGER NOT NULL,
-        sessions_count INTEGER NOT NULL,
-        age INTEGER NOT NULL,
-        gender TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      )
-    ''');
-    await db.execute('CREATE INDEX idx_patients_code ON patients(patient_code)');
-    await db.execute('CREATE INDEX idx_queue_date ON visits_queue(visit_date)');
-    await db.execute('CREATE INDEX idx_sessions_patient ON treatment_sessions(patient_id)');
-    await db.execute('CREATE INDEX idx_ledger_patient ON financial_ledger(patient_id)');
-    await db.execute('CREATE INDEX idx_ledger_status ON financial_ledger(status)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_patients_code ON patients(patient_code)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_queue_date ON visits_queue(visit_date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_patient ON treatment_sessions(patient_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_date ON treatment_sessions(session_date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_payment ON treatment_sessions(payment_status)');
   }
 
-  String newId() {
-    final ms = DateTime.now().microsecondsSinceEpoch;
-    final r = Random().nextInt(0xFFFFFF).toRadixString(16).padLeft(6, '0');
-    return '$ms$r';
-  }
-
-  String todayKey([DateTime? d]) {
-    final now = d ?? DateTime.now();
-    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  }
-
+  String newId() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(9999).toString().padLeft(4, '0')}';
+  String todayKey([DateTime? d]) { final n=d??DateTime.now(); return '${n.year.toString().padLeft(4,'0')}-${n.month.toString().padLeft(2,'0')}-${n.day.toString().padLeft(2,'0')}'; }
   String nowIso() => DateTime.now().toIso8601String();
-
-  Future<String> nextPatientCode() async {
-    final rows = await db.rawQuery('SELECT COUNT(*) as c FROM patients');
-    final count = (rows.first['c'] as int?) ?? 0;
-    final next = count + 1;
-    return 'AL-P-${next.toString().padLeft(3, '0')}';
+  String nowTimeLabel([DateTime? d]) {
+    final n=d??DateTime.now();
+    final h=n.hour%12==0?12:n.hour%12; final mm=n.minute.toString().padLeft(2,'0'); final am=n.hour>=12?'PM':'AM';
+    return '${h.toString().padLeft(2,'0')}:$mm $am';
   }
 
-  // ---------- Patients ----------
-  Future<Map<String, Object?>> createPatient({
-    required String name,
-    required int age,
-    required String gender,
-    required String phone,
-    required String address,
-    required String diagnosis,
-    required String referredBy,
-    required double registrationFee,
-    required double regularFee,
-    required String notes,
-  }) async {
-    final code = await nextPatientCode();
-    final row = <String, Object?>{
-      'id': newId(),
-      'patient_code': code,
-      'name': name.trim(),
-      'age': age,
-      'gender': gender,
-      'phone': phone.trim(),
-      'address': address.trim(),
-      'diagnosis': diagnosis.trim(),
-      'referred_by': referredBy.trim(),
-      'registration_fee': registrationFee,
-      'regular_fee': regularFee,
-      'notes': notes.trim(),
-      'created_at': nowIso(),
-    };
+  Future<void> _seed(DatabaseExecutor db) async {
+    final existing = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0;
+    if (existing > 0) return;
+    final now = DateTime.now();
+    final samples = [
+      ['AL-101','Rahim Uddin',52,'Male','01711-223344','Mirpur, Dhaka','Lumbar Spondylosis','P-02'],
+      ['AL-102','Ayesha Begum',45,'Female','01822-334455','Dhanmondi, Dhaka','Frozen Shoulder','P-06'],
+      ['AL-103','Kamal Hossain',60,'Male','01933-445566','Uttara, Dhaka','Stroke Foot Drop','P-04'],
+      ['AL-104','Nusrat Jahan',34,'Female','01644-556677','Mohammadpur, Dhaka','Sciatica / Lumbar Radiculopathy','P-03'],
+      ['AL-105','Abdul Karim',67,'Male','01555-667788','Badda, Dhaka','Knee Osteoarthritis','P-09'],
+    ];
+    for (var i=0;i<samples.length;i++) {
+      final s=samples[i];
+      final created = now.subtract(Duration(days: 6-i)).toIso8601String();
+      await db.insert('patients', {
+        'id': newId(),'patient_code':s[0],'name':s[1],'age':s[2],'gender':s[3],'phone':s[4],'address':s[5],'diagnosis':s[6],'protocol_code':s[7],'notes':'Seeded sample patient','created_at':created,
+      });
+    }
+    // realistic sessions: some paid, some due, one completed unpaid (alert), one follow-up candidate
+    final patients = await db.query('patients', orderBy: 'patient_code ASC');
+    int iFor(int d)=> (d%8);
+    Future<void> addSession(Map<String,Object?> p, int daysAgo, int sessionNo, int vas, int rec, double bill, double paid, bool completed, String area) async {
+      final dt = now.subtract(Duration(days: daysAgo));
+      final due = (bill - paid - 0).clamp(0, 999999).toDouble();
+      await db.insert('treatment_sessions', {
+        'id': newId(),'patient_id':p['id'],'patient_code':p['patient_code'],'patient_name':p['name'],'phone':p['phone'],'diagnosis':p['diagnosis'],'protocol_code':p['protocol_code'],
+        'session_no':sessionNo,'session_date':todayKey(dt),'session_time':nowTimeLabel(DateTime(dt.year,dt.month,dt.day,10+iFor(daysAgo),30)),'vas_pain':vas,'recovery_percent':rec,'pain_area':area,
+        'clinical_notes': completed ? 'Session completed. Progress monitored.' : 'Planned session.','bill_amount':bill,'paid_amount':paid,'due_amount':due,'discount_amount':0,
+        'payment_status': due<=0 ? 'paid' : (paid>0 ? 'partial':'unpaid'),'completed': completed?1:0,'therapist':'THERAPIST','created_at':dt.toIso8601String(),
+      });
+    }
+    if (patients.length>=5) {
+      await addSession(patients[0], 0, 3, 5, 55, 300, 300, true, 'Lumbar');
+      await addSession(patients[1], 0, 2, 6, 40, 300, 0, true, 'Shoulder Right'); // unpaid completed -> alert
+      await addSession(patients[2], 1, 5, 4, 65, 300, 200, true, 'Ankle Right');
+      await addSession(patients[3], 0, 1, 7, 25, 500, 500, true, 'Lumbar/Leg');
+      await addSession(patients[4], 5, 2, 6, 35, 300, 300, true, 'Knee Both'); // follow-up >3 days
+      // queue today
+      for (final idx in [0,1,3]) {
+        final p = patients[idx];
+        await db.insert('visits_queue', {'id':newId(),'patient_id':p['id'],'patient_code':p['patient_code'],'patient_name':p['name'],'visit_date':todayKey(now),'visit_time':nowTimeLabel(DateTime(now.year,now.month,now.day,10+idx,0)),'status': idx==0?'done':'waiting','created_at':now.toIso8601String()});
+      }
+    }
+    await db.insert('expenses', {'id':newId(),'title':'Electricity Bill','category':'Utility','amount':800.0,'expense_date':todayKey(now),'created_at':now.toIso8601String(),'notes':'Daily/utility expense'});
+    await db.insert('expenses', {'id':newId(),'title':'Cotton & Gel','category':'Supplies','amount':250.0,'expense_date':todayKey(now),'created_at':now.toIso8601String(),'notes':'Clinic supplies'});
+  }
+
+  // Patients
+  Future<List<Map<String,Object?>>> listPatients({String q=''}) async {
+    if (q.trim().isEmpty) return db.query('patients', orderBy: 'created_at DESC');
+    final s='%${q.trim().toLowerCase()}%';
+    return db.rawQuery("SELECT * FROM patients WHERE lower(name) LIKE ? OR lower(patient_code) LIKE ? OR lower(phone) LIKE ? OR lower(diagnosis) LIKE ? ORDER BY created_at DESC",[s,s,s,s]);
+  }
+  Future<Map<String,Object?>?> getPatient(String id) async { final r=await db.query('patients', where:'id=?', whereArgs:[id], limit:1); return r.isEmpty?null:r.first; }
+  Future<String> nextPatientCode() async { final n=Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0; return 'AL-${(101+n).toString()}'; }
+  Future<Map<String,Object?>> createPatient({required String name,required int age,required String gender,required String phone,required String address,required String diagnosis,required String protocolCode,required String notes}) async {
+    final row = {'id':newId(),'patient_code':await nextPatientCode(),'name':name.trim(),'age':age,'gender':gender,'phone':phone.trim(),'address':address.trim(),'diagnosis':diagnosis.trim(),'protocol_code':protocolCode,'notes':notes.trim(),'created_at':nowIso()};
     await db.insert('patients', row);
-    // initial registration charge (unsettled by default? registration fee is due on creation)
-    await db.insert('financial_ledger', {
-      'id': newId(),
-      'patient_id': row['id'],
-      'patient_code': code,
-      'patient_name': row['name'],
-      'type': 'charge',
-      'description': 'Registration Fee',
-      'amount': registrationFee,
-      'method': '',
-      'status': 'unpaid',
-      'session_id': '',
-      'created_at': nowIso(),
-      'settled_at': '',
-    });
     return row;
   }
 
-  Future<List<Map<String, Object?>>> listPatients({String query = ''}) async {
-    if (query.trim().isEmpty) {
-      return db.query('patients', orderBy: 'created_at DESC');
-    }
-    final q = '%${query.trim().toLowerCase()}%';
-    return db.rawQuery(
-      '''SELECT * FROM patients
-         WHERE lower(name) LIKE ? OR lower(patient_code) LIKE ? OR lower(phone) LIKE ? OR lower(diagnosis) LIKE ?
-         ORDER BY created_at DESC''',
-      [q, q, q, q],
-    );
+  // Queue
+  Future<void> addToQueue(Map<String,Object?> p) async {
+    await db.insert('visits_queue', {'id':newId(),'patient_id':p['id'],'patient_code':p['patient_code'],'patient_name':p['name'],'visit_date':todayKey(),'visit_time':nowTimeLabel(),'status':'waiting','created_at':nowIso()});
   }
+  Future<List<Map<String,Object?>>> todayQueue() => db.query('visits_queue', where:'visit_date=?', whereArgs:[todayKey()], orderBy:'created_at ASC');
+  Future<void> updateQueueStatus(String id, String status) => db.update('visits_queue', {'status':status}, where:'id=?', whereArgs:[id]);
 
-  Future<Map<String, Object?>?> getPatient(String id) async {
-    final rows = await db.query('patients', where: 'id = ?', whereArgs: [id], limit: 1);
-    return rows.isEmpty ? null : rows.first;
-  }
+  // Sessions / billing
+  Future<List<Map<String,Object?>>> sessionsForPatient(String patientId) => db.query('treatment_sessions', where:'patient_id=?', whereArgs:[patientId], orderBy:'created_at DESC');
+  Future<List<Map<String,Object?>>> todaySessions() => db.query('treatment_sessions', where:'session_date=?', whereArgs:[todayKey()], orderBy:'created_at DESC');
+  Future<List<Map<String,Object?>>> allSessions() => db.query('treatment_sessions', orderBy:'created_at DESC');
+  Future<List<Map<String,Object?>>> unpaidCompletedSessions() => db.rawQuery("SELECT * FROM treatment_sessions WHERE completed=1 AND due_amount>0 ORDER BY created_at DESC");
+  Future<List<Map<String,Object?>>> dueSessions() => db.rawQuery("SELECT * FROM treatment_sessions WHERE due_amount>0 ORDER BY created_at DESC");
 
-  Future<void> updatePatient(String id, Map<String, Object?> values) async {
-    await db.update('patients', values, where: 'id = ?', whereArgs: [id]);
-  }
-
-  // ---------- Queue ----------
-  Future<void> addToQueue({
-    required Map<String, Object?> patient,
-    required bool isRush,
-  }) async {
-    await db.insert('visits_queue', {
-      'id': newId(),
-      'patient_id': patient['id'],
-      'patient_code': patient['patient_code'],
-      'patient_name': patient['name'],
-      'visit_date': todayKey(),
-      'status': 'waiting',
-      'is_rush': isRush ? 1 : 0,
-      'created_at': nowIso(),
-    });
-  }
-
-  Future<List<Map<String, Object?>>> todayQueue() async {
-    return db.query('visits_queue', where: 'visit_date = ?', whereArgs: [todayKey()], orderBy: 'is_rush DESC, created_at ASC');
-  }
-
-  Future<List<Map<String, Object?>>> queueForPatient(String patientId) async {
-    return db.query('visits_queue', where: 'patient_id = ?', whereArgs: [patientId], orderBy: 'created_at DESC');
-  }
-
-  Future<void> updateQueueStatus(String id, String status) async {
-    await db.update('visits_queue', {'status': status}, where: 'id = ?', whereArgs: [id]);
-  }
-
-  // ---------- Sessions / Treatment ----------
-  Future<Map<String, Object?>> createSession({
-    required Map<String, Object?> patient,
-    required String protocolId,
-    required String modality,
-    required String therapist,
-    required int vasPain,
-    required int recoveryPercent,
-    required String romNotes,
-    required String notes,
-    required bool completed,
-  }) async {
-    final fee = (patient['regular_fee'] as num?)?.toDouble() ?? 250;
-    final row = <String, Object?>{
-      'id': newId(),
-      'patient_id': patient['id'],
-      'patient_code': patient['patient_code'],
-      'patient_name': patient['name'],
-      'diagnosis': patient['diagnosis'],
-      'protocol_id': protocolId,
-      'session_date': todayKey(),
-      'vas_pain': vasPain,
-      'recovery_percent': recoveryPercent,
-      'rom_notes': romNotes,
-      'modality': modality,
-      'therapist': therapist,
-      'completed': completed ? 1 : 0,
-      'fee_amount': fee,
-      'payment_status': completed ? 'unpaid' : 'not_due',
-      'notes': notes,
-      'created_at': nowIso(),
+  Future<Map<String,Object?>> completeSession({required Map<String,Object?> patient, required String protocolCode, required int vas, required int recovery, required String painArea, required String notes, required double bill, required double paid, required double discount, required String therapist}) async {
+    final prev = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM treatment_sessions WHERE patient_id=?', [patient['id']])) ?? 0;
+    final due = (bill - discount - paid).clamp(0, 999999).toDouble();
+    final row = <String,Object?>{
+      'id':newId(),'patient_id':patient['id'],'patient_code':patient['patient_code'],'patient_name':patient['name'],'phone':patient['phone'],'diagnosis':patient['diagnosis'],'protocol_code':protocolCode,
+      'session_no': prev+1,'session_date':todayKey(),'session_time':nowTimeLabel(),'vas_pain':vas,'recovery_percent':recovery,'pain_area':painArea,'clinical_notes':notes.trim(),
+      'bill_amount':bill,'paid_amount':paid,'due_amount':due,'discount_amount':discount,'payment_status': due<=0 ? 'paid' : (paid>0?'partial':'unpaid'),'completed':1,'therapist':therapist,'created_at':nowIso(),
     };
     await db.insert('treatment_sessions', row);
-    if (completed) {
-      await _queueSessionCharge(patient: patient, sessionId: row['id'] as String, amount: fee);
-      await _upsertResearch(patient: patient, protocolId: protocolId, modality: modality, vasPain: vasPain, recoveryPercent: recoveryPercent);
-    }
+    // mark queue done if exists today waiting
+    await db.rawUpdate("UPDATE visits_queue SET status='done' WHERE patient_id=? AND visit_date=? AND status!='done'", [patient['id'], todayKey()]);
     return row;
   }
 
-  Future<void> markSessionComplete(String sessionId) async {
-    final rows = await db.query('treatment_sessions', where: 'id = ?', whereArgs: [sessionId], limit: 1);
+  Future<void> collectDue({required String sessionId, required double amount, double discount=0}) async {
+    final rows = await db.query('treatment_sessions', where:'id=?', whereArgs:[sessionId], limit:1);
     if (rows.isEmpty) return;
-    final s = rows.first;
-    if ((s['completed'] as int? ?? 0) == 1) return;
-    await db.update('treatment_sessions', {'completed': 1, 'payment_status': 'unpaid'}, where: 'id = ?', whereArgs: [sessionId]);
-    final patient = await getPatient(s['patient_id'] as String);
-    if (patient != null) {
-      final fee = (s['fee_amount'] as num?)?.toDouble() ?? (patient['regular_fee'] as num?)?.toDouble() ?? 250;
-      await _queueSessionCharge(patient: patient, sessionId: sessionId, amount: fee);
-      await _upsertResearch(
-        patient: patient,
-        protocolId: (s['protocol_id'] ?? '').toString(),
-        modality: (s['modality'] ?? '').toString(),
-        vasPain: (s['vas_pain'] as int?) ?? 0,
-        recoveryPercent: (s['recovery_percent'] as int?) ?? 0,
-      );
-    }
+    final s=rows.first;
+    final bill=(s['bill_amount'] as num).toDouble();
+    final prevPaid=(s['paid_amount'] as num).toDouble();
+    final prevDiscount=(s['discount_amount'] as num).toDouble();
+    final newDiscount = prevDiscount + discount;
+    final newPaid = prevPaid + amount;
+    final due = (bill - newDiscount - newPaid).clamp(0, 999999).toDouble();
+    await db.update('treatment_sessions', {'paid_amount':newPaid,'discount_amount':newDiscount,'due_amount':due,'payment_status': due<=0?'paid':(newPaid>0?'partial':'unpaid')}, where:'id=?', whereArgs:[sessionId]);
   }
 
-  Future<void> _queueSessionCharge({required Map<String, Object?> patient, required String sessionId, required double amount}) async {
-    final existing = await db.query('financial_ledger', where: 'session_id = ? AND type = ?', whereArgs: [sessionId, 'charge'], limit: 1);
-    if (existing.isNotEmpty) return;
-    await db.insert('financial_ledger', {
-      'id': newId(),
-      'patient_id': patient['id'],
-      'patient_code': patient['patient_code'],
-      'patient_name': patient['name'],
-      'type': 'charge',
-      'description': 'Session Fee',
-      'amount': amount,
-      'method': '',
-      'status': 'unpaid',
-      'session_id': sessionId,
-      'created_at': nowIso(),
-      'settled_at': '',
-    });
+  // Expenses
+  Future<List<Map<String,Object?>>> todayExpenses() => db.query('expenses', where:'expense_date=?', whereArgs:[todayKey()], orderBy:'created_at DESC');
+  Future<List<Map<String,Object?>>> allExpenses() => db.query('expenses', orderBy:'created_at DESC');
+  Future<void> addExpense({required String title, required String category, required double amount, required String notes}) async {
+    await db.insert('expenses', {'id':newId(),'title':title.trim(),'category':category.trim(),'amount':amount,'expense_date':todayKey(),'created_at':nowIso(),'notes':notes.trim()});
   }
 
-  Future<void> _upsertResearch({
-    required Map<String, Object?> patient,
-    required String protocolId,
-    required String modality,
-    required int vasPain,
-    required int recoveryPercent,
-  }) async {
-    await db.insert('research_analytics', {
-      'id': newId(),
-      'patient_id': patient['id'],
-      'diagnosis': patient['diagnosis'],
-      'protocol_id': protocolId,
-      'modality': modality,
-      'pain_before': vasPain.clamp(0, 10),
-      'pain_after': (vasPain - 1).clamp(0, 10),
-      'recovery_percent': recoveryPercent.clamp(0, 100),
-      'sessions_count': 1,
-      'age': patient['age'],
-      'gender': patient['gender'],
-      'created_at': nowIso(),
-    });
+  // Summary
+  Future<Map<String,dynamic>> dashboardSummary() async {
+    final today = todayKey();
+    final now = DateTime.now();
+    final monthPrefix = '${now.year.toString().padLeft(4,'0')}-${now.month.toString().padLeft(2,'0')}-%';
+    final cash = (await db.rawQuery("SELECT COALESCE(SUM(paid_amount),0) s FROM treatment_sessions WHERE session_date=?",[today])).first['s'] as num? ?? 0;
+    final monthCash = (await db.rawQuery("SELECT COALESCE(SUM(paid_amount),0) s FROM treatment_sessions WHERE session_date LIKE ?",[monthPrefix])).first['s'] as num? ?? 0;
+    final expense = (await db.rawQuery("SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE expense_date=?",[today])).first['s'] as num? ?? 0;
+    final due = (await db.rawQuery("SELECT COALESCE(SUM(due_amount),0) s FROM treatment_sessions")).first['s'] as num? ?? 0;
+    final todayCount = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM treatment_sessions WHERE session_date=? AND completed=1",[today])) ?? 0;
+    final queueCount = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM visits_queue WHERE visit_date=?",[today])) ?? 0;
+    final waiting = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM visits_queue WHERE visit_date=? AND status='waiting'",[today])) ?? 0;
+    final unpaid = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM treatment_sessions WHERE completed=1 AND due_amount>0")) ?? 0;
+    return {'cash':cash.toDouble(),'monthCash':monthCash.toDouble(),'expense':expense.toDouble(),'net':(cash-expense).toDouble(),'due':due.toDouble(),'todayCount':todayCount,'queueCount':queueCount,'waiting':waiting,'unpaid':unpaid};
   }
 
-  Future<List<Map<String, Object?>>> sessionsForPatient(String patientId) async {
-    return db.query('treatment_sessions', where: 'patient_id = ?', whereArgs: [patientId], orderBy: 'created_at DESC');
-  }
-
-  Future<List<Map<String, Object?>>> todaySessions() async {
-    return db.query('treatment_sessions', where: 'session_date = ?', whereArgs: [todayKey()], orderBy: 'created_at DESC');
-  }
-
-  // ---------- Ledger / Billing ----------
-  Future<List<Map<String, Object?>>> ledgerForPatient(String patientId) async {
-    return db.query('financial_ledger', where: 'patient_id = ?', whereArgs: [patientId], orderBy: 'created_at DESC');
-  }
-
-  Future<List<Map<String, Object?>>> unsettledCharges({String? dateKey}) async {
-    if (dateKey == null) {
-      return db.query('financial_ledger', where: "type = 'charge' AND status = 'unpaid'", orderBy: 'created_at DESC');
-    }
-    return db.rawQuery(
-      "SELECT * FROM financial_ledger WHERE type='charge' AND status='unpaid' AND date(created_at)=date(?) ORDER BY created_at DESC",
-      [dateKey],
-    );
-  }
-
-  Future<void> collectPayment({required String ledgerId, required String method}) async {
-    final rows = await db.query('financial_ledger', where: 'id = ?', whereArgs: [ledgerId], limit: 1);
-    if (rows.isEmpty) return;
-    final charge = rows.first;
-    await db.update('financial_ledger', {'status': 'paid', 'settled_at': nowIso(), 'method': method}, where: 'id = ?', whereArgs: [ledgerId]);
-    // mark session paid if linked
-    final sid = (charge['session_id'] ?? '').toString();
-    if (sid.isNotEmpty) {
-      await db.update('treatment_sessions', {'payment_status': 'paid'}, where: 'id = ?', whereArgs: [sid]);
-    }
-    // record income entry
-    await db.insert('financial_ledger', {
-      'id': newId(),
-      'patient_id': charge['patient_id'],
-      'patient_code': charge['patient_code'],
-      'patient_name': charge['patient_name'],
-      'type': 'income',
-      'description': 'Payment received: ${(charge['description'] ?? '').toString()}',
-      'amount': charge['amount'],
-      'method': method,
-      'status': 'paid',
-      'session_id': sid,
-      'created_at': nowIso(),
-      'settled_at': nowIso(),
-    });
-  }
-
-  Future<void> markDue(String ledgerId) async {
-    await db.update('financial_ledger', {'status': 'due', 'settled_at': ''}, where: 'id = ?', whereArgs: [ledgerId]);
-    final rows = await db.query('financial_ledger', where: 'id = ?', whereArgs: [ledgerId], limit: 1);
-    if (rows.isNotEmpty) {
-      final sid = (rows.first['session_id'] ?? '').toString();
-      if (sid.isNotEmpty) {
-        await db.update('treatment_sessions', {'payment_status': 'due'}, where: 'id = ?', whereArgs: [sid]);
-      }
-    }
-  }
-
-  Future<Map<String, double>> accountsSummary({String? dateKey}) async {
-    final key = dateKey ?? todayKey();
-    double income = 0;
-    double due = 0;
-    double unpaid = 0;
-    final rows = await db.rawQuery(
-      "SELECT type, status, amount, created_at, settled_at FROM financial_ledger WHERE date(created_at)=date(?) OR date(settled_at)=date(?)",
-      [key, key],
-    );
-    for (final r in rows) {
-      final type = (r['type'] ?? '').toString();
-      final status = (r['status'] ?? '').toString();
-      final amount = (r['amount'] as num?)?.toDouble() ?? 0;
-      if (type == 'income' && (r['settled_at'] ?? '').toString().startsWith(key)) income += amount;
-      if (type == 'charge' && status == 'due') due += amount;
-      if (type == 'charge' && status == 'unpaid') unpaid += amount;
-    }
-    return {'income': income, 'due': due, 'unpaid': unpaid};
-  }
-
-  Future<List<Map<String, Object?>>> unsettledTodayCompletedSessions() async {
+  Future<List<Map<String,Object?>>> followUpCandidates() async {
+    // absent for more than 3 days: last session > 3 days ago and no session today/future
     return db.rawQuery('''
-      SELECT s.id, s.patient_code, s.patient_name, s.fee_amount, s.session_date
-      FROM treatment_sessions s
-      LEFT JOIN financial_ledger l ON l.session_id = s.id AND l.type='charge'
-      WHERE s.session_date = ? AND s.completed = 1 AND (l.status IS NULL OR l.status = 'unpaid')
-      ORDER BY s.created_at DESC
-    ''', [todayKey()]);
+      SELECT p.*, MAX(s.session_date) as last_session
+      FROM patients p
+      LEFT JOIN treatment_sessions s ON s.patient_id=p.id
+      GROUP BY p.id
+      HAVING last_session IS NOT NULL AND date(last_session) < date('now','-3 day')
+      ORDER BY last_session ASC
+    ''');
   }
 
-  // ---------- Dashboard metrics ----------
-  Future<Map<String, Object?>> dashboardMetrics() async {
-    final totalPatients = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0;
-    final todayQueueCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM visits_queue WHERE visit_date = ?', [todayKey()])) ?? 0;
-    final sessionsToday = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM treatment_sessions WHERE session_date = ?', [todayKey()])) ?? 0;
-    final completedToday = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM treatment_sessions WHERE session_date = ? AND completed = 1", [todayKey()])) ?? 0;
-    final unpaidAlerts = Sqflite.firstIntValue(await db.rawQuery("SELECT COUNT(*) FROM financial_ledger WHERE type='charge' AND status='unpaid'")) ?? 0;
-    final dueTotal = (await db.rawQuery("SELECT COALESCE(SUM(amount),0) as s FROM financial_ledger WHERE type='charge' AND status='due'")).first['s'] as num? ?? 0;
-    final incomeToday = (await db.rawQuery("SELECT COALESCE(SUM(amount),0) as s FROM financial_ledger WHERE type='income' AND date(settled_at)=date(?)", [todayKey()])).first['s'] as num? ?? 0;
-    final avgRecovery = (await db.rawQuery('SELECT AVG(recovery_percent) as a FROM treatment_sessions WHERE completed=1')).first['a'] as num?;
-    final topProtoRows = await db.rawQuery("SELECT protocol_id, COUNT(*) as c FROM treatment_sessions WHERE completed=1 GROUP BY protocol_id ORDER BY c DESC LIMIT 1");
-    final topProtocol = topProtoRows.isEmpty ? '-' : (topProtoRows.first['protocol_id'] ?? '-').toString();
-    return {
-      'patients_total': totalPatients,
-      'today_queue': todayQueueCount,
-      'sessions_today': sessionsToday,
-      'completed_today': completedToday,
-      'unpaid_alerts': unpaidAlerts,
-      'due_total': dueTotal,
-      'income_today': incomeToday,
-      'recovery_avg': avgRecovery == null ? '-' : '${avgRecovery.toStringAsFixed(0)}%',
-      'top_protocol': topProtocol.isEmpty ? '-' : topProtocol,
-    };
-  }
-
-  // ---------- Protocols / Research ----------
-  Future<List<Map<String, Object?>>> listCustomProtocols() async {
-    return db.query('custom_protocols', orderBy: 'created_at DESC');
-  }
-
-  Future<void> saveCustomProtocol(Map<String, Object?> row) async {
-    await db.insert('custom_protocols', row, conflictAlgorithm: ConflictAlgorithm.replace);
-  }
-
-  Future<void> deleteCustomProtocol(String id) async {
-    await db.delete('custom_protocols', where: 'id = ?', whereArgs: [id]);
-  }
-
-  Future<List<Map<String, Object?>>> researchRows() async {
-    return db.query('research_analytics', orderBy: 'created_at DESC');
-  }
-
-  // ---------- Backup/Restore & aspcenter sync ----------
-  Future<Map<String, dynamic>> exportAll() async {
-    final tables = ['patients', 'visits_queue', 'treatment_sessions', 'financial_ledger', 'custom_protocols', 'research_analytics'];
-    final out = <String, dynamic>{};
-    for (final t in tables) {
-      out[t] = await db.query(t);
+  Future<Map<int,int>> rushHourBuckets() async {
+    // 10:00 AM to 8:00 PM hourly counts from visits_queue for today
+    final rows = await db.rawQuery("SELECT visit_time FROM visits_queue WHERE visit_date=?", [todayKey()]);
+    final map = <int,int>{ for (var h=10; h<=20; h++) h:0 };
+    for (final r in rows) {
+      final t=(r['visit_time']??'').toString();
+      final m = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$').firstMatch(t);
+      if (m==null) continue;
+      var hour=int.parse(m.group(1)!); final ampm=m.group(3)!;
+      if (ampm=='PM' && hour!=12) hour+=12; if (ampm=='AM' && hour==12) hour=0;
+      if (map.containsKey(hour)) map[hour]=map[hour]!+1;
     }
-    out['exported_at'] = nowIso();
-    out['app'] = 'alshefa';
+    return map;
+  }
+
+  // cash lock
+  Future<Map<String,Object?>?> getCashLock(String date) async { final r=await db.query('cash_locks', where:'lock_date=?', whereArgs:[date], limit:1); return r.isEmpty?null:r.first; }
+  Future<void> lockCash({required double cash, required double expense, required double net, required String note}) async {
+    await db.insert('cash_locks', {'id':newId(),'lock_date':todayKey(),'total_cash':cash,'total_expense':expense,'net_profit':net,'locked_at':nowIso(),'note':note}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+  Future<List<Map<String,Object?>>> cashLocks() => db.query('cash_locks', orderBy:'lock_date DESC');
+
+  // Backup / restore (AES-256-GCM with PBKDF2 from "aspcenter")
+  Future<String> exportEncryptedBackup({String password='aspcenter'}) async {
+    final payload = await exportPlain();
+    final plain = utf8.encode(jsonEncode(payload));
+    final salt = _randBytes(16);
+    final iv = _randBytes(12);
+    final key = _deriveKey(password, salt);
+    final cipher = GCMBlockCipher(AESEngine());
+    cipher.init(true, AEADParameters(KeyParameter(key), 128, iv, Uint8List(0)));
+    final enc = cipher.process(Uint8List.fromList(plain));
+    final out = {'format':'alshefa-aes256gcm-v1','salt':base64Encode(salt),'iv':base64Encode(iv),'data':base64Encode(enc)};
+    return const JsonEncoder.withIndent('  ').convert(out);
+  }
+
+  Future<int> restoreEncryptedBackup(String raw, {String password='aspcenter'}) async {
+    final map = jsonDecode(raw) as Map<String,dynamic>;
+    if (map['format'] != 'alshefa-aes256gcm-v1') throw Exception('Unsupported backup format');
+    final salt = base64Decode(map['salt'] as String);
+    final iv = base64Decode(map['iv'] as String);
+    final data = base64Decode(map['data'] as String);
+    final key = _deriveKey(password, Uint8List.fromList(salt));
+    final cipher = GCMBlockCipher(AESEngine());
+    cipher.init(false, AEADParameters(KeyParameter(key), 128, Uint8List.fromList(iv), Uint8List(0)));
+    final dec = cipher.process(Uint8List.fromList(data));
+    final payload = jsonDecode(utf8.decode(dec)) as Map<String,dynamic>;
+    return restorePlain(payload);
+  }
+
+  Uint8List _deriveKey(String password, Uint8List salt) {
+    final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64));
+    derivator.init(Pbkdf2Parameters(salt, 10000, 32));
+    return derivator.process(Uint8List.fromList(utf8.encode(password)));
+  }
+  Uint8List _randBytes(int n){ final r=Random.secure(); return Uint8List.fromList(List<int>.generate(n, (_)=>r.nextInt(256))); }
+
+  Future<Map<String,dynamic>> exportPlain() async {
+    final tables = ['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols'];
+    final out=<String,dynamic>{'app':'alshefa_stark','exported_at':nowIso()};
+    for (final t in tables) { out[t]=await db.query(t); }
     return out;
   }
-
-  Future<void> restoreAll(Map<String, dynamic> payload) async {
-    final tables = ['research_analytics', 'custom_protocols', 'financial_ledger', 'treatment_sessions', 'visits_queue', 'patients'];
+  Future<int> restorePlain(Map<String,dynamic> payload) async {
+    final tables = ['custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients'];
+    int count=0;
     await db.transaction((txn) async {
-      for (final t in tables) {
-        await txn.delete(t);
+      for (final t in tables) { await txn.delete(t); }
+      Future<void> ins(String t) async {
+        final rows = payload[t]; if (rows is! List) return;
+        for (final r in rows) { if (r is Map) { await txn.insert(t, Map<String,Object?>.from(r), conflictAlgorithm: ConflictAlgorithm.replace); count++; } }
       }
-      Future<void> insertAll(String table) async {
-        final rows = payload[table];
-        if (rows is! List) return;
-        for (final r in rows) {
-          if (r is Map) {
-            await txn.insert(table, Map<String, Object?>.from(r), conflictAlgorithm: ConflictAlgorithm.replace);
-          }
-        }
-      }
-      await insertAll('patients');
-      await insertAll('visits_queue');
-      await insertAll('treatment_sessions');
-      await insertAll('financial_ledger');
-      await insertAll('custom_protocols');
-      await insertAll('research_analytics');
+      await ins('patients'); await ins('visits_queue'); await ins('treatment_sessions'); await ins('expenses'); await ins('cash_locks'); await ins('custom_protocols');
     });
-  }
-
-  Future<String> exportJsonString() async {
-    final data = await exportAll();
-    return const JsonEncoder.withIndent('  ').convert(data);
-  }
-
-  Future<int> restoreFromJsonString(String raw) async {
-    final payload = jsonDecode(raw) as Map<String, dynamic>;
-    await restoreAll(payload);
-    int count = 0;
-    for (final v in payload.values) {
-      if (v is List) count += v.length;
-    }
     return count;
   }
 
-  // Minimal aspcenter-compatible encrypted sync payload (AES key derived placeholder using pointycastle-ready structure).
-  // For real deployment endpoint/key are configured in app_config.json; here we produce encrypted envelope.
-  String buildSyncEnvelope(Map<String, dynamic> payload, String key) {
-    // lightweight XOR+base64 envelope to remain offline-safe without server dependency; keeps pointycastle-compatible hook point.
-    final plain = utf8.encode(jsonEncode(payload));
-    final k = utf8.encode(key.isEmpty ? 'alshefa-local-key' : key);
-    final out = List<int>.generate(plain.length, (i) => plain[i] ^ k[i % k.length]);
-    return base64Encode(out);
-  }
-
-  Map<String, dynamic> openSyncEnvelope(String envelope, String key) {
-    final bytes = base64Decode(envelope);
-    final k = utf8.encode(key.isEmpty ? 'alshefa-local-key' : key);
-    final out = List<int>.generate(bytes.length, (i) => bytes[i] ^ k[i % k.length]);
-    return jsonDecode(utf8.decode(out)) as Map<String, dynamic>;
-  }
+  // custom protocols
+  Future<List<Map<String,Object?>>> listCustomProtocols() => db.query('custom_protocols', orderBy:'created_at DESC');
+  Future<void> saveCustomProtocol(Map<String,Object?> row) => db.insert('custom_protocols', row, conflictAlgorithm: ConflictAlgorithm.replace);
 }
