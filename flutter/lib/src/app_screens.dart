@@ -44,7 +44,7 @@ class _AppScreensState extends State<AppScreens> {
   final _updates = UpdateService.instance;
   bool _autoUpdateStarted = false;
   late final DataEngine _data = DataEngine();
-  ActionEngine? _actions;
+  late final ActionEngine _actions;
 
   @override
   void initState() {
@@ -109,6 +109,15 @@ class _AppScreensState extends State<AppScreens> {
       case ScreenId.dues: return 'OUTSTANDING DUES';
       case ScreenId.cashLock: return 'CASH LOCK ARCHIVE';
     }
+  }
+
+  UiShellSpec get _shellSpec {
+    final header = _engine.shell.header;
+    if (header.isEmpty) return UiShellSpec.fallback;
+    return UiShellSpec(
+      header: header.map((n) => ShellNodeSpec(n.type, Map<String, dynamic>.from(n.props))).toList(),
+      showDock: _engine.shell.showDock,
+    );
   }
 
   void _go(ScreenId s, {Map<String, Object?>? patient}) {
@@ -886,7 +895,9 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   Future<void> _jsonMethod(String name, Map<String, dynamic> args) async {
-    await _data.call(name, args);
+    await _actions.run(ActionSpec(type: 'method', params: {'name': name, 'args': args}), {
+      'state': {'role': role, 'screen': screen.name},
+    });
   }
 
   Widget _duesScreen() {
