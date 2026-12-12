@@ -98,11 +98,7 @@ class _TopHeader extends StatelessWidget {
           const SizedBox(height: 4),
           Container(height: 1, color: cyan.withOpacity(0.20)),
           const SizedBox(height: 5),
-          FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('${screenName.toUpperCase()} // $nowStr • $syncLabel • ', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500)),
-            const Icon(Icons.person, size: 11, color: Color(0xFFB0BEC5)),
-            Text(' $roleLabel ▾', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500)),
-          ])),
+          FittedBox(fit: BoxFit.scaleDown, child: Text('${screenName.toUpperCase()} // $nowStr • $syncLabel', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500))),
         ]);
       case 'spacer':
         return SizedBox(height: (n.props['height'] as num?)?.toDouble() ?? 4);
