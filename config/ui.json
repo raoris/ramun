@@ -1,5 +1,11 @@
 {
   "version": 1,
+  "schemaVersion": 1,
+  "meta": {
+    "app": "alsefa",
+    "engine": "stark-json",
+    "compat": "1.x"
+  },
   "theme": {
     "version": 1,
     "colors": {
@@ -203,6 +209,17 @@
         ]
       }
     ]
+  },
+  "shell": {
+    "header": [
+      {
+        "type": "brandLockup"
+      },
+      {
+        "type": "contextLine"
+      }
+    ],
+    "showDock": true
   },
   "screens": {
     "dues": {

@@ -214,24 +214,59 @@ class ScreenSpec {
   }
 }
 
+/// JSON-driven application shell (header/dock) so shell UI is OTA-editable.
+class ShellSpec {
+  const ShellSpec({this.header = const [], this.showDock = true});
+  final List<NodeSpec> header;
+  final bool showDock;
+
+  static const ShellSpec fallback = ShellSpec(
+    header: [
+      NodeSpec(type: 'brandLockup'),
+      NodeSpec(type: 'contextLine'),
+    ],
+    showDock: true,
+  );
+
+  factory ShellSpec.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return fallback;
+    final header = <NodeSpec>[];
+    final raw = json['header'];
+    if (raw is List) {
+      for (final n in raw) {
+        if (n is Map) header.add(NodeSpec.fromJson(Map<String, dynamic>.from(n)));
+      }
+    }
+    return ShellSpec(
+      header: header.isEmpty ? fallback.header : header,
+      showDock: json['showDock'] != false,
+    );
+  }
+}
+
 class EngineConfig {
   const EngineConfig({
     required this.theme,
     required this.roles,
     required this.navigation,
     required this.screens,
+    this.shell = ShellSpec.fallback,
+    this.schemaVersion = 1,
   });
 
   final EngineTheme theme;
   final List<EngineRole> roles;
   final List<NavItem> navigation;
   final Map<String, ScreenSpec> screens;
+  final ShellSpec shell;
+  final int schemaVersion;
 
   static const EngineConfig empty = EngineConfig(
     theme: EngineTheme.fallback,
     roles: [],
     navigation: [],
     screens: {},
+    shell: ShellSpec.fallback,
   );
 
   factory EngineConfig.fromBundle(Map<String, dynamic> json) {
@@ -239,6 +274,7 @@ class EngineConfig {
     final rolesRaw = json['roles'];
     final navigationRaw = json['navigation'];
     final screensRaw = json['screens'];
+    final shellRaw = json['shell'];
 
     final roles = rolesRaw is List
         ? rolesRaw
@@ -266,21 +302,24 @@ class EngineConfig {
         );
       });
     }
+    final schema = json['schemaVersion'] ?? json['version'] ?? 1;
     return EngineConfig(
-      theme: themeRaw is Map
-          ? EngineTheme.fromJson(Map<String, dynamic>.from(themeRaw))
-          : EngineTheme.fallback,
+      schemaVersion: schema is num ? schema.toInt() : int.tryParse(schema.toString()) ?? 1,
+      theme: themeRaw is Map ? EngineTheme.fromJson(Map<String, dynamic>.from(themeRaw)) : EngineTheme.fallback,
       roles: roles,
       navigation: navigation,
       screens: screens,
+      shell: shellRaw is Map ? ShellSpec.fromJson(Map<String, dynamic>.from(shellRaw)) : ShellSpec.fallback,
     );
   }
 
   EngineConfig mergedOver(EngineConfig fallback) => EngineConfig(
+        schemaVersion: schemaVersion,
         theme: theme == EngineTheme.fallback ? fallback.theme : theme,
         roles: roles.isEmpty ? fallback.roles : roles,
         navigation: navigation.isEmpty ? fallback.navigation : navigation,
         screens: {...fallback.screens, ...screens},
+        shell: shell.header.isEmpty ? fallback.shell : shell,
       );
 
   static Future<EngineConfig> load({AssetBundle? bundle, bool remote = true}) async {
@@ -288,6 +327,9 @@ class EngineConfig {
     if (!remote) return bundled;
     final remoteBundle = await UiOtaService().load();
     if (remoteBundle == null) return bundled;
+    final schema = remoteBundle['schemaVersion'] ?? remoteBundle['version'] ?? 1;
+    final schemaN = schema is num ? schema.toInt() : int.tryParse(schema.toString()) ?? 1;
+    if (schemaN > 1) return bundled; // incompatible future schema -> keep last-known-good/bundled
     return EngineConfig.fromBundle(remoteBundle).mergedOver(bundled);
   }
 
@@ -305,6 +347,7 @@ class EngineConfig {
     final rolesJson = await read('assets/json/roles.json');
     final navigationJson = await read('assets/json/navigation.json');
     final screensIndex = await read('assets/json/screens.json');
+    final shellJson = await read('assets/json/shell.json');
 
     final rolesRaw = rolesJson['roles'];
     final roles = rolesRaw is List
@@ -323,11 +366,14 @@ class EngineConfig {
       }
     }
 
+    final schema = screensIndex['schemaVersion'] ?? screensIndex['version'] ?? 1;
     return EngineConfig(
+      schemaVersion: schema is num ? schema.toInt() : int.tryParse(schema.toString()) ?? 1,
       theme: EngineTheme.fromJson(themeJson),
       roles: roles,
       navigation: navigation,
       screens: screens,
+      shell: shellJson.isEmpty ? ShellSpec.fallback : ShellSpec.fromJson(shellJson),
     );
   }
 }

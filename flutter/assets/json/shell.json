@@ -1,0 +1,7 @@
+{
+  "header": [
+    {"type": "brandLockup"},
+    {"type": "contextLine"}
+  ],
+  "showDock": true
+}

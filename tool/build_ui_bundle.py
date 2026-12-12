@@ -30,11 +30,16 @@ def main():
             raise SystemExit(f"missing screen file: {path}")
         screens[str(screen_id)] = load(path)
 
+    shell = load(ASSETS / "shell.json") if (ASSETS / "shell.json").exists() else {"header": [{"type": "brandLockup"}, {"type": "contextLine"}], "showDock": True}
+
     bundle = {
         "version": index.get("version", 1),
+        "schemaVersion": index.get("schemaVersion", 1),
+        "meta": {"app": "alsefa", "engine": "stark-json", "compat": "1.x"},
         "theme": theme,
         "roles": roles_doc.get("roles", []),
         "navigation": nav_doc,
+        "shell": shell,
         "screens": screens,
     }
 

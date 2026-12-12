@@ -13,6 +13,9 @@ import 'stark_hud_shell.dart';
 import 'update_service.dart';
 import '../engine/engine.dart';
 import '../engine/json_screen.dart';
+import '../stark_shell.dart' show UiShellSpec, ShellNodeSpec;
+import '../data_engine.dart';
+import '../action_engine.dart';
 
 String _fmtNum(Object? v) {
   final d = (v as num?)?.toDouble() ?? 0;
@@ -40,12 +43,31 @@ class _AppScreensState extends State<AppScreens> {
   int _tick = 0;
   final _updates = UpdateService.instance;
   bool _autoUpdateStarted = false;
+  late final DataEngine _data = DataEngine();
+  ActionEngine? _actions;
 
   @override
   void initState() {
     super.initState();
+    _initEngines();
     _load();
     _autoCheckForUpdate();
+  }
+
+  void _initEngines() {
+    _data.registerSource('db:dueSessions', (_) => CoreDb.instance.dueSessions());
+    _data.registerSource('db:unpaidCompletedSessions', (_) => CoreDb.instance.unpaidCompletedSessions());
+    _data.registerSource('db:todayQueue', (_) => CoreDb.instance.todayQueue());
+    _data.registerSource('db:allSessions', (_) => CoreDb.instance.allSessions());
+    _data.registerMethod('quickPay', (args) async { final row = args['row']; if (row is Map) await _quickPay(Map<String, Object?>.from(row)); return null; });
+    _data.registerMethod('collectDue', (args) async { await CoreDb.instance.collectDue(sessionId: (args['id'] ?? '').toString(), amount: (args['amount'] as num?)?.toDouble() ?? 0, discount: (args['discount'] as num?)?.toDouble() ?? 0); _refresh(); return null; });
+    _actions = ActionEngine(
+      onNavigate: (route, args) => _handleNavRoute(route),
+      onToast: (m) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))); },
+      onRefresh: _refresh,
+      can: (perm) { if (perm == 'admin') return isAdmin; if (perm == 'money') return canSeeMoney; if (perm == 'clinical') return true; return true; },
+      invoke: (name, args) => _data.call(name, args),
+    );
   }
 
   @override
@@ -313,6 +335,8 @@ class _AppScreensState extends State<AppScreens> {
           onHome: () => _go(ScreenId.dashboard),
           onBack: _back,
           onMenu: _openMenu,
+          shellSpec: _shellSpec,
+          themeColor: (name, fb) => _engine.theme.color(name),
           body: _body(summary),
         );
       },
@@ -858,35 +882,11 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   Future<List<Map<String, Object?>>> _jsonDataSource(String source) async {
-    switch (source) {
-      case 'db:dueSessions':
-        return CoreDb.instance.dueSessions();
-      case 'db:unpaidCompletedSessions':
-        return CoreDb.instance.unpaidCompletedSessions();
-      case 'db:todayQueue':
-        return CoreDb.instance.todayQueue();
-      case 'db:allSessions':
-        return CoreDb.instance.allSessions();
-      default:
-        return const <Map<String, Object?>>[];
-    }
+    return _data.read(source);
   }
 
   Future<void> _jsonMethod(String name, Map<String, dynamic> args) async {
-    switch (name) {
-      case 'quickPay':
-        final row = args['row'];
-        if (row is Map) await _quickPay(Map<String, Object?>.from(row));
-        break;
-      case 'collectDue':
-        await CoreDb.instance.collectDue(
-          sessionId: (args['id'] ?? '').toString(),
-          amount: (args['amount'] as num?)?.toDouble() ?? 0,
-          discount: (args['discount'] as num?)?.toDouble() ?? 0,
-        );
-        _refresh();
-        break;
-    }
+    await _data.call(name, args);
   }
 
   Widget _duesScreen() {
