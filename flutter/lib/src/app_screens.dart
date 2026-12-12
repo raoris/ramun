@@ -329,6 +329,23 @@ class _AppScreensState extends State<AppScreens> {
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Restore failed: $e'))); }
   }
 
+  DateTime? _lastBackPress;
+
+  Future<void> _handleSystemBack(bool didPop, Object? result) async {
+    if (didPop) return;
+    if (screen != ScreenId.dashboard) {
+      _go(ScreenId.dashboard);
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPress == null || now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
+      _lastBackPress = now;
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Press back again to exit')));
+      return;
+    }
+    await SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!loaded) return const Scaffold(backgroundColor: StarkColors.bgTop, body: Center(child: CircularProgressIndicator(color: StarkColors.cyan)));
@@ -337,17 +354,21 @@ class _AppScreensState extends State<AppScreens> {
       builder: (context, snap) {
         final summary = snap.data ?? {'cash':0.0,'expense':0.0,'net':0.0,'due':0.0,'todayCount':0,'queueCount':0,'waiting':0,'unpaid':0};
         final telemetry = (summary['unpaid'] ?? 0) > 0 ? TelemetryState.danger : ((summary['waiting'] ?? 0) > 0 ? TelemetryState.waiting : ((summary['todayCount'] ?? 0) > 0 ? TelemetryState.active : TelemetryState.idle));
-        return StarkHudShell(
-          screenName: screenName,
-          roleLabel: roleLabel,
-          telemetry: telemetry,
-          onHome: () => _go(ScreenId.dashboard),
-          onBack: _back,
-          onMenu: _openMenu,
-          onRoleTap: _switchRole,
-          shellSpec: _shellSpec,
-          themeColor: (name, fb) => _engine.theme.color(name),
-          body: _body(summary),
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: _handleSystemBack,
+          child: StarkHudShell(
+            screenName: screenName,
+            roleLabel: roleLabel,
+            telemetry: telemetry,
+            onHome: () => _go(ScreenId.dashboard),
+            onBack: _back,
+            onMenu: _openMenu,
+            onRoleTap: _switchRole,
+            shellSpec: _shellSpec,
+            themeColor: (name, fb) => _engine.theme.color(name),
+            body: _body(summary),
+          ),
         );
       },
     );
