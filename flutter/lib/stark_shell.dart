@@ -1,5 +1,4 @@
 // ignore_for_file: deprecated_member_use
-import 'package:flutter/material.dart';
 
 /// Shell spec models (JSON-driven). The runtime shell widget lives in
 /// `src/stark_hud_shell.dart` for backward compatibility.

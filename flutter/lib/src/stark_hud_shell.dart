@@ -1,6 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
-import '../hud_components.dart' show StarkColors, TelemetryState, formatStarkDateTime, formatStarkDate;
+import '../hud_components.dart' show StarkColors, TelemetryState, formatStarkDateTime;
 import '../stark_shell.dart' show UiShellSpec, ShellNodeSpec;
 export '../hud_components.dart' show StarkColors, TelemetryState, formatStarkDateTime, formatStarkDate, HudCard, HudSectionTitle, HudMetricCard, HudBadge, hudIcon;
 
