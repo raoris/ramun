@@ -44,7 +44,7 @@ class StarkHudShell extends StatelessWidget {
       body: Container(
         decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bgTop, bgBottom])),
         child: SafeArea(bottom: false, child: Column(children: [
-          _TopHeader(screenName: screenName, roleLabel: roleLabel, now: now, syncLabel: syncLabel, shellSpec: shellSpec, c: _c),
+          _TopHeader(screenName: screenName, roleLabel: roleLabel, now: now, syncLabel: syncLabel, shellSpec: shellSpec, c: _c, onRoleTap: onRoleTap),
           Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 10, 0), child: body)),
           if (shellSpec.showDock) SafeArea(top: false, child: _BottomDock(onMenu: onMenu, onHome: onHome, onBack: onBack, telemetry: telemetry, c: _c)),
         ])),
