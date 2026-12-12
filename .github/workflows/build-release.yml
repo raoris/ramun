@@ -24,14 +24,13 @@ jobs:
         run: |
           umask 077
           printf '%s' "$CONFIG_SIGNING_PRIVATE_KEY" > "$RUNNER_TEMP/config_private.pem"
-          python3 tool/build_ui_bundle.py
           openssl dgst -sha256 -sign "$RUNNER_TEMP/config_private.pem" -out "$RUNNER_TEMP/config.sig" config/app_config.json
           base64 -w0 "$RUNNER_TEMP/config.sig" > config/app_config.sig
           openssl dgst -sha256 -sign "$RUNNER_TEMP/config_private.pem" -out "$RUNNER_TEMP/ui.sig" config/ui.json
           base64 -w0 "$RUNNER_TEMP/ui.sig" > config/ui.sig
           git config user.name "raoris"
           git config user.email "${GIT_USER_EMAIL}"
-          git add config/app_config.sig config/ui.json config/ui.sig
+          git add config/app_config.sig config/ui.sig
           if ! git diff --cached --quiet; then
             git commit -m "Update signed remote config and UI bundle"
             git push

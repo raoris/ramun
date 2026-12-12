@@ -1,6 +1,7 @@
 /// UI Engine module boundary (AL-SHEFA platform).
 /// JSON config models, expression/binding, schema/capability compatibility,
 /// and recursive screen composition primitives.
+library;
 export 'engine/engine.dart';
 export 'engine/json_screen.dart';
 

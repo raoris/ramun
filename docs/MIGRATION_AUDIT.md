@@ -4,7 +4,7 @@
 - **App**: Flutter `alsefa` (Android signed release via CI). Entry: `flutter/lib/main.dart` -> `AppScreens`.
 - **UI/runtime**: `engine/engine.dart` (JSON config/model/expression + OTA merge), `engine/json_screen.dart` (node renderer). `src/app_screens.dart` (1361 LOC) holds nav/role gating, all dashboards and domain screens (queue, profile/case hub, new patient, 125 guide, research, ledgers, dues, cash lock), dialogs, painters, WhatsApp share.
 - **Shell**: `src/stark_hud_shell.dart` hardcoded (header/dock) — not OTA-editable.
-- **Config/OTA**: bundled `flutter/assets/json/{theme,roles,navigation,screens/*}.json`; remote signed `config/ui.json` + `config/ui.sig` (RSA-SHA256, `src/signature_verifier.dart`, `src/ui_ota_service.dart` etag+cache+last-good). CI assembles/signs (`tool/build_ui_bundle.py`, `.github/workflows/build-release.yml`).
+- **Config/OTA**: bundled `flutter/assets/json/{theme,roles,navigation,screens/*}.json`; remote signed `config/ui.json` + `config/ui.sig` (RSA-SHA256, `src/signature_verifier.dart`, `src/ui_ota_service.dart` etag+cache+last-good). CI signs `config/ui.json` + `config/ui.sig` (`.github/workflows/build-release.yml`).
 - **Data**: local SQLite `src/core_db.dart` (patients, visits_queue, treatment_sessions, expenses, cash_locks, custom_protocols), schema v1, seeded demo. **No remote REST API/endpoints in code** (none invented).
 - **Auth/RBAC**: local PIN roles (admin/receptionist/therapist) from config; UI-only gating.
 - **Updates/tests**: Android updater channel; tests = `smoke_test.dart`, `engine_test.dart` (expression/model only). No flutter/dart toolchain in this workspace.
