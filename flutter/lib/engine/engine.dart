@@ -216,7 +216,7 @@ class ScreenSpec {
 
 /// JSON-driven application shell (header/dock) so shell UI is OTA-editable.
 class ShellSpec {
-  const ShellSpec({this.header = const [], this.showDock = true});
+    const ShellSpec({this.header = const [], this.showDock = false});
   final List<NodeSpec> header;
   final bool showDock;
 
@@ -225,7 +225,7 @@ class ShellSpec {
       NodeSpec(type: 'brandLockup'),
       NodeSpec(type: 'contextLine'),
     ],
-    showDock: true,
+    showDock: false,
   );
 
   factory ShellSpec.fromJson(Map<String, dynamic>? json) {

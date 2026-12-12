@@ -11,7 +11,7 @@ class ShellNodeSpec {
 }
 
 class UiShellSpec {
-  const UiShellSpec({this.header = const [ShellNodeSpec('brandLockup'), ShellNodeSpec('contextLine')], this.showDock = true});
+  const UiShellSpec({this.header = const [ShellNodeSpec('brandLockup'), ShellNodeSpec('contextLine')], this.showDock = false});
   final List<ShellNodeSpec> header;
   final bool showDock;
   static const fallback = UiShellSpec();

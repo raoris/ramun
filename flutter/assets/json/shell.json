@@ -3,5 +3,5 @@
     {"type": "brandLockup"},
     {"type": "contextLine"}
   ],
-  "showDock": true
+  "showDock": false
 }
