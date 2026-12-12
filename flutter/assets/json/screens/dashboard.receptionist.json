@@ -2,15 +2,46 @@
   "id": "dashboard.receptionist",
   "title": "RECEPTIONIST DASHBOARD",
   "body": [
-    { "type": "custom", "name": "roleSwitch" },
-    { "type": "spacer", "height": 8 },
-    { "type": "custom", "name": "unsettledAlert" },
-    { "type": "spacer", "height": 8 },
-    { "type": "custom", "name": "receptionistMetrics" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "treatedList" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "bottomActions" },
-    { "type": "spacer", "height": 14 }
-  ]
+    {
+      "type": "custom",
+      "name": "roleSwitch"
+    },
+    {
+      "type": "spacer",
+      "height": 8
+    },
+    {
+      "type": "custom",
+      "name": "unsettledAlert"
+    },
+    {
+      "type": "spacer",
+      "height": 8
+    },
+    {
+      "type": "custom",
+      "name": "receptionistMetrics"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "treatedList"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "bottomActions"
+    },
+    {
+      "type": "spacer",
+      "height": 14
+    }
+  ],
+  "children": []
 }

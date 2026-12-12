@@ -344,6 +344,7 @@ class _AppScreensState extends State<AppScreens> {
           onHome: () => _go(ScreenId.dashboard),
           onBack: _back,
           onMenu: _openMenu,
+          onRoleTap: _switchRole,
           shellSpec: _shellSpec,
           themeColor: (name, fb) => _engine.theme.color(name),
           body: _body(summary),
@@ -399,10 +400,6 @@ class _AppScreensState extends State<AppScreens> {
 
   Widget _blocked() => const Center(child: Text('Access restricted for this role.', style: TextStyle(color: StarkColors.danger, fontWeight: FontWeight.w700)));
 
-  Widget _roleSwitchBar() {
-    return InkWell(onTap: _switchRole, child: HudCard(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), borderColor: StarkColors.gold, child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.badge_outlined, color: StarkColors.gold, size: 16), const SizedBox(width: 8), Text('ROLE: $roleLabel ▾', style: const TextStyle(color: StarkColors.gold, fontSize: 11, fontWeight: FontWeight.w800))])));
-  }
-
   // ---------------- DASHBOARD (JSON-driven) ----------------
   Widget _dashboardRoute(Map<String,dynamic> summary) {
     final id = isTherapist ? 'dashboard.therapist' : (isReceptionist ? 'dashboard.receptionist' : 'dashboard.admin');
@@ -423,7 +420,6 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   Map<String, JsonCustomBuilder> _dashboardBuilders(Map<String,dynamic> summary) => {
-    'roleSwitch': (_, __, ___, ____) => Row(children: [const Expanded(child: SizedBox()), _roleSwitchBar()]),
     'unsettledAlert': (_, __, ___, ____) => _unsettledAlert(),
     'financeCards': (_, __, ___, ____) => _financeCards(summary),
     'coreRow': (_, __, ___, ____) => _coreRow(summary),
@@ -438,8 +434,6 @@ class _AppScreensState extends State<AppScreens> {
   // ---------------- ADMIN DASHBOARD ----------------
   Widget _adminDashboard(Map<String,dynamic> summary) {
     return ListView(children: [
-      Row(children: [Expanded(child: const SizedBox()), _roleSwitchBar()]),
-      const SizedBox(height: 8),
       _unsettledAlert(),
       const SizedBox(height: 8),
       _financeCards(summary),
@@ -457,8 +451,6 @@ class _AppScreensState extends State<AppScreens> {
 
   Widget _receptionistDashboard(Map<String,dynamic> summary) {
     return ListView(children: [
-      Row(children: [Expanded(child: const SizedBox()), _roleSwitchBar()]),
-      const SizedBox(height: 8),
       _unsettledAlert(),
       const SizedBox(height: 8),
       _receptionistMetrics(summary),
@@ -480,8 +472,6 @@ class _AppScreensState extends State<AppScreens> {
 
   Widget _therapistDashboard(Map<String,dynamic> summary) {
     return ListView(children: [
-      Row(children: [Expanded(child: const SizedBox()), _roleSwitchBar()]),
-      const SizedBox(height: 8),
       _therapistMetrics(summary),
       const SizedBox(height: 10),
       _todayTreatedList(showPay: false, therapistMode: true),

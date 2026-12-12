@@ -2,19 +2,62 @@
   "id": "dashboard.admin",
   "title": "STARK ADMIN CORE",
   "body": [
-    { "type": "custom", "name": "roleSwitch" },
-    { "type": "spacer", "height": 8 },
-    { "type": "custom", "name": "unsettledAlert" },
-    { "type": "spacer", "height": 8 },
-    { "type": "custom", "name": "financeCards" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "coreRow" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "rushExpense" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "treatedList" },
-    { "type": "spacer", "height": 10 },
-    { "type": "custom", "name": "bottomActions" },
-    { "type": "spacer", "height": 14 }
-  ]
+    {
+      "type": "custom",
+      "name": "roleSwitch"
+    },
+    {
+      "type": "spacer",
+      "height": 8
+    },
+    {
+      "type": "custom",
+      "name": "unsettledAlert"
+    },
+    {
+      "type": "spacer",
+      "height": 8
+    },
+    {
+      "type": "custom",
+      "name": "financeCards"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "coreRow"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "rushExpense"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "treatedList"
+    },
+    {
+      "type": "spacer",
+      "height": 10
+    },
+    {
+      "type": "custom",
+      "name": "bottomActions"
+    },
+    {
+      "type": "spacer",
+      "height": 14
+    }
+  ],
+  "children": []
 }

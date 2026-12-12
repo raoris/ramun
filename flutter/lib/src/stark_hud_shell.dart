@@ -13,6 +13,7 @@ class StarkHudShell extends StatelessWidget {
     required this.onHome,
     required this.onBack,
     required this.onMenu,
+    this.onRoleTap,
     this.telemetry = TelemetryState.idle,
     this.syncLabel = '☁️ SYNCED',
     this.shellSpec = UiShellSpec.fallback,
@@ -25,6 +26,7 @@ class StarkHudShell extends StatelessWidget {
   final VoidCallback onHome;
   final VoidCallback onBack;
   final VoidCallback onMenu;
+  final VoidCallback? onRoleTap;
   final TelemetryState telemetry;
   final String syncLabel;
   final UiShellSpec shellSpec;
@@ -52,8 +54,8 @@ class StarkHudShell extends StatelessWidget {
 }
 
 class _TopHeader extends StatelessWidget {
-  const _TopHeader({required this.screenName, required this.roleLabel, required this.now, required this.syncLabel, required this.shellSpec, required this.c});
-  final String screenName; final String roleLabel; final DateTime now; final String syncLabel; final UiShellSpec shellSpec; final Color Function(String, Color) c;
+  const _TopHeader({required this.screenName, required this.roleLabel, required this.now, required this.syncLabel, required this.shellSpec, required this.c, this.onRoleTap});
+  final String screenName; final String roleLabel; final DateTime now; final String syncLabel; final UiShellSpec shellSpec; final Color Function(String, Color) c; final VoidCallback? onRoleTap;
   @override
   Widget build(BuildContext context) {
     return Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 4), child: Column(children: [for (final n in shellSpec.header) _node(n)]));
@@ -94,11 +96,13 @@ class _TopHeader extends StatelessWidget {
         if (n.props['visible'] == false) return const SizedBox.shrink();
         final cyan = c('cyan', StarkColors.cyan);
         final nowStr = formatStarkDateTime(now);
+        final showRole = n.props['showRole'] != false;
+        final line = Text('${screenName.toUpperCase()} // $nowStr • $syncLabel${showRole ? ' • $roleLabel ▾' : ''}', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500));
         return Column(children: [
           const SizedBox(height: 4),
           Container(height: 1, color: cyan.withOpacity(0.20)),
           const SizedBox(height: 5),
-          FittedBox(fit: BoxFit.scaleDown, child: Text('${screenName.toUpperCase()} // $nowStr • $syncLabel', style: const TextStyle(color: Color(0xFFB0BEC5), fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w500))),
+          GestureDetector(onTap: onRoleTap, behavior: HitTestBehavior.opaque, child: FittedBox(fit: BoxFit.scaleDown, child: line)),
         ]);
       case 'spacer':
         return SizedBox(height: (n.props['height'] as num?)?.toDouble() ?? 4);
