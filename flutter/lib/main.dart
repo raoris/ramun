@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'hardware_system.dart';
 import 'src/app_screens.dart';
 import 'src/core_db.dart';
 import 'src/stark_hud_shell.dart';
@@ -22,6 +23,9 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
   ));
+  final hardware = HardwareSystem();
+  await hardware.getCameraLocation();
+  await hardware.manageSystemNavigation();
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   } else if (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.linux) {

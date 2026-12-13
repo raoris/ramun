@@ -11,6 +11,7 @@ import 'core_db.dart';
 import 'protocol_research.dart';
 import 'stark_hud_shell.dart';
 import 'update_service.dart';
+import '../painters.dart';
 import '../engine/engine.dart';
 import '../engine/json_screen.dart';
 import '../stark_shell.dart' show UiShellSpec, ShellNodeSpec;
@@ -37,8 +38,6 @@ class _AppScreensState extends State<AppScreens> {
   String role = 'admin';
   ScreenId screen = ScreenId.dashboard;
   Map<String, Object?>? selectedPatient;
-  String search = '';
-  final _searchCtl = TextEditingController();
   bool loaded = false;
   int _tick = 0;
   final _updates = UpdateService.instance;
@@ -59,8 +58,53 @@ class _AppScreensState extends State<AppScreens> {
     _data.registerSource('db:unpaidCompletedSessions', (_) => CoreDb.instance.unpaidCompletedSessions());
     _data.registerSource('db:todayQueue', (_) => CoreDb.instance.todayQueue());
     _data.registerSource('db:allSessions', (_) => CoreDb.instance.allSessions());
+    _data.registerSource('db:todayExpenses', (_) => CoreDb.instance.todayExpenses());
+    _data.registerSource('db:unsettled', (_) async {
+      final rows = await CoreDb.instance.unpaidCompletedSessions();
+      return rows.map((row) => <String, Object?>{...row, 'due_text': _fmtNum(row['due_amount'])}).toList();
+    });
+    _data.registerSource('db:rushBuckets', (_) async {
+      final buckets = await CoreDb.instance.rushHourBuckets();
+      return [for (var hour = 10; hour <= 20; hour++) <String, Object?>{'hour': hour, 'count': buckets[hour] ?? 0}];
+    });
+    _data.registerSource('db:todayExpensesSummary', (_) async {
+      final rows = await CoreDb.instance.todayExpenses();
+      final total = rows.fold<double>(0, (sum, row) => sum + ((row['amount'] as num?)?.toDouble() ?? 0));
+      final text = rows.isEmpty
+          ? 'No expenses today.'
+          : rows.take(2).map((row) => '${row['title']} $currency${_fmtNum(row['amount'])}').join(' • ');
+      return [<String, Object?>{'total': total, 'totalText': _fmtNum(total), 'text': text}];
+    });
+    _data.registerSource('db:treatedSessions', (params) async {
+      final sessions = await CoreDb.instance.allSessions();
+      final followUps = await CoreDb.instance.followUpCandidates();
+      final followIds = followUps.map((row) => row['id'].toString()).toSet();
+      final query = (params['search'] ?? '').toString().trim().toLowerCase();
+      final completed = sessions.where((row) => (row['completed'] as int? ?? 0) == 1);
+      final filtered = completed.where((row) {
+        if (query.isEmpty) return true;
+        final haystack = '${row['patient_code']} ${row['patient_name']} ${row['phone']} ${row['diagnosis']}'.toLowerCase();
+        return haystack.contains(query);
+      }).take(50);
+      return filtered.map((row) {
+        final due = (row['due_amount'] as num?)?.toDouble() ?? 0;
+        return <String, Object?>{
+          ...row,
+          'is_follow_up': followIds.contains(row['patient_id'].toString()),
+          'due': due,
+        };
+      }).toList();
+    });
     _data.registerMethod('quickPay', (args) async { final row = args['row']; if (row is Map) await _quickPay(Map<String, Object?>.from(row)); return null; });
     _data.registerMethod('collectDue', (args) async { await CoreDb.instance.collectDue(sessionId: (args['id'] ?? '').toString(), amount: (args['amount'] as num?)?.toDouble() ?? 0, discount: (args['discount'] as num?)?.toDouble() ?? 0); _refresh(); return null; });
+    _data.registerMethod('openExpense', (_) async { await _addExpenseDialog(); return null; });
+    _data.registerMethod('openPatient', (args) async {
+      final id = (args['id'] ?? '').toString();
+      if (id.isEmpty) return null;
+      final patient = await CoreDb.instance.getPatient(id);
+      if (patient != null && mounted) _go(ScreenId.profile, patient: patient);
+      return null;
+    });
     _actions = ActionEngine(
       onNavigate: (route, args) => _handleNavRoute(route),
       onToast: (m) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))); },
@@ -71,7 +115,7 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   @override
-  void dispose() { _searchCtl.dispose(); super.dispose(); }
+  void dispose() { super.dispose(); }
 
   Future<void> _load({bool forceRefresh = false}) async {
     final cfg = await StarkConfigService().load(forceRefresh: forceRefresh);
@@ -395,13 +439,24 @@ class _AppScreensState extends State<AppScreens> {
       key: ValueKey('json_${id}_$_tick'),
       spec: spec,
       theme: _engine.theme,
-      data: {'currency': currency, 'role': role},
+      data: _baseData(),
       dataSource: _jsonDataSource,
       onMethod: _jsonMethod,
       onNavigate: (route, _) => _handleNavRoute(route),
+      onAction: _actions.run,
       customBuilders: _pageBuilders(summary),
     );
   }
+
+  Map<String, dynamic> _baseData() => {
+        'currency': currency,
+        'role': role,
+        'isAdmin': isAdmin,
+        'isReceptionist': isReceptionist,
+        'isTherapist': isTherapist,
+        'canSeeMoney': canSeeMoney,
+        'canSeeProfit': canSeeProfit,
+      };
 
   Map<String, JsonCustomBuilder> _pageBuilders(Map<String,dynamic> summary) => {
     'queueScreen': (_, __, ___, ____) => _queueScreen(),
@@ -426,266 +481,41 @@ class _AppScreensState extends State<AppScreens> {
     final id = isTherapist ? 'dashboard.therapist' : (isReceptionist ? 'dashboard.receptionist' : 'dashboard.admin');
     final spec = _engine.screens[id];
     if (spec == null) {
-      return isTherapist ? _therapistDashboard(summary) : (isReceptionist ? _receptionistDashboard(summary) : _adminDashboard(summary));
+      return const Center(child: Text('Dashboard configuration unavailable.', style: TextStyle(color: StarkColors.danger, fontWeight: FontWeight.w700)));
     }
     return JsonScreen(
       key: ValueKey('json_${id}_$_tick'),
       spec: spec,
       theme: _engine.theme,
-      data: {'currency': currency, 'role': role},
+      data: {..._baseData(), 'summary': _dashboardSummaryData(summary)},
       dataSource: _jsonDataSource,
       onMethod: _jsonMethod,
       onNavigate: (route, _) => _handleNavRoute(route),
-      customBuilders: _dashboardBuilders(summary),
+      onAction: _actions.run,
     );
   }
 
-  Map<String, JsonCustomBuilder> _dashboardBuilders(Map<String,dynamic> summary) => {
-    'unsettledAlert': (_, __, ___, ____) => _unsettledAlert(),
-    'financeCards': (_, __, ___, ____) => _financeCards(summary),
-    'coreRow': (_, __, ___, ____) => _coreRow(summary),
-    'rushExpense': (_, __, ___, ____) => _rushHourAndExpense(),
-    'receptionistMetrics': (_, __, ___, ____) => _receptionistMetrics(summary),
-    'therapistMetrics': (_, __, ___, ____) => _therapistMetrics(summary),
-    'treatedList': (_, __, ___, ____) => _todayTreatedList(showPay: !isTherapist, therapistMode: isTherapist),
-    'bottomActions': (_, __, ___, ____) => _bottomActions(showExpense: !isReceptionist),
-    'therapistNote': (_, __, ___, ____) => _therapistNote(),
-  };
-
-  // ---------------- ADMIN DASHBOARD ----------------
-  Widget _adminDashboard(Map<String,dynamic> summary) {
-    return ListView(children: [
-      _unsettledAlert(),
-      const SizedBox(height: 8),
-      _financeCards(summary),
-      const SizedBox(height: 10),
-      _coreRow(summary),
-      const SizedBox(height: 10),
-      _rushHourAndExpense(),
-      const SizedBox(height: 10),
-      _todayTreatedList(showPay: true),
-      const SizedBox(height: 10),
-      _bottomActions(),
-      const SizedBox(height: 14),
-    ]);
+  Map<String, dynamic> _dashboardSummaryData(Map<String,dynamic> summary) {
+    final rawMonthCash = (summary['monthCash'] as num?)?.toDouble() ?? (summary['cash'] as num?)?.toDouble() ?? 0;
+    final target = monthlyTarget <= 0 ? 1.0 : monthlyTarget;
+    final progress = (rawMonthCash / target).clamp(0.0, 1.0);
+    final remaining = (monthlyTarget - rawMonthCash).clamp(0, monthlyTarget).toDouble();
+    return {
+      ...summary,
+      'cashText': _fmtNum(summary['cash']),
+      'expenseText': _fmtNum(summary['expense']),
+      'netText': _fmtNum(summary['net']),
+      'dueText': _fmtNum(summary['due']),
+      'monthCash': rawMonthCash,
+      'monthCashText': _fmtNum(rawMonthCash),
+      'target': monthlyTarget,
+      'targetText': _fmtNum(monthlyTarget),
+      'remaining': remaining,
+      'remainingText': _fmtNum(remaining),
+      'progress': progress,
+      'progressPct': (progress * 100).toStringAsFixed(0),
+    };
   }
-
-  Widget _receptionistDashboard(Map<String,dynamic> summary) {
-    return ListView(children: [
-      _unsettledAlert(),
-      const SizedBox(height: 8),
-      _receptionistMetrics(summary),
-      const SizedBox(height: 10),
-      _todayTreatedList(showPay: true),
-      const SizedBox(height: 10),
-      _bottomActions(showExpense: false),
-      const SizedBox(height: 14),
-    ]);
-  }
-
-  Widget _receptionistMetrics(Map<String,dynamic> summary) {
-    return Wrap(spacing: 10, runSpacing: 10, children: [
-      SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.success, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-      SizedBox(width: 180, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: StarkColors.danger, icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
-      SizedBox(width: 180, child: HudMetricCard(label: "TODAY'S QUEUE", value: '${summary['queueCount'] ?? 0}', color: StarkColors.gold, icon: Icons.queue_rounded, onTap: ()=>_go(ScreenId.queue))),
-    ]);
-  }
-
-  Widget _therapistDashboard(Map<String,dynamic> summary) {
-    return ListView(children: [
-      _therapistMetrics(summary),
-      const SizedBox(height: 10),
-      _todayTreatedList(showPay: false, therapistMode: true),
-      const SizedBox(height: 10),
-      _therapistNote(),
-      const SizedBox(height: 14),
-    ]);
-  }
-
-  Widget _therapistMetrics(Map<String,dynamic> summary) {
-    return Wrap(spacing: 10, runSpacing: 10, children: [
-      SizedBox(width: 200, child: HudMetricCard(label: "TODAY'S PATIENTS", value: '${summary['todayCount'] ?? 0}', color: StarkColors.gold, icon: Icons.monitor_heart_outlined, onTap: ()=>_go(ScreenId.queue))),
-      SizedBox(width: 200, child: HudMetricCard(label: "QUEUE WAITING", value: '${summary['waiting'] ?? 0}', color: StarkColors.cyan, icon: Icons.people_outline, onTap: ()=>_go(ScreenId.queue))),
-    ]);
-  }
-
-  Widget _therapistNote() {
-    return HudCard(borderColor: StarkColors.cyan, child: Row(children: [
-      const Icon(Icons.info_outline, color: StarkColors.cyan),
-      const SizedBox(width: 8),
-      const Expanded(child: Text('Therapist mode: billing/money hidden. Complete sessions from patient profile.', style: TextStyle(color: StarkColors.text, fontSize: 12))),
-      OutlinedButton(onPressed: ()=>_go(ScreenId.guide), style: OutlinedButton.styleFrom(foregroundColor: StarkColors.gold, side: const BorderSide(color: StarkColors.gold)), child: const Text('⚡ 125 GUIDE'))
-    ]));
-  }
-
-  Widget _unsettledAlert() {
-    return FutureBuilder<List<Map<String,Object?>>>(
-      future: CoreDb.instance.unpaidCompletedSessions(),
-      builder: (context, snap) {
-        final rows = snap.data ?? [];
-        if (rows.isEmpty) return const SizedBox.shrink();
-        final first = rows.first;
-        return TweenAnimationBuilder<double>(tween: Tween(begin: 0.3, end: 1), duration: const Duration(milliseconds: 700), curve: Curves.easeInOut, builder: (context, v, _) {
-          return Opacity(opacity: 0.55 + 0.45*v, child: HudCard(borderColor: StarkColors.danger, glow: true, color: const Color(0x33FF3B30), child: Row(children: [
-            const Icon(Icons.warning_amber_rounded, color: StarkColors.danger),
-            const SizedBox(width: 10),
-            Expanded(child: Text('⚠ UNSETTLED BILL ALERT • DUE: $currency${_fmtNum(first['due_amount'])} (${first['patient_code']} ${first['patient_name']}) | COLLECT PAYMENT →', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700))),
-          ])));
-        });
-      },
-    );
-  }
-
-  Widget _financeCards(Map<String,dynamic> summary) {
-    final monthCash = (summary['monthCash'] as num?)?.toDouble() ?? (summary['cash'] as num?)?.toDouble() ?? 0;
-    final target = monthlyTarget <= 0 ? 1 : monthlyTarget;
-    final progress = (monthCash / target).clamp(0.0, 1.0);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      LayoutBuilder(builder: (context, c) {
-        final gap = 6.0;
-        final cardW = ((c.maxWidth - (gap * 3)) / 4).clamp(72.0, 220.0);
-        return Row(children: [
-          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S CASH", value: '$currency${_fmtNum(summary['cash'])}', color: StarkColors.cyan, icon: Icons.payments_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: gap),
-          SizedBox(width: cardW, child: HudMetricCard(label: "TODAY'S EXPENSE", value: '$currency${_fmtNum(summary['expense'])}', color: StarkColors.gold, icon: Icons.money_off_csred_outlined, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: gap),
-          SizedBox(width: cardW, child: HudMetricCard(label: 'NET PROFIT', value: '$currency${_fmtNum(summary['net'])}', color: StarkColors.success, icon: Icons.show_chart_rounded, onTap: ()=>_go(ScreenId.ledgers))),
-          SizedBox(width: gap),
-          SizedBox(width: cardW, child: HudMetricCard(label: 'TOTAL DUE', value: '$currency${_fmtNum(summary['due'])}', color: const Color(0xFFFF5252), icon: Icons.warning_amber_rounded, onTap: ()=>_go(ScreenId.dues))),
-        ]);
-      }),
-      const SizedBox(height: 10),
-      HudCard(padding: const EdgeInsets.all(10), borderColor: StarkColors.gold.withOpacity(0.5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('DECEMBER TARGET: $currency${_fmtNum(monthlyTarget)} | COLLECTED: $currency${_fmtNum(monthCash)} (${(progress*100).toStringAsFixed(0)}%) | REMAINING DUE: $currency${_fmtNum((monthlyTarget-monthCash).clamp(0, monthlyTarget))}', style: const TextStyle(color: Color(0xFFCFD8DC), fontSize: 9, fontWeight: FontWeight.w500))),
-        const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: progress, minHeight: 10, backgroundColor: const Color(0xFF183238), valueColor: const AlwaysStoppedAnimation<Color>(StarkColors.gold))),
-      ])),
-    ]);
-  }
-
-  Widget _coreRow(Map<String,dynamic> summary) {
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth > 760;
-      final left = HudCard(borderColor: StarkColors.cyan, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const HudSectionTitle('HOLOGRAPHIC BIOMETRIC SCANNER'),
-        const SizedBox(height: 8),
-        SizedBox(height: 180, child: CustomPaint(painter: _BodyScanPainter(), child: const SizedBox.expand())),
-        const SizedBox(height: 6),
-        const Text('Pain map: lumbar/shoulder/knee hotspots (live from sessions).', style: TextStyle(color: StarkColors.muted, fontSize: 10)),
-      ]));
-      final right = HudCard(borderColor: StarkColors.gold, child: Column(children: [
-        const HudSectionTitle('ARC REACTOR // CAPACITY', color: StarkColors.gold),
-        const SizedBox(height: 12),
-        GestureDetector(
-          onTap: ()=>_go(ScreenId.queue),
-          child: Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const RadialGradient(colors:[Color(0x5533F6FF), Color(0x1100E5FF), Color(0x00000000)]), border: Border.all(color: StarkColors.cyan.withOpacity(0.5), width:2), boxShadow:[BoxShadow(color: StarkColors.cyan.withOpacity(0.25), blurRadius: 20)]), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('${summary['todayCount'] ?? 0}', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            const Text("TODAY'S\nPATIENTS", textAlign: TextAlign.center, style: TextStyle(color: StarkColors.gold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
-          ])),
-        ),
-        const SizedBox(height: 10),
-        Text('QUEUE: ${summary['queueCount'] ?? 0}  •  WAITING: ${summary['waiting'] ?? 0}', style: const TextStyle(color: StarkColors.muted, fontSize: 10, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        const Text('Tap reactor to open Today\'s Live Queue', style: TextStyle(color: StarkColors.muted, fontSize: 9)),
-      ]));
-      if (wide) return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: left), const SizedBox(width: 10), Expanded(child: right)]);
-      return Column(children: [left, const SizedBox(height: 10), right]);
-    });
-  }
-
-  Widget _rushHourAndExpense() {
-    return LayoutBuilder(builder: (context,c){
-      final wide = c.maxWidth > 760;
-      final rush = HudCard(borderColor: StarkColors.cyan, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const HudSectionTitle('RUSH-HOUR RADAR (10:00 AM - 8:00 PM)'),
-        const SizedBox(height: 8),
-        SizedBox(height: 120, child: FutureBuilder<Map<int,int>>(future: CoreDb.instance.rushHourBuckets(), builder: (context, snap){
-          final m = snap.data ?? {for (var h=10; h<=20; h++) h:0};
-          return CustomPaint(painter: _RushPainter(m), child: const SizedBox.expand());
-        })),
-      ]));
-      final exp = HudCard(borderColor: StarkColors.amber, child: FutureBuilder<List<Map<String,Object?>>>(
-        future: CoreDb.instance.todayExpenses(),
-        builder: (context, snap){
-          final rows = snap.data ?? [];
-          final total = rows.fold<double>(0, (a,r)=>a+((r['amount'] as num?)?.toDouble() ?? 0));
-          final text = rows.isEmpty ? 'No expenses today.' : rows.take(2).map((r)=>'${r['title']} $currency${_fmtNum(r['amount'])}').join(' • ');
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const HudSectionTitle('TODAY\'S EXPENSE SUMMARY', color: StarkColors.amber),
-            const SizedBox(height: 10),
-            Text('$currency${_fmtNum(total)}', style: const TextStyle(color: StarkColors.amber, fontSize: 24, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 6),
-            Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: StarkColors.muted, fontSize: 11)),
-          ]);
-        },
-      ));
-      if (wide) return Row(children: [Expanded(flex: 3, child: rush), const SizedBox(width: 10), Expanded(flex: 2, child: exp)]);
-      return Column(children:[rush, const SizedBox(height:10), exp]);
-    });
-  }
-
-  Widget _todayTreatedList({required bool showPay, bool therapistMode = false}) {
-    return HudCard(borderColor: StarkColors.cyan, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth > 520;
-        final searchField = TextField(controller: _searchCtl, onChanged: (v)=>setState(()=>search=v), style: const TextStyle(color: StarkColors.text, fontSize: 12), decoration: InputDecoration(hintText: '🔍 Search ID / Name / Phone...', hintStyle: const TextStyle(color: StarkColors.muted, fontSize: 11), isDense: true, filled: true, fillColor: const Color(0xFF08161A), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E4A52))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: StarkColors.cyan))));
-        if (wide) {
-          return Row(children: [const Expanded(child: HudSectionTitle("TODAY'S TREATED PATIENTS")), SizedBox(width: 280, child: searchField)]);
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const HudSectionTitle("TODAY'S TREATED PATIENTS"), const SizedBox(height: 8), searchField]);
-      }),
-      const SizedBox(height: 10),
-      FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.allSessions(), builder: (context, snap){
-        final rows = (snap.data ?? []).where((r)=>(r['completed'] as int? ?? 0)==1).toList();
-        return FutureBuilder<List<Map<String,Object?>>>(future: CoreDb.instance.followUpCandidates(), builder: (context, fSnap){
-          final followIds = (fSnap.data ?? []).map((e)=>e['id'].toString()).toSet();
-          final q = search.trim().toLowerCase();
-          final filtered = rows.where((r){
-            if (q.isEmpty) return true;
-            final hay = '${r['patient_code']} ${r['patient_name']} ${r['phone']} ${r['diagnosis']}'.toLowerCase();
-            return hay.contains(q);
-          }).take(50).toList();
-          if (filtered.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('No treated patients found.', style: TextStyle(color: StarkColors.muted)));
-          return SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
-            headingRowHeight: 34, dataRowMinHeight: 40, dataRowMaxHeight: 56,
-            headingTextStyle: const TextStyle(color: StarkColors.cyan, fontSize: 10, fontWeight: FontWeight.w800),
-            dataTextStyle: const TextStyle(color: StarkColors.text, fontSize: 11),
-            columns: [
-              const DataColumn(label: Text('ID')),
-              const DataColumn(label: Text('PATIENT & PHONE')),
-              const DataColumn(label: Text('THERAPY & SESS')),
-              const DataColumn(label: Text('TIME AM/PM')),
-              if (!therapistMode) const DataColumn(label: Text('BILL')),
-              if (!therapistMode) const DataColumn(label: Text('PAID')),
-              if (!therapistMode) const DataColumn(label: Text('DUE')),
-              const DataColumn(label: Text('STATUS')),
-              if (showPay && !therapistMode) const DataColumn(label: Text('ACTION')),
-            ],
-            rows: filtered.map((r){
-              final due = (r['due_amount'] as num).toDouble();
-              final paid = (r['paid_amount'] as num).toDouble();
-              final bill = (r['bill_amount'] as num).toDouble();
-              final follow = followIds.contains(r['patient_id'].toString());
-              return DataRow(onSelectChanged: (_) async { final p = await CoreDb.instance.getPatient(r['patient_id'].toString()); if (p!=null) _go(ScreenId.profile, patient:p); }, cells: [
-                DataCell(Text((r['patient_code']??'').toString(), style: const TextStyle(color: StarkColors.gold, fontWeight: FontWeight.w700))),
-                DataCell(Text('${r['patient_name']}\n${r['phone']}', style: const TextStyle(fontSize: 10))),
-                DataCell(Text('${r['diagnosis']}\nSess #${r['session_no']}', style: const TextStyle(fontSize: 10))),
-                DataCell(Text('${r['session_date']}\n${r['session_time']}', style: const TextStyle(fontSize: 10))),
-                if (!therapistMode) DataCell(Text('$currency${_fmtNum(bill)}')),
-                if (!therapistMode) DataCell(Text('$currency${_fmtNum(paid)}', style: const TextStyle(color: StarkColors.success))),
-                if (!therapistMode) DataCell(Text('$currency${_fmtNum(due)}', style: TextStyle(color: due>0 ? StarkColors.danger : StarkColors.success, fontWeight: FontWeight.w700))),
-                DataCell(Row(children:[if(follow) _badge('FOLLOW-UP', StarkColors.amber), if(due>0) Padding(padding: const EdgeInsets.only(left:4), child:_badge('DUE', StarkColors.danger)), if(due<=0) _badge('PAID', StarkColors.success)])),
-                if (showPay && !therapistMode) DataCell(due>0 ? OutlinedButton(onPressed: ()=>_quickPay(r), style: OutlinedButton.styleFrom(foregroundColor: StarkColors.gold, side: const BorderSide(color: StarkColors.gold), padding: const EdgeInsets.symmetric(horizontal:10, vertical:6)), child: const Text('৳ Pay', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))) : const Text('-', style: TextStyle(color: StarkColors.muted))),
-              ]);
-            }).toList(),
-          ));
-        });
-      }),
-    ]));
-  }
-
-  Widget _badge(String text, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: c.withOpacity(0.7)), color: c.withOpacity(0.12)), child: Text(text, style: TextStyle(color: c, fontSize: 8, fontWeight: FontWeight.w800)));
 
   Future<void> _quickPay(Map<String,Object?> row) async {
     final due = (row['due_amount'] as num).toDouble();
@@ -714,16 +544,6 @@ class _AppScreensState extends State<AppScreens> {
   }
 
   Widget _numField(TextEditingController c, String label) => TextField(controller: c, keyboardType: TextInputType.number, style: const TextStyle(color: StarkColors.text), decoration: InputDecoration(labelText: label, labelStyle: const TextStyle(color: StarkColors.muted), filled: true, fillColor: const Color(0xFF08161A), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Color(0xFF1E4A52))), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: StarkColors.cyan))));
-
-  Widget _bottomActions({bool showExpense = true}) {
-    return Row(children: [
-      Expanded(child: _actionBtn('+ NEW PATIENT', StarkColors.cyan, () => _go(ScreenId.newPatient))),
-      const SizedBox(width: 8),
-      Expanded(child: _actionBtn('⚡ 125 GUIDE', StarkColors.gold, () => _go(ScreenId.guide))),
-      const SizedBox(width: 8),
-      Expanded(child: (showExpense && isAdmin) ? _actionBtn('+ ADD EXPENSE', StarkColors.gold, _addExpenseDialog) : _actionBtn('+ ADD EXPENSE', StarkColors.gold.withOpacity(0.35), () {})),
-    ]);
-  }
 
   Widget _actionBtn(String label, Color color, VoidCallback onTap) {
     return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(6), child: Container(height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: StarkColors.panel, borderRadius: BorderRadius.circular(6), border: Border.all(color: color, width: 1.5)), child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4))));
@@ -894,15 +714,16 @@ class _AppScreensState extends State<AppScreens> {
       key: ValueKey('json_dues_$_tick'),
       spec: spec,
       theme: _engine.theme,
-      data: {'currency': currency, 'role': role},
+      data: _baseData(),
       dataSource: _jsonDataSource,
       onMethod: _jsonMethod,
       onNavigate: (route, _) => _handleNavRoute(route),
+      onAction: _actions.run,
     );
   }
 
-  Future<List<Map<String, Object?>>> _jsonDataSource(String source) async {
-    return _data.read(source);
+  Future<List<Map<String, Object?>>> _jsonDataSource(String source, Map<String, dynamic> params) async {
+    return _data.read(source, params: params);
   }
 
   Future<void> _jsonMethod(String name, Map<String, dynamic> args) async {
@@ -1084,7 +905,7 @@ class _ProfileViewState extends State<_ProfileView> {
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context,c){
           final wide = c.maxWidth > 700;
-          final map = SizedBox(height: 200, child: CustomPaint(painter: _BodyScanPainter(activeArea: painArea), child: const SizedBox.expand()));
+          final map = SizedBox(height: 200, child: CustomPaint(painter: BodyScanPainter(activeArea: painArea), child: const SizedBox.expand()));
           final controls = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             DropdownButtonFormField<String>(value: painArea, dropdownColor: const Color(0xFF0D1D22), style: const TextStyle(color: StarkColors.text), decoration: _dec('Pain Area'), items: const ['Lumbar','Cervical','Shoulder Right','Shoulder Left','Knee Right','Knee Left','Ankle Right','Ankle Left','Elbow','Wrist','Hip','Full Body'].map((e)=>DropdownMenuItem(value:e, child: Text(e))).toList(), onChanged: (v)=>setState(()=>painArea=v??'Lumbar')),
             const SizedBox(height: 8),
@@ -1285,99 +1106,4 @@ class _ProfileViewState extends State<_ProfileView> {
   }
 
   Widget _infoRow(String k, String v) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children:[SizedBox(width: 130, child: Text(k, style: const TextStyle(color: StarkColors.muted, fontSize: 11, fontWeight: FontWeight.w700))), Expanded(child: Text(v, style: const TextStyle(color: StarkColors.text, fontSize: 12))) ]));
-}
-
-
-class _BodyScanPainter extends CustomPainter {
-  _BodyScanPainter({this.activeArea = ''});
-  final String activeArea;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width/2, size.height/2);
-    final paint = Paint()..color = StarkColors.cyan.withOpacity(0.35)..style = PaintingStyle.stroke..strokeWidth = 1.2;
-    final glow = Paint()..color = StarkColors.cyan.withOpacity(0.12)..style = PaintingStyle.stroke..strokeWidth = 4;
-    // simple stylized human silhouette
-    final head = Rect.fromCircle(center: Offset(c.dx, 28), radius: 16);
-    canvas.drawOval(head, glow); canvas.drawOval(head, paint);
-    // torso
-    final torso = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(c.dx, 78), width: 54, height: 60), const Radius.circular(12));
-    canvas.drawRRect(torso, glow); canvas.drawRRect(torso, paint);
-    // arms
-    canvas.drawLine(Offset(c.dx-27,55), Offset(c.dx-55,105), paint);
-    canvas.drawLine(Offset(c.dx+27,55), Offset(c.dx+55,105), paint);
-    // legs
-    canvas.drawLine(Offset(c.dx-12,108), Offset(c.dx-20,170), paint);
-    canvas.drawLine(Offset(c.dx+12,108), Offset(c.dx+20,170), paint);
-    // joints
-    for (final p in [Offset(c.dx,78), Offset(c.dx-55,105), Offset(c.dx+55,105), Offset(c.dx-16,140), Offset(c.dx+16,140)]) {
-      canvas.drawCircle(p, 3, Paint()..color = StarkColors.cyan.withOpacity(0.6));
-    }
-    // active pain hotspot
-    Offset hot = Offset(c.dx, 86);
-    final a = activeArea.toLowerCase();
-    if (a.contains('cervical')) {
-      hot = Offset(c.dx, 48);
-    } else if (a.contains('shoulder right')) {
-      hot = Offset(c.dx-30, 58);
-    } else if (a.contains('shoulder left')) {
-      hot = Offset(c.dx+30, 58);
-    } else if (a.contains('knee right')) {
-      hot = Offset(c.dx-18, 145);
-    } else if (a.contains('knee left')) {
-      hot = Offset(c.dx+18, 145);
-    } else if (a.contains('ankle')) {
-      hot = Offset(c.dx + (a.contains('left')?18:-18), 168);
-    } else if (a.contains('elbow')) {
-      hot = Offset(c.dx + (a.contains('left')?45:-45), 85);
-    } else if (a.contains('wrist')) {
-      hot = Offset(c.dx + (a.contains('left')?55:-55), 108);
-    } else if (a.contains('hip')) {
-      hot = Offset(c.dx, 108);
-    } else if (a.contains('lumbar')) {
-      hot = Offset(c.dx, 92);
-    }
-    canvas.drawCircle(hot, 10, Paint()..color = StarkColors.danger.withOpacity(0.18));
-    canvas.drawCircle(hot, 6, Paint()..color = StarkColors.danger.withOpacity(0.35));
-    canvas.drawCircle(hot, 3, Paint()..color = StarkColors.danger);
-  }
-  @override
-  bool shouldRepaint(covariant _BodyScanPainter oldDelegate) => oldDelegate.activeArea != activeArea;
-}
-
-class _RushPainter extends CustomPainter {
-  _RushPainter(this.buckets);
-  final Map<int,int> buckets;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final keys = buckets.keys.toList()..sort();
-    if (keys.isEmpty) return;
-    final maxV = buckets.values.fold<int>(1, (a,b)=> b>a?b:a).clamp(1, 9999);
-    final padL = 20.0, padB = 18.0, padT = 8.0, padR = 8.0;
-    final w = size.width - padL - padR;
-    final h = size.height - padT - padB;
-    final axis = Paint()..color = StarkColors.muted.withOpacity(0.3)..strokeWidth = 1;
-    canvas.drawLine(Offset(padL, padT), Offset(padL, padT+h), axis);
-    canvas.drawLine(Offset(padL, padT+h), Offset(padL+w, padT+h), axis);
-    final path = Path();
-    for (var i=0;i<keys.length;i++){
-      final x = padL + (i/(keys.length-1).clamp(1,999)) * w;
-      final v = (buckets[keys[i]] ?? 0).toDouble();
-      final y = padT + h - (v/maxV)*h;
-      if (i==0) {
-        path.moveTo(x,y);
-      } else {
-        path.lineTo(x,y);
-      }
-      // label
-      final tp = TextPainter(text: TextSpan(text: '${keys[i]>12?keys[i]-12:keys[i]}${keys[i]>=12?"P":"A"}', style: TextStyle(color: StarkColors.muted.withOpacity(0.7), fontSize: 7)), textDirection: TextDirection.ltr)..layout();
-      tp.paint(canvas, Offset(x-8, padT+h+3));
-      canvas.drawCircle(Offset(x,y), 2.5, Paint()..color = StarkColors.cyan);
-    }
-    final line = Paint()..color = StarkColors.cyan..style=PaintingStyle.stroke..strokeWidth=1.8;
-    final glow = Paint()..color = StarkColors.cyan.withOpacity(0.25)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-    canvas.drawPath(path, glow);
-    canvas.drawPath(path, line);
-  }
-  @override
-  bool shouldRepaint(covariant _RushPainter oldDelegate) => oldDelegate.buckets != buckets;
 }

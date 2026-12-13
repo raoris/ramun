@@ -9,8 +9,8 @@ const _bundleUrl =
     'https://raw.githubusercontent.com/raoris/ramun/main/config/ui.json';
 const _signatureUrl =
     'https://raw.githubusercontent.com/raoris/ramun/main/config/ui.sig';
-const _payloadKey = 'alshefa.ui.payload';
-const _etagKey = 'alshefa.ui.etag';
+const _payloadKey = 'alshefa.ui.payload.v2';
+const _etagKey = 'alshefa.ui.etag.v2';
 
 /// Downloads a signed JSON UI bundle (theme, roles, navigation, screens) so
 /// layout changes reach installed apps without shipping a new APK.
@@ -84,8 +84,17 @@ class UiOtaService {
 
   bool _isValid(Map<String, dynamic>? bundle) {
     if (bundle == null) return false;
+    final schema = bundle['schemaVersion'] ?? bundle['version'];
+    if (schema is num && schema > 1) return false;
     final screens = bundle['screens'];
     if (screens is! Map || screens.isEmpty) return false;
+    for (final screen in screens.values) {
+      if (screen is! Map) return false;
+      final body = screen['body'];
+      if (body is! List) return false;
+      final components = screen['components'];
+      if (components != null && components is! Map) return false;
+    }
     return true;
   }
 }

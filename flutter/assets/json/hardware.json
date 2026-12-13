@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "methodChannel": "com.alsefa/hardware",
+  "cameraCutout": {
+    "enabled": true
+  },
+  "systemNavigation": {
+    "edgeToEdge": true,
+    "transparentStatusBar": true,
+    "transparentNavigationBar": true,
+    "contrastEnforced": false,
+    "lightIcons": true,
+    "manageInsets": true
+  }
+}

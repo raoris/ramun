@@ -91,6 +91,8 @@ IconData hudIcon(String? name) {
     case 'systemUpdate': return Icons.system_update_rounded;
     case 'switchAccount': return Icons.switch_account_rounded;
     case 'payments': return Icons.payments_outlined;
+    case 'moneyOff': return Icons.money_off_csred_outlined;
+    case 'chart': return Icons.show_chart_rounded;
     case 'warning': return Icons.warning_amber_rounded;
     case 'people': return Icons.people_outline;
     case 'heart': return Icons.monitor_heart_outlined;

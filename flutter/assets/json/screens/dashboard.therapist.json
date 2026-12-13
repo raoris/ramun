@@ -3,23 +3,15 @@
   "title": "THERAPIST CONSOLE",
   "body": [
     {
-      "type": "custom",
-      "name": "roleSwitch"
-    },
-    {
-      "type": "spacer",
-      "height": 8
-    },
-    {
-      "type": "custom",
-      "name": "therapistMetrics"
+      "type": "component",
+      "name": "metrics"
     },
     {
       "type": "spacer",
       "height": 10
     },
     {
-      "type": "custom",
+      "type": "component",
       "name": "treatedList"
     },
     {
@@ -27,7 +19,7 @@
       "height": 10
     },
     {
-      "type": "custom",
+      "type": "component",
       "name": "therapistNote"
     },
     {
@@ -35,5 +27,179 @@
       "height": 14
     }
   ],
-  "children": []
+  "components": {
+    "metrics": [
+      {
+        "type": "wrap",
+        "spacing": 10,
+        "runSpacing": 10,
+        "itemWidth": 200,
+        "children": [
+          {
+            "type": "metric",
+            "label": "TODAY'S PATIENTS",
+            "value": "${summary.todayCount}",
+            "color": "gold",
+            "icon": "heart",
+            "action": {
+              "type": "nav",
+              "route": "queue"
+            }
+          },
+          {
+            "type": "metric",
+            "label": "QUEUE WAITING",
+            "value": "${summary.waiting}",
+            "color": "cyan",
+            "icon": "people",
+            "action": {
+              "type": "nav",
+              "route": "queue"
+            }
+          }
+        ]
+      }
+    ],
+    "treatedList": [
+      {
+        "type": "card",
+        "border": "cyan",
+        "children": [
+          {
+            "type": "table",
+            "source": "db:treatedSessions",
+            "search": true,
+            "searchHint": "🔍 Search ID / Name / Phone...",
+            "empty": "No treated patients found.",
+            "limit": 50,
+            "rowTap": {
+              "type": "method",
+              "name": "openPatient",
+              "args": {
+                "id": "${row.patient_id}"
+              }
+            },
+            "columns": [
+              {
+                "label": "ID",
+                "value": "${row.patient_code}",
+                "color": "gold",
+                "weight": "bold"
+              },
+              {
+                "label": "PATIENT & PHONE",
+                "value": "${row.patient_name}\n${row.phone}",
+                "size": 10
+              },
+              {
+                "label": "THERAPY & SESS",
+                "value": "${row.diagnosis}\nSess #${row.session_no}",
+                "size": 10
+              },
+              {
+                "label": "TIME AM/PM",
+                "value": "${row.session_date}\n${row.session_time}",
+                "size": 10
+              },
+              {
+                "label": "BILL",
+                "value": "${row.bill_amount}",
+                "format": "currency",
+                "when": "${canSeeMoney}"
+              },
+              {
+                "label": "PAID",
+                "value": "${row.paid_amount}",
+                "format": "currency",
+                "color": "success",
+                "when": "${canSeeMoney}"
+              },
+              {
+                "label": "DUE",
+                "value": "${row.due_amount}",
+                "format": "currency",
+                "color": "danger",
+                "colorElse": "success",
+                "colorWhen": "${row.due > 0}",
+                "weight": "bold",
+                "when": "${canSeeMoney}"
+              },
+              {
+                "label": "STATUS",
+                "badges": [
+                  {
+                    "label": "FOLLOW-UP",
+                    "color": "amber",
+                    "when": "${row.is_follow_up}"
+                  },
+                  {
+                    "label": "DUE",
+                    "color": "danger",
+                    "when": "${row.due > 0}"
+                  },
+                  {
+                    "label": "PAID",
+                    "color": "success",
+                    "when": "${row.due <= 0}"
+                  }
+                ]
+              },
+              {
+                "label": "ACTION",
+                "when": "${canSeeMoney}",
+                "action": {
+                  "label": "৳ Pay",
+                  "color": "gold",
+                  "when": "${row.due > 0}",
+                  "action": {
+                    "type": "method",
+                    "name": "quickPay",
+                    "row": true
+                  }
+                }
+              }
+            ],
+            "title": "TODAY'S TREATED PATIENTS"
+          }
+        ]
+      }
+    ],
+    "therapistNote": [
+      {
+        "type": "card",
+        "border": "cyan",
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "icon",
+                "name": "info",
+                "color": "cyan"
+              },
+              {
+                "type": "spacer",
+                "width": 8
+              },
+              {
+                "type": "text",
+                "expand": true,
+                "value": "Therapist mode: billing/money hidden. Complete sessions from patient profile.",
+                "size": 12
+              },
+              {
+                "type": "button",
+                "label": "⚡ 125 GUIDE",
+                "color": "gold",
+                "action": {
+                  "type": "nav",
+                  "route": "guide"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }
