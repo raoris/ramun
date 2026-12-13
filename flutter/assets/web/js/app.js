@@ -1,0 +1,499 @@
+/* ALSEFA WebView SPA - UI in HTML/CSS/JS, Dart provides 6 APIs only. */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const fmt = (n) => { const d = Number(n||0); return Number.isInteger(d) ? String(d) : d.toFixed(2); };
+const money = (n) => `${state.config?.clinic?.currency || '৳'}${fmt(n)}`;
+const esc = (s='') => String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const today = () => new Date().toISOString().slice(0,10);
+const timeNow = () => new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+const state = {
+  route: 'dashboard', args: {}, role: localStorage.getItem('alsefa.role') || 'admin',
+  config: null, protocols: [], summary: {}, queue: [], patients: [], sessions: [], expenses: [], dues: [], cashLocks: [],
+  search: '', selectedPatient: null, patientSessions: [], selectedProtocol: null,
+};
+
+function canSeeMoney(){ return state.role==='admin' || state.role==='receptionist'; }
+function canSeeProfit(){ return state.role==='admin'; }
+function isTherapist(){ return state.role==='therapist'; }
+
+function toast(msg, type='info'){
+  const root = $('#toast-root'); const el = document.createElement('div'); el.className='toast'; el.textContent=msg; root.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; setTimeout(()=>el.remove(),250); }, 2400);
+}
+
+function modal(html){
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal">${html}</div></div>`;
+  $('#modal-backdrop').addEventListener('click', (e)=>{ if(e.target.id==='modal-backdrop') closeModal(); });
+}
+function closeModal(){ $('#modal-root').innerHTML=''; }
+
+async function apiData(action,payload){ return AlsefaBridge.data(action,payload); }
+async function apiSystem(action,payload){ return AlsefaBridge.system(action,payload); }
+async function apiStorage(action,payload){ return AlsefaBridge.storage(action,payload); }
+async function apiNav(action,payload){ return AlsefaBridge.navigation(action,payload); }
+async function apiDevice(action,payload){ return AlsefaBridge.device(action,payload); }
+async function apiEvent(action,payload){ return AlsefaBridge.event(action,payload); }
+
+async function boot(){
+  bindShell();
+  try {
+    state.config = await apiData('config.get', {forceRefresh:false});
+  } catch(e) {
+    state.config = { clinic:{currency:'৳'}, roles:[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}] };
+  }
+  try { state.protocols = await apiData('protocols.list', {}); } catch(e) { state.protocols = []; }
+  await refreshAll();
+  route('dashboard');
+  setInterval(tickClock, 1000); tickClock();
+  await apiEvent('emit',{name:'app.ready', data:{role:state.role}});
+}
+
+function bindShell(){
+  $('#btn-home').onclick = ()=>route('dashboard');
+  $('#btn-menu').onclick = openMenu;
+  $('#dock-menu').onclick = openMenu;
+  $$('.dock-btn[data-route]').forEach(btn=>btn.onclick=()=>route(btn.dataset.route));
+  window.AlsefaApp = { navigate:(r,a)=>route(r,a||{}), back:()=>back() };
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') { if($('#modal-root').innerHTML) closeModal(); else back(); } });
+}
+
+function tickClock(){
+  const d=new Date(); $('#clock').textContent = d.toLocaleTimeString([], {hour12:false});
+}
+
+function setHeader(){
+  const titles = {dashboard: isTherapist()?'THERAPIST CONSOLE':(state.role==='receptionist'?'RECEPTIONIST DASHBOARD':'STARK ADMIN CORE'), queue:'LIVE QUEUE', profile:'PATIENT PROFILE & CASE HUB', newPatient:'NEW PATIENT', guide:'125 GUIDE', research:'RESEARCH & ANALYTICS', ledgers:'FINANCIAL LEDGERS', dues:'OUTSTANDING DUES', cashLock:'CASH LOCK ARCHIVE'};
+  $('#screen-title').textContent = titles[state.route] || 'AL-SEFA';
+  $('#role-badge').textContent = state.role.toUpperCase();
+  $$('.dock-btn[data-route]').forEach(b=>b.classList.toggle('active', b.dataset.route===state.route || (state.route==='profile'&&b.dataset.route==='queue')));
+  const s = state.summary || {};
+  const dot = $('#telemetry-dot'), txt=$('#telemetry-text');
+  let mode='IDLE', color='var(--muted)';
+  if ((s.unpaid||0)>0){ mode='ALERT'; color='var(--danger)'; }
+  else if ((s.waiting||0)>0){ mode='WAITING'; color='var(--amber)'; }
+  else if ((s.todayCount||0)>0){ mode='ACTIVE'; color='var(--success)'; }
+  dot.style.background=color; txt.textContent=mode; txt.style.color=color;
+}
+
+async function refreshAll(){
+  try {
+    const [summary, dues, queue] = await Promise.all([
+      apiData('dashboard.summary',{}),
+      canSeeMoney() ? apiData('sessions.due',{}) : Promise.resolve([]),
+      apiData('queue.today',{})
+    ]);
+    state.summary = summary || {}; state.dues = dues || []; state.queue = queue || [];
+  } catch(e) { console.error(e); }
+}
+
+async function route(name, args={}){
+  state.route = name; state.args = args;
+  if ((name==='research' || name==='ledgers' || name==='cashLock') && !canSeeProfit()) { toast('Access restricted for this role'); state.route='dashboard'; }
+  if (name==='dues' && !canSeeMoney()) { toast('Access restricted for this role'); state.route='dashboard'; }
+  if (state.route==='profile' && args.patientId) {
+    try { state.selectedPatient = await apiData('patients.get',{id:args.patientId}); state.patientSessions = await apiData('sessions.forPatient',{patientId:args.patientId}); }
+    catch(e){ toast('Unable to load patient'); }
+  }
+  if (state.route==='profile' && !state.selectedPatient && args.patient) { state.selectedPatient=args.patient; state.patientSessions = await apiData('sessions.forPatient',{patientId:args.patient.id}).catch(()=>[]); }
+  await render();
+}
+function back(){
+  if ($('#modal-root').innerHTML) return closeModal();
+  if (state.route==='dashboard') { confirmExit(); return; }
+  route('dashboard');
+}
+function confirmExit(){
+  modal(`<h3>EXIT APPLICATION</h3><div class="muted">Close ALSEFA?</div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">Exit</button></div>`);
+  $('#m-no').onclick=closeModal; $('#m-yes').onclick=async()=>{ closeModal(); try{await apiNav('exit',{});}catch(e){} };
+}
+
+async function render(){
+  await refreshAll();
+  setHeader();
+  const root = $('#screen-root');
+  const map = {dashboard:renderDashboard, queue:renderQueue, profile:renderProfile, newPatient:renderNewPatient, guide:renderGuide, research:renderResearch, ledgers:renderLedgers, dues:renderDues, cashLock:renderCashLock};
+  const fn = map[state.route] || renderDashboard;
+  root.innerHTML = await fn();
+  bindRouteEvents();
+}
+
+function page(title, inner, color='var(--cyan)'){ return `<div class="page"><div class="page-title" style="color:${color}"><span>${esc(title)}</span><span class="line"></span></div>${inner}</div>`; }
+
+function metric(label, value, color, icon, routeName){ return `<div class="card metric ${color}" data-route="${esc(routeName||'')}" ${routeName?`role="button" tabindex="0"`:''}><div class="metric-top"><span>${icon||'●'}</span><span>↗</span></div><div class="value">${esc(String(value))}</div><div class="label">${esc(label)}</div></div>`; }
+
+async function renderDashboard(){
+  const s = state.summary || {};
+  const monthCash = Number(s.monthCash ?? s.cash ?? 0), target = Number(state.config?.targets?.monthlyIncomeTarget ?? 150000) || 150000;
+  const progress = Math.max(0, Math.min(1, monthCash/target));
+  const remaining = Math.max(0, target-monthCash);
+  const unsettled = (state.dues||[])[0];
+  const alert = unsettled ? `<div class="alert" data-route="dues">⚠ UNSETTLED BILL ALERT • DUE: ${money(unsettled.due_amount)} (${esc(unsettled.patient_code||'')} ${esc(unsettled.patient_name||'')}) | COLLECT PAYMENT →</div>` : '';
+  const finance = (!isTherapist()) ? `
+    <div class="grid-4">
+      ${metric("TODAY'S CASH", money(s.cash||0), '', '৳', 'ledgers')}
+      ${metric("TODAY'S EXPENSE", money(s.expense||0), 'gold', '−', 'ledgers')}
+      ${metric('NET PROFIT', money(s.net||0), 'success', '◔', 'ledgers')}
+      ${metric('TOTAL DUE', money(s.due||0), 'danger', '!', 'dues')}
+    </div>
+    <div class="card gold">
+      <div class="small muted">DECEMBER TARGET: ${money(target)} | COLLECTED: ${money(monthCash)} (${Math.round(progress*100)}%) | REMAINING DUE: ${money(remaining)}</div>
+      <div style="height:8px"></div>
+      <div class="progress"><span style="width:${progress*100}%"></span></div>
+    </div>` : `
+    <div class="grid-2">
+      ${metric("TODAY'S PATIENTS", s.todayCount||0, 'gold', '♥', 'queue')}
+      ${metric('QUEUE WAITING', s.waiting||0, '', '☺', 'queue')}
+    </div>`;
+  const core = !isTherapist() && state.role!=='receptionist' ? `
+    <div class="split">
+      <div class="card"><div class="page-title">HOLOGRAPHIC BIOMETRIC SCANNER</div><div class="canvas-wrap"><canvas id="body-scan" width="320" height="180"></canvas></div><div class="small muted" style="margin-top:8px">Pain map: lumbar/shoulder/knee hotspots (live from sessions).</div></div>
+      <div class="card gold"><div class="page-title" style="color:var(--gold)">ARC REACTOR // CAPACITY</div><div class="center" style="padding:8px 0"><div class="card" style="width:150px;height:150px;border-radius:999px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;border-color:#33f6ff88" data-route="queue"><div class="hero-num">${esc(String(s.todayCount||0))}</div><div class="small gold-text" style="font-weight:800;letter-spacing:1px">TODAY'S<br>PATIENTS</div></div></div><div class="center small muted" style="font-weight:700">QUEUE: ${esc(String(s.queueCount||0))}  •  WAITING: ${esc(String(s.waiting||0))}</div><div class="center small muted">Tap reactor to open Today's Live Queue</div></div>
+    </div>
+    <div class="split">
+      <div class="card"><div class="page-title">RUSH-HOUR RADAR (10:00 AM - 8:00 PM)</div><div class="canvas-wrap radar"><canvas id="rush-chart" width="520" height="120"></canvas></div></div>
+      <div class="card amber"><div class="page-title" style="color:var(--amber)">TODAY'S EXPENSE SUMMARY</div>${await expenseSummaryCard()}</div>
+    </div>` : (state.role==='receptionist' ? '' : `
+    <div class="card"><div class="row stack-mobile" style="align-items:center"><div style="font-size:20px;color:var(--cyan)">ⓘ</div><div style="flex:1">Therapist mode: billing/money hidden. Complete sessions from patient profile.</div><button class="btn gold" data-route="guide">⚡ 125 GUIDE</button></div></div>`);
+
+  const treated = await treatedTable();
+  const actions = `
+    <div class="row">
+      <button class="btn block" data-route="newPatient">+ NEW PATIENT</button>
+      <button class="btn gold block" data-route="guide">⚡ 125 GUIDE</button>
+      ${isTherapist() || state.role==='receptionist' ? `<button class="btn gold block" disabled>+ ADD EXPENSE</button>` : `<button class="btn gold block" id="btn-add-expense">+ ADD EXPENSE</button>`}
+    </div>`;
+  return page(isTherapist()?'Therapist Console':(state.role==='receptionist'?'Receptionist Dashboard':'Stark Admin Core'), `${alert}${finance}${core}${treated}${actions}`);
+}
+
+async function expenseSummaryCard(){
+  const rows = await apiData('expenses.today',{}).catch(()=>[]);
+  const total = rows.reduce((a,r)=>a + Number(r.amount||0),0);
+  const text = rows.length ? rows.slice(0,2).map(r=>`${esc(r.title)} ${money(r.amount)}`).join(' • ') : 'No expenses today.';
+  return `<div style="font-size:24px;font-weight:900;color:var(--amber);margin:8px 0">${money(total)}</div><div class="muted small">${text}</div>`;
+}
+
+async function treatedTable(){
+  const rows = await apiData('sessions.all',{}).catch(()=>[]);
+  const followUps = await apiData('followUps.list',{}).catch(()=>[]);
+  const followIds = new Set(followUps.map(r=>String(r.id)));
+  const treated = rows.filter(r=>Number(r.completed||0)===1).slice(0,50);
+  const q = (state.search||'').toLowerCase().trim();
+  const filtered = treated.filter(r => !q || `${r.patient_code} ${r.patient_name} ${r.phone} ${r.diagnosis}`.toLowerCase().includes(q));
+  return `<div class="card"><div class="row stack-mobile" style="align-items:center;justify-content:space-between"><div class="page-title">TODAY'S TREATED PATIENTS</div><input class="input search" id="treated-search" placeholder="🔍 Search ID / Name / Phone..." value="${esc(state.search||'')}" /></div>
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>PATIENT & PHONE</th><th>THERAPY & SESS</th><th>TIME AM/PM</th>${canSeeMoney()?'<th>BILL</th><th>PAID</th><th>DUE</th>':''}<th>STATUS</th>${canSeeMoney()?'<th>ACTION</th>':''}</tr></thead>
+    <tbody>${filtered.length?filtered.map(r=>{
+      const due=Number(r.due_amount||0), follow=followIds.has(String(r.patient_id));
+      return `<tr class="row-link" data-patient-id="${esc(r.patient_id)}"><td class="gold-text" style="font-weight:800">${esc(r.patient_code||'')}</td><td>${esc(r.patient_name||'')}<div class="kv">${esc(r.phone||'')}</div></td><td>${esc(r.diagnosis||'')}<div class="kv">Sess #${esc(r.session_no||'')}</div></td><td>${esc(r.session_date||'')}<div class="kv">${esc(r.session_time||'')}</div></td>${canSeeMoney()?`<td>${money(r.bill_amount)}</td><td class="success-text">${money(r.paid_amount)}</td><td class="${due>0?'danger-text':'success-text'}" style="font-weight:800">${money(due)}</td>`:''}<td>${follow?'<span class="pill amber">FOLLOW-UP</span> ':''}${due>0?'<span class="pill danger">DUE</span>':'<span class="pill success">PAID</span>'}</td>${canSeeMoney()?`<td>${due>0?`<button class="btn gold btn-pay" data-session='${esc(JSON.stringify(r))}'>৳ Pay</button>`:'-'}</td>`:''}</tr>`;}).join(''):`<tr><td colspan="9" class="muted">No treated patients found.</td></tr>`}</tbody></table></div></div>`;
+}
+
+async function renderQueue(){
+  const rows = await apiData('queue.today',{}).catch(()=>[]);
+  return page("Today's Live Serial / Queue", `
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="muted small">Live clinic queue</div>${!isTherapist()?'<button class="btn" id="btn-queue-add">ADD EXISTING PATIENT</button>':''}</div>
+    <div class="list">${rows.length?rows.map((r,i)=>{ const st=(r.status||'waiting'); const color=st==='done'?'var(--success)':(st==='in_treatment'?'var(--cyan)':'var(--gold)'); return `
+      <div class="list-item row" style="align-items:center">
+        <div style="width:34px;height:34px;border-radius:999px;border:1px solid ${color};display:grid;place-items:center;font-weight:900;color:${color}">${i+1}</div>
+        <div style="flex:1;cursor:pointer" data-patient-id="${esc(r.patient_id)}"><div style="font-weight:800">${esc(r.patient_name)} • ${esc(r.patient_code)}</div><div class="small" style="color:${color};font-weight:700">${esc(r.visit_time||'')} • ${esc(st.toUpperCase())}</div></div>
+        ${!isTherapist()?`<select class="input" style="max-width:150px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option></select>`:''}
+      </div>`;}).join(''):'<div class="card muted">No patients in queue today.</div>'}
+    </div>`, 'var(--gold)');
+}
+
+async function renderNewPatient(){
+  const code = await apiData('patients.nextCode',{}).then(r=>r.code).catch(()=>'AL-NEW');
+  const options = state.protocols.map(p=>`<option value="${esc(p.code||p.id||'')}">${esc((p.code||'')+' '+(p.name_en||''))}</option>`).join('');
+  return page('New Patient Registration', `
+    <div class="card"><div class="row stack-mobile"><div class="field" style="flex:1"><label>Patient Code</label><input class="input" value="${esc(code)}" disabled></div><div class="field" style="flex:2"><label>Name</label><input class="input" id="np-name"></div></div>
+    <div style="height:8px"></div>
+    <div class="row stack-mobile"><div class="field" style="flex:1"><label>Age</label><input class="input" id="np-age" type="number"></div><div class="field" style="flex:1"><label>Gender</label><select class="input" id="np-gender"><option>Male</option><option>Female</option><option>Other</option></select></div><div class="field" style="flex:1"><label>Phone</label><input class="input" id="np-phone"></div></div>
+    <div style="height:8px"></div>
+    <div class="field"><label>Address</label><input class="input" id="np-address"></div><div style="height:8px"></div>
+    <div class="field"><label>Diagnosis</label><input class="input" id="np-diagnosis"></div><div style="height:8px"></div>
+    <div class="field"><label>Protocol</label><select class="input" id="np-protocol"><option value="">Select protocol</option>${options}</select></div><div style="height:8px"></div>
+    <div class="field"><label>Notes</label><textarea class="input" id="np-notes"></textarea></div><div style="height:12px"></div>
+    <div class="row"><button class="btn gold block" id="np-save">SAVE PATIENT</button><button class="btn block" data-route="dashboard">CANCEL</button></div></div>`, 'var(--gold)');
+}
+
+async function renderProfile(){
+  const p = state.selectedPatient;
+  if (!p) return page('Patient Profile', `<div class="card muted">No patient selected. <button class="btn" data-route="queue">Open Queue</button></div>`);
+  const sessions = state.patientSessions || [];
+  const last = sessions[0] || {};
+  const dues = sessions.filter(s=>Number(s.due_amount||0)>0);
+  return page('Patient Profile & Case Hub', `
+    <div class="split">
+      <div class="card"><div class="page-title">PATIENT</div>
+        <div style="font-size:20px;font-weight:900;color:var(--gold)">${esc(p.patient_code||'')} • ${esc(p.name||'')}</div>
+        <div class="muted" style="margin-top:6px">${esc(p.phone||'')} • ${esc(p.gender||'')} • Age ${esc(p.age||'')}</div>
+        <div style="margin-top:8px">${esc(p.address||'')}</div>
+        <div style="margin-top:8px" class="small muted">Diagnosis</div><div>${esc(p.diagnosis||'-')}</div>
+        <div style="margin-top:8px" class="small muted">Protocol</div><div>${esc(p.protocol_code||'-')}</div>
+        <div style="margin-top:8px" class="small muted">Notes</div><div>${esc(p.notes||'-')}</div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="btn-call">CALL</button><button class="btn gold" id="btn-wa">WHATSAPP</button><button class="btn" data-route="queue">QUEUE</button></div>
+      </div>
+      <div class="card gold"><div class="page-title" style="color:var(--gold)">CASE SNAPSHOT</div>
+        <div class="grid-2">
+          ${metric('SESSIONS', sessions.length,'','◷','')}
+          ${metric('LAST VAS', (last.vas_pain ?? '-'), 'danger','!','')}
+          ${metric('RECOVERY', (last.recovery_percent!=null? last.recovery_percent+'%':'-'), 'success','◔','')}
+          ${metric('DUE', money(dues.reduce((a,r)=>a+Number(r.due_amount||0),0)), 'danger','৳','dues')}
+        </div>
+        <div class="canvas-wrap" style="margin-top:10px;height:160px"><canvas id="body-scan" width="320" height="160"></canvas></div>
+      </div>
+    </div>
+    <div class="card"><div class="page-title">COMPLETE SESSION / QUICK ENTRY</div>
+      <div class="row stack-mobile"><div class="field" style="flex:1"><label>VAS Pain (0-10)</label><input class="input" id="s-vas" type="number" min="0" max="10" value="${esc(last.vas_pain ?? 5)}"></div>
+      <div class="field" style="flex:1"><label>Recovery %</label><input class="input" id="s-rec" type="number" min="0" max="100" value="${esc(last.recovery_percent ?? 50)}"></div>
+      <div class="field" style="flex:1"><label>Pain Area</label><input class="input" id="s-area" value="${esc(last.pain_area || p.diagnosis || '')}"></div></div>
+      <div style="height:8px"></div>
+      <div class="row stack-mobile"><div class="field" style="flex:1"><label>Bill</label><input class="input" id="s-bill" type="number" value="500"></div><div class="field" style="flex:1"><label>Paid</label><input class="input" id="s-paid" type="number" value="500"></div><div class="field" style="flex:1"><label>Discount</label><input class="input" id="s-discount" type="number" value="0"></div></div>
+      <div style="height:8px"></div><div class="field"><label>Clinical Notes</label><textarea class="input" id="s-notes"></textarea></div>
+      <div style="height:10px"></div><div class="row"><button class="btn gold block" id="btn-complete-session">COMPLETE SESSION</button><button class="btn block" id="btn-add-queue">ADD TO TODAY QUEUE</button></div>
+    </div>
+    <div class="card"><div class="page-title">SESSION HISTORY</div>
+      <div class="table-wrap"><table><thead><tr><th>DATE</th><th>SESS</th><th>VAS</th><th>REC</th><th>AREA</th>${canSeeMoney()?'<th>BILL</th><th>PAID</th><th>DUE</th><th>ACTION</th>':''}</tr></thead>
+      <tbody>${sessions.length?sessions.map(r=>`<tr><td>${esc(r.session_date||'')}<div class="kv">${esc(r.session_time||'')}</div></td><td>#${esc(r.session_no||'')}</td><td>${esc(r.vas_pain??'')}</td><td>${esc(r.recovery_percent??'')}%</td><td>${esc(r.pain_area||'')}</td>${canSeeMoney()?`<td>${money(r.bill_amount)}</td><td>${money(r.paid_amount)}</td><td class="${Number(r.due_amount||0)>0?'danger-text':'success-text'}">${money(r.due_amount)}</td><td>${Number(r.due_amount||0)>0?`<button class="btn gold btn-pay" data-session='${esc(JSON.stringify(r))}'>Collect</button>`:'-'}</td>`:''}</tr>`).join(''):`<tr><td colspan="9" class="muted">No sessions yet.</td></tr>`}</tbody></table></div>
+    </div>`);
+}
+
+async function renderGuide(){
+  const q=(state.args.q||'').toLowerCase();
+  const list = state.protocols.filter(p=>!q || `${p.code} ${p.name_en} ${p.name_bn} ${(p.tags||[]).join(' ')}`.toLowerCase().includes(q)).slice(0,125);
+  const selected = state.selectedProtocol || list[0] || null;
+  const detail = selected ? `
+    <div class="card gold"><div class="page-title" style="color:var(--gold)">${esc(selected.code||'')} • ${esc(selected.name_en||'')}</div>
+      <div class="muted">${esc(selected.name_bn||'')}</div>
+      <div style="height:8px"></div><div><b class="gold-text">Region:</b> ${esc(selected.region||'-')}</div>
+      <div style="height:6px"></div><div><b class="gold-text">Indications:</b> ${(selected.indications||[]).map(esc).join(', ')||'-'}</div>
+      <div style="height:6px"></div><div><b class="gold-text">Contraindications:</b> ${(selected.contraindications||[]).map(esc).join(', ')||'-'}</div>
+      <div style="height:6px"></div><div><b class="gold-text">Steps:</b><ol>${(selected.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>-</li>'}</ol></div>
+      <div><b class="gold-text">Home Advice:</b> ${(selected.home_advice||[]).map(esc).join(', ')||'-'}</div>
+    </div>` : `<div class="card muted">No protocol selected.</div>`;
+  return page('125 Physiotherapy Guide', `
+    <div class="split">
+      <div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="page-title">PROTOCOLS</div><input class="input search" id="guide-search" placeholder="Search protocol..." value="${esc(state.args.q||'')}"></div>
+        <div class="list" style="max-height:60vh;overflow:auto">${list.map(p=>`<div class="list-item" data-protocol="${esc(p.code||'')}" style="cursor:pointer;border-color:${selected&&selected.code===p.code?'#ffc400aa':'#1d4650'}"><div style="font-weight:800;color:var(--gold)">${esc(p.code||'')}</div><div>${esc(p.name_en||'')}</div><div class="kv">${esc(p.name_bn||'')}</div></div>`).join('') || '<div class="muted">No match.</div>'}</div>
+      </div>
+      ${detail}
+    </div>`);
+}
+
+async function renderDues(){
+  const rows = await apiData('sessions.due',{}).catch(()=>[]);
+  return page('Outstanding Dues', `
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>PATIENT</th><th>DIAGNOSIS / SESSION</th><th>DUE</th><th>ACTION</th></tr></thead>
+      <tbody>${rows.length?rows.map(r=>`<tr><td style="font-weight:800">${esc(r.patient_code||'')} • ${esc(r.patient_name||'')}</td><td>${esc(r.diagnosis||'')} • Sess #${esc(r.session_no||'')}<div class="kv">${esc(r.session_date||'')} ${esc(r.session_time||'')}</div></td><td class="danger-text" style="font-weight:900">${money(r.due_amount)}</td><td><button class="btn gold btn-pay" data-session='${esc(JSON.stringify(r))}'>৳ COLLECT</button></td></tr>`).join(''):`<tr><td colspan="4" class="success-text">No outstanding dues.</td></tr>`}</tbody></table></div></div>`, 'var(--danger)');
+}
+
+async function renderLedgers(){
+  const [sessions, expenses] = await Promise.all([apiData('sessions.all',{}).catch(()=>[]), apiData('expenses.all',{}).catch(()=>[])]);
+  const income = sessions.reduce((a,r)=>a+Number(r.paid_amount||0),0);
+  const expense = expenses.reduce((a,r)=>a+Number(r.amount||0),0);
+  return page('Financial Ledgers', `
+    <div class="grid-3">${metric('TOTAL INCOME', money(income),'success','৳','')}${metric('TOTAL EXPENSE', money(expense),'danger','−','')}${metric('NET', money(income-expense),(income-expense)>=0?'success':'danger','◔','')}</div>
+    <div class="split">
+      <div class="card"><div class="page-title">INCOME (SESSIONS)</div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>PATIENT</th><th>PAID</th><th>DUE</th></tr></thead><tbody>${sessions.slice(0,100).map(r=>`<tr><td>${esc(r.session_date||'')}</td><td>${esc(r.patient_name||'')}</td><td class="success-text">${money(r.paid_amount)}</td><td class="${Number(r.due_amount||0)>0?'danger-text':''}">${money(r.due_amount)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="page-title" style="color:var(--amber)">EXPENSES</div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>TITLE</th><th>AMOUNT</th></tr></thead><tbody>${expenses.slice(0,100).map(r=>`<tr><td>${esc(r.expense_date||'')}</td><td>${esc(r.title||'')}<div class="kv">${esc(r.category||'')}</div></td><td class="danger-text">${money(r.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No expenses.</td></tr>'}</tbody></table></div></div>
+    </div>
+    <div class="row"><button class="btn gold" data-route="research">RESEARCH EXPORT</button><button class="btn" data-route="cashLock">CASH LOCK ARCHIVE</button><button class="btn danger" id="btn-add-expense">+ ADD EXPENSE</button></div>`);
+}
+
+async function renderResearch(){
+  const s = state.summary || {};
+  return page('Research & Analytics Lab', `
+    <div class="grid-4">${metric('TODAY CASH', money(s.cash||0),'success','৳','')}${metric('MONTH CASH', money(s.monthCash||0),'gold','৳','')}${metric('DUE', money(s.due||0),'danger','!','')}${metric('NET', money(s.net||0),(Number(s.net||0)>=0?'success':'danger'),'◔','')}</div>
+    <div class="card"><div class="page-title">EXPORT / BACKUP</div>
+      <div class="row stack-mobile"><button class="btn gold block" id="btn-export-json">EXPORT JSON BACKUP</button><button class="btn block" id="btn-export-encrypted">EXPORT ENCRYPTED (aspcenter)</button><button class="btn block" id="btn-restore">RESTORE BACKUP</button></div>
+      <div class="small muted" style="margin-top:10px">Offline local DB preserved. Exports are generated locally via secure storage API.</div>
+    </div>`);
+}
+
+async function renderCashLock(){
+  const locks = await apiData('cashLock.list',{}).catch(()=>[]);
+  return page('Cash Lock Archive', `
+    <div class="card"><div class="page-title">LOCK TODAY</div><div class="row stack-mobile"><div class="field" style="flex:1"><label>Note</label><input class="input" id="lock-note" placeholder="Day close note"></div><div style="display:flex;align-items:end"><button class="btn gold" id="btn-lock-today">LOCK TODAY</button></div></div></div>
+    <div class="card"><div class="page-title">ARCHIVE</div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>CASH</th><th>EXPENSE</th><th>NET</th><th>NOTE</th></tr></thead><tbody>${locks.length?locks.map(r=>`<tr><td>${esc(r.lock_date||'')}</td><td>${money(r.total_cash)}</td><td>${money(r.total_expense)}</td><td>${money(r.net_total)}</td><td>${esc(r.note||'')}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No locks yet.</td></tr>'}</tbody></table></div></div>`);
+}
+
+function bindRouteEvents(){
+  $$('#screen-root [data-route]').forEach(el=>{ el.onclick = ()=> route(el.dataset.route, el.dataset.args ? JSON.parse(el.dataset.args):{}); });
+  $$('.row-link[data-patient-id]').forEach(el=>{ el.onclick = (e)=>{ if(e.target.closest('button')) return; route('profile',{patientId: el.dataset.patientId}); }; });
+  $$('.btn-pay[data-session]').forEach(btn=> btn.onclick = (e)=>{ e.stopPropagation(); openPay(JSON.parse(btn.dataset.session)); });
+  const search = $('#treated-search');
+  if (search) { search.oninput = (e)=>{ state.search=e.target.value; render(); setTimeout(()=>{ const s=$('#treated-search'); if(s){ s.focus(); s.selectionStart=s.value.length; } }, 0); }; }
+  const addExp = $('#btn-add-expense'); if(addExp) addExp.onclick = openAddExpense;
+  const qa = $('#btn-queue-add'); if(qa) qa.onclick = openQueueAdd;
+  $$('#screen-root [data-queue-status]').forEach(sel=> sel.onchange = async (e)=>{ try{ await apiData('queue.updateStatus',{id: e.target.dataset.queueStatus, status:e.target.value}); toast('Queue updated'); render(); }catch(err){ toast(err.message||'Update failed'); }});
+  const npSave = $('#np-save'); if(npSave) npSave.onclick = saveNewPatient;
+  const cs = $('#btn-complete-session'); if(cs) cs.onclick = completeSession;
+  const aq = $('#btn-add-queue'); if(aq) aq.onclick = addSelectedToQueue;
+  const call=$('#btn-call'); if(call) call.onclick = ()=> openExternal(`tel:${(state.selectedPatient?.phone||'').replace(/[^0-9+]/g,'')}`);
+  const wa=$('#btn-wa'); if(wa) wa.onclick = ()=> { const phone=(state.selectedPatient?.phone||'').replace(/\D/g,''); openExternal(`https://wa.me/${phone}`); };
+  const g=$('#guide-search'); if(g) g.oninput=(e)=>{ state.args.q=e.target.value; render(); setTimeout(()=>{ const x=$('#guide-search'); if(x){x.focus(); x.selectionStart=x.value.length;} },0); };
+  $$('#screen-root [data-protocol]').forEach(el=> el.onclick = ()=>{ state.selectedProtocol = state.protocols.find(p=>String(p.code)===el.dataset.protocol); render(); });
+  const ej=$('#btn-export-json'); if(ej) ej.onclick = exportJson;
+  const ee=$('#btn-export-encrypted'); if(ee) ee.onclick = exportEncrypted;
+  const rb=$('#btn-restore'); if(rb) rb.onclick = restoreBackup;
+  const lt=$('#btn-lock-today'); if(lt) lt.onclick = lockToday;
+  drawBodyScan();
+  drawRushChart();
+}
+
+function drawBodyScan(){
+  const c = $('#body-scan'); if(!c) return;
+  const ctx=c.getContext('2d'); const w=c.width,h=c.height; ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='rgba(51,246,255,.35)'; ctx.lineWidth=1.2; const cx=w/2;
+  ctx.beginPath(); ctx.ellipse(cx,28,16,16,0,0,Math.PI*2); ctx.stroke();
+  roundRect(ctx,cx-27,48,54,60,12); ctx.stroke();
+  line(ctx,cx-27,55,cx-55,105); line(ctx,cx+27,55,cx+55,105); line(ctx,cx-12,108,cx-20,170); line(ctx,cx+12,108,cx+20,170);
+  [[cx,78],[cx-55,105],[cx+55,105],[cx-16,140],[cx+16,140]].forEach(([x,y])=>{ ctx.fillStyle='rgba(51,246,255,.6)'; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill(); });
+  const area = ((state.selectedPatient?.diagnosis||'') + ' ' + (state.patientSessions?.[0]?.pain_area||'')).toLowerCase();
+  let hx=cx,hy=86;
+  if(area.includes('knee')) { hx=cx-18; hy=145; } else if(area.includes('shoulder')) { hx=cx+30; hy=58; } else if(area.includes('back')||area.includes('lumbar')) { hx=cx; hy=92; } else if(area.includes('neck')||area.includes('cervical')) { hx=cx; hy=48; }
+  ctx.fillStyle='rgba(255,82,82,.18)'; ctx.beginPath(); ctx.arc(hx,hy,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,82,82,.35)'; ctx.beginPath(); ctx.arc(hx,hy,6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff5252'; ctx.beginPath(); ctx.arc(hx,hy,3,0,Math.PI*2); ctx.fill();
+}
+function line(ctx,x1,y1,x2,y2){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+async function drawRushChart(){
+  const c=$('#rush-chart'); if(!c) return;
+  const rows = await apiData('rushBuckets.get',{}).catch(()=>[]);
+  const buckets = {}; rows.forEach(r=>buckets[Number(r.hour)]=Number(r.count||0));
+  const keys=[]; for(let h=10;h<=20;h++) keys.push(h);
+  const maxV=Math.max(1,...keys.map(k=>buckets[k]||0));
+  const ctx=c.getContext('2d'), w=c.width, h=c.height; ctx.clearRect(0,0,w,h);
+  const padL=28,padB=20,padT=10,padR=10, iw=w-padL-padR, ih=h-padT-padB;
+  ctx.strokeStyle='rgba(143,182,191,.3)'; line(ctx,padL,padT,padL,padT+ih); line(ctx,padL,padT+ih,padL+iw,padT+ih);
+  ctx.beginPath();
+  keys.forEach((k,i)=>{ const x=padL + (i/(keys.length-1))*iw; const v=buckets[k]||0; const y=padT+ih - (v/maxV)*ih; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.strokeStyle='#33f6ff'; ctx.lineWidth=1.8; ctx.stroke();
+  keys.forEach((k,i)=>{ const x=padL + (i/(keys.length-1))*iw; const v=buckets[k]||0; const y=padT+ih - (v/maxV)*ih; ctx.fillStyle='#33f6ff'; ctx.beginPath(); ctx.arc(x,y,2.5,0,Math.PI*2); ctx.fill(); ctx.fillStyle='rgba(143,182,191,.8)'; ctx.font='9px sans-serif'; const label=(k>12?k-12:k)+(k>=12?'P':'A'); ctx.fillText(label,x-8,padT+ih+14); });
+}
+
+function openMenu(){
+  const items = [
+    {label:'Dashboard / Home', route:'dashboard'}, {label:"Today's Live Queue", route:'queue'}, {label:'125 Guide', route:'guide'},
+    ...(canSeeProfit()?[{label:'Research & Analytics Lab', route:'research'},{label:'Financial Ledgers', route:'ledgers'}]:[]),
+    ...(canSeeMoney()?[{label:'Outstanding Dues', route:'dues'}]:[]),
+    ...(canSeeProfit()?[{label:'Cash Lock Archive', route:'cashLock'}]:[]),
+    {label:'Backup (AES-256 / aspcenter)', action:'backup'}, {label:'Restore Backup', action:'restore'},
+    {label:'Check App Update (Android OTA)', action:'otaApp'}, {label:'Update OTA Config', action:'otaConfig'},
+    {label:'Switch Role / PIN', action:'role'}
+  ];
+  modal(`<h3>QUICK MENU // NAVIGATION</h3><div class="list">${items.map((it,idx)=>`<button class="btn block" data-menu-idx="${idx}" style="text-align:left">${esc(it.label)}</button>`).join('')}</div><div class="actions"><button class="btn" id="m-no">Close</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $$('[data-menu-idx]').forEach(btn=>btn.onclick=async()=>{
+    const it=items[Number(btn.dataset.menuIdx)]; closeModal();
+    if(it.route) return route(it.route);
+    if(it.action==='backup') return exportEncrypted();
+    if(it.action==='restore') return restoreBackup();
+    if(it.action==='otaApp') return checkUpdate();
+    if(it.action==='otaConfig') return refreshOta();
+    if(it.action==='role') return switchRole();
+  });
+}
+
+function switchRole(){
+  const roles = (state.config?.roles||[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}]);
+  modal(`<h3>ROLE ACCESS</h3><div class="field"><label>Role</label><select class="input" id="role-sel">${roles.map(r=>`<option value="${esc(r.id)}" ${r.id===state.role?'selected':''}>ROLE: ${esc(r.label||r.id.toUpperCase())}</option>`).join('')}</select></div><div style="height:8px"></div><div class="field"><label>PIN</label><input class="input" id="role-pin" type="password" inputmode="numeric"></div><div id="role-err" class="small danger-text"></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">UNLOCK</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=()=>{
+    const role=$('#role-sel').value; const pin=$('#role-pin').value.trim();
+    const match=roles.find(r=>String(r.id)===role);
+    if(String(match?.pin||'')===pin){ state.role=role; localStorage.setItem('alsefa.role',role); closeModal(); toast(`Role: ${role}`); route('dashboard'); }
+    else $('#role-err').textContent='Incorrect PIN';
+  };
+}
+
+function openAddExpense(){
+  modal(`<h3>+ ADD EXPENSE</h3><div class="field"><label>Title</label><input class="input" id="ex-title"></div><div style="height:8px"></div><div class="field"><label>Category</label><input class="input" id="ex-cat" value="General"></div><div style="height:8px"></div><div class="field"><label>Amount</label><input class="input" id="ex-amt" type="number"></div><div style="height:8px"></div><div class="field"><label>Notes</label><textarea class="input" id="ex-notes"></textarea></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">SAVE</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
+    const title=$('#ex-title').value.trim(); const amount=Number($('#ex-amt').value||0);
+    if(!title || amount<=0){ toast('Title and amount required'); return; }
+    try{ await apiData('expenses.add',{title, category:$('#ex-cat').value.trim()||'General', amount, notes:$('#ex-notes').value.trim()}); closeModal(); toast('Expense saved'); render(); }catch(e){ toast(e.message||'Save failed'); }
+  };
+}
+
+function openPay(row){
+  const due = Number(row.due_amount||row.due||0);
+  modal(`<h3>COLLECT PAYMENT • ${esc(row.patient_code||'')}</h3><div class="muted">${esc(row.patient_name||'')} • Due ${money(due)}</div><div style="height:10px"></div><div class="field"><label>Amount</label><input class="input" id="pay-amt" type="number" value="${Math.round(due)}"></div><div style="height:8px"></div><div class="field"><label>Discount</label><input class="input" id="pay-disc" type="number" value="0"></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">COLLECT</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
+    try{ await apiData('sessions.collectDue',{sessionId: row.id, amount:Number($('#pay-amt').value||0), discount:Number($('#pay-disc').value||0)}); closeModal(); toast('Payment collected'); if(state.selectedPatient) state.patientSessions = await apiData('sessions.forPatient',{patientId:state.selectedPatient.id}).catch(()=>state.patientSessions); render(); }
+    catch(e){ toast(e.message||'Payment failed'); }
+  };
+}
+
+async function openQueueAdd(){
+  const list = await apiData('patients.list',{q:''}).catch(()=>[]);
+  modal(`<h3>ADD EXISTING PATIENT</h3><div class="field"><label>Search</label><input class="input" id="qa-search" placeholder="Name / code / phone"></div><div style="height:8px"></div><div class="list" id="qa-list" style="max-height:50vh;overflow:auto">${queuePatientOptions(list)}</div><div class="actions"><button class="btn" id="m-no">Close</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#qa-search').oninput = async (e)=>{ const rows = await apiData('patients.list',{q:e.target.value}).catch(()=>[]); $('#qa-list').innerHTML=queuePatientOptions(rows); bindQueueAdd(); };
+  bindQueueAdd();
+}
+function queuePatientOptions(list){ return list.slice(0,60).map(p=>`<button class="btn block" data-qa="${esc(p.id)}" style="text-align:left">${esc(p.patient_code||'')} • ${esc(p.name||'')} <span class="muted">${esc(p.phone||'')}</span></button>`).join('') || '<div class="muted">No patients found.</div>'; }
+function bindQueueAdd(){ $$('[data-qa]').forEach(btn=>btn.onclick=async()=>{ try{ await apiData('queue.add',{patientId:btn.dataset.qa}); closeModal(); toast('Added to queue'); render(); }catch(e){ toast(e.message||'Failed'); } }); }
+
+async function saveNewPatient(){
+  const payload = { name:$('#np-name').value.trim(), age:Number($('#np-age').value||0), gender:$('#np-gender').value, phone:$('#np-phone').value.trim(), address:$('#np-address').value.trim(), diagnosis:$('#np-diagnosis').value.trim(), protocolCode:$('#np-protocol').value, notes:$('#np-notes').value.trim() };
+  if(!payload.name || !payload.phone){ toast('Name and phone required'); return; }
+  try{
+    const p = await apiData('patients.create', payload);
+    modal(`<h3>PATIENT SAVED SUCCESSFULLY</h3><div class="muted">${esc(p.patient_code||'')} • ${esc(p.name||'')}<br>Profile is ready.</div><div class="actions"><button class="btn" id="m-no">Close</button><button class="btn gold" id="m-yes">OPEN PATIENT PROFILE</button></div>`);
+    $('#m-no').onclick=()=>{ closeModal(); route('dashboard'); };
+    $('#m-yes').onclick=()=>{ closeModal(); state.selectedPatient=p; route('profile',{patientId:p.id}); };
+  }catch(e){ toast(e.message||'Save failed'); }
+}
+
+async function completeSession(){
+  const p = state.selectedPatient; if(!p) return;
+  try{
+    await apiData('sessions.complete',{ patientId:p.id, protocolCode:p.protocol_code||'', vas:Number($('#s-vas').value||0), recovery:Number($('#s-rec').value||0), painArea:$('#s-area').value.trim(), notes:$('#s-notes').value.trim(), bill:Number($('#s-bill').value||0), paid:Number($('#s-paid').value||0), discount:Number($('#s-discount').value||0), therapist: state.role });
+    toast('Session completed'); state.patientSessions = await apiData('sessions.forPatient',{patientId:p.id}).catch(()=>[]); render();
+  }catch(e){ toast(e.message||'Failed'); }
+}
+async function addSelectedToQueue(){
+  const p = state.selectedPatient; if(!p) return;
+  try{ await apiData('queue.add',{patientId:p.id}); toast('Added to queue'); render(); }catch(e){ toast(e.message||'Failed'); }
+}
+
+async function exportJson(){
+  try{ const payload = await apiData('backup.exportPlain',{}); const text = JSON.stringify(payload, null, 2); const r = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.json`, text}); if(r && r.ok===false) throw new Error('Save cancelled'); toast('Export ready'); }
+  catch(e){ toast(e.message||'Export failed'); }
+}
+async function exportEncrypted(){
+  try{ const r = await apiData('backup.export', {password:'aspcenter'}); const s = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.alsefa`, text:r.text||''}); if(s && s.ok===false) throw new Error('Save cancelled'); toast('Encrypted backup ready'); }
+  catch(e){ toast(e.message||'Backup failed'); }
+}
+async function restoreBackup(){
+  try{
+    const picked = await apiStorage('pickFile',{});
+    if(!picked || picked.cancelled) return;
+    const text = picked.text || '';
+    let restored = 0;
+    if(text.trim().startsWith('{')) { const payload=JSON.parse(text); const r = await apiData('backup.restorePlain',{payload}); restored=r.restored||0; }
+    else { const r = await apiData('backup.restoreEncrypted',{text, password:'aspcenter'}); restored=r.restored||0; }
+    closeModal(); toast(`Restored ${restored} records`); render();
+  }catch(e){ toast(e.message||'Restore failed'); }
+}
+
+async function lockToday(){
+  try{ const s=state.summary||{}; await apiData('cashLock.lock',{cash:Number(s.cash||0), expense:Number(s.expense||0), net:Number(s.net||0), note:$('#lock-note').value.trim()}); toast('Day locked'); render(); }catch(e){ toast(e.message||'Lock failed'); }
+}
+
+async function checkUpdate(){
+  try{ const info = await apiSystem('update.check',{}); modal(`<h3>APP UPDATE</h3><div class="muted">Current: ${esc(String(info.currentCode||''))}<br>Latest: ${esc(String(info.latestTag||info.latestCode||''))}<br>Status: ${info.available?'Update available':'Up to date'}${info.error?`<br>Error: ${esc(info.error)}`:''}</div><div class="actions"><button class="btn" id="m-no">Close</button>${info.available?'<button class="btn gold" id="m-yes">Download & Install</button>':''}</div>`); $('#m-no').onclick=closeModal; const yes=$('#m-yes'); if(yes) yes.onclick=async()=>{ yes.disabled=true; yes.textContent='...'; const r=await apiSystem('update.install',{}); toast(r.status||'Done'); closeModal(); }; }
+  catch(e){ toast(e.message||'Update check failed'); }
+}
+async function refreshOta(){
+  try{ await apiData('config.get',{forceRefresh:true}); toast('OTA config refreshed'); render(); }catch(e){ toast(e.message||'Refresh failed'); }
+}
+
+async function openExternal(url){ if(!url) return; try{ await apiNav('openExternal',{url}); }catch(e){ window.open(url,'_blank'); } }
+
+window.addEventListener('load', boot);

@@ -5,16 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
-import 'hardware_system.dart';
-import 'src/app_screens.dart';
+import 'api/web_app_host.dart';
 import 'src/core_db.dart';
 import 'src/stark_hud_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.edgeToEdge,
-  );
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -23,9 +20,6 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
   ));
-  final hardware = HardwareSystem();
-  await hardware.getCameraLocation();
-  await hardware.manageSystemNavigation();
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   } else if (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.linux) {
@@ -50,7 +44,7 @@ class AlShefaStarkApp extends StatelessWidget {
         colorScheme: const ColorScheme.dark(primary: StarkColors.cyan, secondary: StarkColors.gold, surface: StarkColors.panel, error: StarkColors.danger),
         useMaterial3: true,
       ),
-      home: const AppScreens(),
+      home: const WebAppHost(),
     );
   }
 }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>AL-SEFA // STARK HUD</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <div class="hud-bg"><div class="grid"></div><div class="scanlines"></div><div class="glow glow-a"></div><div class="glow glow-b"></div></div>
+    <header class="topbar shell-card">
+      <div class="brand-block">
+        <button class="icon-btn" id="btn-home" aria-label="Home">⌂</button>
+        <div class="title-wrap">
+          <div class="eyebrow">AL-SHEFA PHYSIOTHERAPY CENTER</div>
+          <div class="title-row"><h1 id="screen-title">STARK ADMIN CORE</h1><span class="badge" id="role-badge">ADMIN</span></div>
+        </div>
+      </div>
+      <div class="status-block">
+        <div class="telemetry"><span class="telemetry-dot" id="telemetry-dot"></span><span id="telemetry-text">IDLE</span></div>
+        <div class="clock" id="clock">--:--:--</div>
+        <button class="icon-btn" id="btn-menu" aria-label="Menu">≡</button>
+      </div>
+    </header>
+    <main id="screen-root" class="screen-root"></main>
+    <nav class="dock shell-card" id="dock">
+      <button class="dock-btn" data-route="dashboard"><span>⌂</span><span>HOME</span></button>
+      <button class="dock-btn" data-route="queue"><span>≣</span><span>QUEUE</span></button>
+      <button class="dock-btn" data-route="newPatient"><span>＋</span><span>NEW</span></button>
+      <button class="dock-btn" data-route="guide"><span>⌕</span><span>GUIDE</span></button>
+      <button class="dock-btn" id="dock-menu"><span>≡</span><span>MENU</span></button>
+    </nav>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/core/bridge.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
