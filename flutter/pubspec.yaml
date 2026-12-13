@@ -37,7 +37,6 @@ flutter:
     - assets/web/css/
     - assets/web/js/
     - assets/web/js/core/
-    - assets/web/js/modules/
 
 hooks:
   user_defines:

@@ -12,7 +12,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../hardware_system.dart';
 import '../src/config_service.dart';
 import '../src/core_db.dart';
-import '../src/ui_ota_service.dart';
 import '../src/update_service.dart';
 
 class ApiRequest {
@@ -174,7 +173,7 @@ class ApiEngine {
         );
         return {'ok': true};
       case 'cashLock.get':
-        return db.getCashLock((p['date'] ?? CoreDb.todayKey()).toString());
+        return db.getCashLock((p['date'] ?? CoreDb.instance.todayKey()).toString());
       case 'cashLock.list':
         return db.cashLocks();
       case 'cashLock.lock':
