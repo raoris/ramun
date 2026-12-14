@@ -14,14 +14,14 @@ class CoreDb {
 
   Future<void> init() async {
     if (_db != null) return;
-    final options = OpenDatabaseOptions(version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    final options = OpenDatabaseOptions(version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     if (kIsWeb) {
       _db = await databaseFactory.openDatabase('alshefa_stark.db', options: options);
     } else if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
       final base = await getDatabasesPath();
-      _db = await openDatabase('$base/alshefa_stark.db', version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+      _db = await openDatabase('$base/alshefa_stark.db', version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     } else {
-      _db = await openDatabase('alshefa_stark.db', version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+      _db = await openDatabase('alshefa_stark.db', version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     }
     await ensureDefaultUsers();
   }
@@ -33,6 +33,7 @@ class CoreDb {
   Future<void> _onCreate(Database db, int version) async {
     await _createV1(db);
     await _createV2(db);
+    await _createV3(db);
     await _seed(db);
   }
 
@@ -43,6 +44,9 @@ class CoreDb {
     }
     if (oldVersion < 2) {
       await _createV2(db);
+    }
+    if (oldVersion < 3) {
+      await _createV3(db);
     }
   }
 
@@ -199,6 +203,18 @@ class CoreDb {
     return base64Encode(out);
   }
 
+
+  Future<void> _createV3(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings(
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_date ON treatment_sessions(session_date)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(appointment_date)');
+  }
   Future<void> ensureDefaultUsers() async {
     final defaults = {'admin': '1234', 'receptionist': '2222', 'therapist': '3333'};
     for (final e in defaults.entries) {
