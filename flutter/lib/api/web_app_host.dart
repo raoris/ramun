@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../hardware_system.dart';
+import '../src/config_service.dart';
 import '../src/stark_hud_shell.dart';
 import 'api_engine.dart';
 
@@ -18,6 +19,7 @@ class _WebAppHostState extends State<WebAppHost> {
   late final WebViewController _controller;
   late final ApiEngine _api;
   final _hardware = HardwareSystem();
+  final _ui = WebUiBundleService();
   bool _ready = false;
   String? _error;
 
@@ -46,8 +48,38 @@ class _WebAppHostState extends State<WebAppHost> {
           return NavigationDecision.prevent;
         },
       ))
-      ..addJavaScriptChannel('AlsefaApi', onMessageReceived: _onJsMessage)
-      ..loadFlutterAsset('assets/web/index.html');
+      ..addJavaScriptChannel('AlsefaApi', onMessageReceived: _onJsMessage);
+    _loadUi();
+  }
+
+  Future<void> _loadUi({bool forceRefresh = false}) async {
+    setState(() { _ready = false; _error = null; });
+    try {
+      final remote = await _ui.load(forceRefresh: forceRefresh);
+      if (remote != null && remote.containsKey('index.html')) {
+        final html = _composeHtml(remote);
+        await _controller.loadHtmlString(html);
+        return;
+      }
+    } catch (_) {}
+    await _controller.loadFlutterAsset('assets/web/index.html');
+  }
+
+  String _composeHtml(Map<String, String> files) {
+    var html = files['index.html'] ?? '';
+    final css = files['css/app.css'] ?? '';
+    final bridge = files['js/core/bridge.js'] ?? '';
+    final app = files['js/app.js'] ?? '';
+    if (css.isNotEmpty) {
+      html = html.replaceFirst(RegExp(r'<link[^>]*href="css/app\.css"[^>]*>'), '<style>\n$css\n</style>');
+    }
+    if (bridge.isNotEmpty) {
+      html = html.replaceFirst(RegExp(r'<script[^>]*src="js/core/bridge\.js"[^>]*></script>'), '<script>\n$bridge\n</script>');
+    }
+    if (app.isNotEmpty) {
+      html = html.replaceFirst(RegExp(r'<script[^>]*src="js/app\.js"[^>]*></script>'), '<script>\n$app\n</script>');
+    }
+    return html;
   }
 
   Future<dynamic> _onNavigate(String route, Map<String, dynamic> args) async {

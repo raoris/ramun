@@ -492,6 +492,11 @@ class ApiEngine {
       case 'ota.refreshConfig':
         final config = await _config.load(forceRefresh: true);
         return config;
+      case 'ota.refreshUi': {
+        final ui = WebUiBundleService();
+        final bundle = await ui.load(forceRefresh: true);
+        return {'ok': bundle != null, 'files': bundle?.keys.toList() ?? const []};
+      }
       case 'openAppSettings':
         return {'ok': false, 'message': 'Not supported'};
       default:

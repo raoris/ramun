@@ -627,7 +627,13 @@ async function checkUpdate(){
   catch(e){ toast(e.message||'Update check failed'); }
 }
 async function refreshOta(){
-  try{ await apiData('config.get',{forceRefresh:true}); toast('OTA config refreshed'); render(); }catch(e){ toast(e.message||'Refresh failed'); }
+  try{
+    await apiData('config.get',{forceRefresh:true});
+    const ui = await apiSystem('ota.refreshUi',{forceRefresh:true}).catch(()=>null);
+    if (ui && ui.ok) { toast('OTA config + UI refreshed'); setTimeout(()=>window.location.reload(), 500); return; }
+    toast('OTA config refreshed');
+    render();
+  }catch(e){ toast(e.message||'Refresh failed'); }
 }
 
 async function openExternal(url){ if(!url) return; try{ await apiNav('openExternal',{url}); }catch(e){ window.open(url,'_blank'); } }
