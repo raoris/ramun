@@ -92,11 +92,12 @@ function setHeader(){
 }
 
 async function refreshAll(){
+  if (!state.authed) { state.summary={}; state.dues=[]; state.queue=[]; return; }
   try {
     const [summary, dues, queue] = await Promise.all([
-      apiData('dashboard.summary',{}),
-      canSeeMoney() ? apiData('sessions.due',{}) : Promise.resolve([]),
-      apiData('queue.today',{})
+      apiData('dashboard.summary',{}).catch(()=> ({})),
+      canSeeMoney() ? apiData('sessions.due',{}).catch(()=>[]) : Promise.resolve([]),
+      apiData('queue.today',{}).catch(()=>[])
     ]);
     state.summary = summary || {}; state.dues = dues || []; state.queue = queue || [];
   } catch(e) { console.error(e); }
