@@ -251,7 +251,13 @@ class CoreDb {
     if (rows.isEmpty) return null;
     final row = rows.first;
     final exp = DateTime.tryParse((row['expires_at'] ?? '').toString());
-    if (exp == null || exp.isBefore(DateTime.now())) return null;
+    final created = DateTime.tryParse((row['created_at'] ?? '').toString());
+    final now = DateTime.now();
+    if (exp == null || exp.isBefore(now)) return null;
+    if (created != null && (created.year != now.year || created.month != now.month || created.day != now.day)) {
+      await db.update('auth_sessions', {'revoked': 1}, where: 'token=?', whereArgs: [token]);
+      return null;
+    }
     return row;
   }
 

@@ -10,6 +10,7 @@ const timeNow = () => new Date().toLocaleTimeString([], {hour:'2-digit', minute:
 const state = {
   route: 'dashboard', args: {}, role: localStorage.getItem('alsefa.role') || 'guest', authed:false,
   config: null, protocols: [], summary: {}, queue: [], patients: [], sessions: [], expenses: [], dues: [], cashLocks: [],
+  appointments: [], audit: [],
   search: '', selectedPatient: null, patientSessions: [], selectedProtocol: null,
 };
 
@@ -29,22 +30,35 @@ function modal(html){
 }
 function closeModal(){ $('#modal-root').innerHTML=''; }
 
-async function apiData(action,payload){ return AlsefaBridge.data(action,payload); }
-async function apiSystem(action,payload){ return AlsefaBridge.system(action,payload); }
-async function apiStorage(action,payload){ return AlsefaBridge.storage(action,payload); }
-async function apiNav(action,payload){ return AlsefaBridge.navigation(action,payload); }
-async function apiDevice(action,payload){ return AlsefaBridge.device(action,payload); }
-async function apiEvent(action,payload){ return AlsefaBridge.event(action,payload); }
+async function guard(fn, action=''){ 
+  try { return await fn(); }
+  catch(e){
+    const msg = String((e && (e.message||e.code)) || e || '');
+    if (msg.toLowerCase().includes('unauthorized') && !String(action).startsWith('auth.')){
+      state.authed=false; state.role='guest'; localStorage.setItem('alsefa.role','guest');
+      try{ AlsefaBridge.setToken(''); }catch(_){ }
+      openLogin(true);
+    }
+    throw e;
+  }
+}
+async function apiData(action,payload){ return guard(()=>AlsefaBridge.data(action,payload), action); }
+async function apiSystem(action,payload){ return guard(()=>AlsefaBridge.system(action,payload), action); }
+async function apiStorage(action,payload){ return guard(()=>AlsefaBridge.storage(action,payload), action); }
+async function apiNav(action,payload){ return guard(()=>AlsefaBridge.navigation(action,payload), action); }
+async function apiDevice(action,payload){ return guard(()=>AlsefaBridge.device(action,payload), action); }
+async function apiEvent(action,payload){ return guard(()=>AlsefaBridge.event(action,payload), action); }
 
 async function boot(){
   bindShell();
   try { state.config = await apiData('config.get', {forceRefresh:false}); } catch(e) { state.config = { clinic:{currency:'৳'}, roles:[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}] }; }
   await syncAuth();
-  if (!state.authed) { openLogin(true); }
   await loadProtocols();
+  if (!state.authed) { openLogin(true); }
   await refreshAll();
   route('dashboard');
   setInterval(tickClock, 1000); tickClock();
+  setInterval(async()=>{ if(state.authed){ try{ await syncAuth(); if(!state.authed){ openLogin(true); render(); } }catch(_){} } }, 60000);
   await apiEvent('emit',{name:'app.ready', data:{role:state.role}}).catch(()=>{});
 }
 
@@ -78,7 +92,7 @@ function tickClock(){
 }
 
 function setHeader(){
-  const titles = {dashboard: isTherapist()?'THERAPIST CONSOLE':(state.role==='receptionist'?'RECEPTIONIST DASHBOARD':'STARK ADMIN CORE'), queue:'LIVE QUEUE', profile:'PATIENT PROFILE & CASE HUB', newPatient:'NEW PATIENT', guide:'125 GUIDE', research:'RESEARCH & ANALYTICS', ledgers:'FINANCIAL LEDGERS', dues:'OUTSTANDING DUES', cashLock:'CASH LOCK ARCHIVE'};
+  const titles = {dashboard: isTherapist()?'THERAPIST CONSOLE':(state.role==='receptionist'?'RECEPTIONIST DASHBOARD':'STARK ADMIN CORE'), queue:'LIVE QUEUE', profile:'PATIENT PROFILE & CASE HUB', newPatient:'NEW PATIENT', guide:'125 GUIDE', research:'RESEARCH & ANALYTICS', ledgers:'FINANCIAL LEDGERS', dues:'OUTSTANDING DUES', cashLock:'CASH LOCK ARCHIVE', appointments:'APPOINTMENTS / SERIAL', audit:'AUDIT LOGS'};
   $('#screen-title').textContent = titles[state.route] || 'AL-SEFA';
   $('#role-badge').textContent = state.role.toUpperCase();
   $$('.dock-btn[data-route]').forEach(b=>b.classList.toggle('active', b.dataset.route===state.route || (state.route==='profile'&&b.dataset.route==='queue')));
@@ -104,9 +118,11 @@ async function refreshAll(){
 }
 
 async function route(name, args={}){
+  if (!state.authed && name!=='dashboard') { openLogin(true); return; }
   state.route = name; state.args = args;
-  if ((name==='research' || name==='ledgers' || name==='cashLock') && !canSeeProfit()) { toast('Access restricted for this role'); state.route='dashboard'; }
+  if ((name==='research' || name==='ledgers' || name==='cashLock' || name==='audit') && !canSeeProfit()) { toast('Access restricted for this role'); state.route='dashboard'; }
   if (name==='dues' && !canSeeMoney()) { toast('Access restricted for this role'); state.route='dashboard'; }
+  if (name==='newPatient' && !(state.role==='admin' || state.role==='receptionist')) { toast('Access restricted for this role'); state.route='dashboard'; }
   if (state.route==='profile' && args.patientId) {
     try { state.selectedPatient = await apiData('patients.get',{id:args.patientId}); state.patientSessions = await apiData('sessions.forPatient',{patientId:args.patientId}); }
     catch(e){ toast('Unable to load patient'); }
@@ -125,10 +141,10 @@ function confirmExit(){
 }
 
 async function render(){
-  await refreshAll();
+  if (state.authed) await refreshAll();
   setHeader();
   const root = $('#screen-root');
-  const map = {dashboard:renderDashboard, queue:renderQueue, profile:renderProfile, newPatient:renderNewPatient, guide:renderGuide, research:renderResearch, ledgers:renderLedgers, dues:renderDues, cashLock:renderCashLock};
+  const map = {dashboard:renderDashboard, queue:renderQueue, profile:renderProfile, newPatient:renderNewPatient, guide:renderGuide, research:renderResearch, ledgers:renderLedgers, dues:renderDues, cashLock:renderCashLock, appointments:renderAppointments, audit:renderAudit};
   const fn = map[state.route] || renderDashboard;
   root.innerHTML = await fn();
   bindRouteEvents();
@@ -206,12 +222,12 @@ async function treatedTable(){
 async function renderQueue(){
   const rows = await apiData('queue.today',{}).catch(()=>[]);
   return page("Today's Live Serial / Queue", `
-    <div class="row" style="justify-content:space-between;align-items:center"><div class="muted small">Live clinic queue</div>${!isTherapist()?'<button class="btn" id="btn-queue-add">ADD EXISTING PATIENT</button>':''}</div>
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="muted small">Live clinic queue (arrival / serial)</div><div class="row">${!isTherapist()?'<button class="btn" id="btn-queue-add">ADD EXISTING PATIENT</button>':''}${(state.role==='admin'||state.role==='receptionist')?'<button class="btn gold" data-route="appointments">APPOINTMENTS</button>':''}</div></div>
     <div class="list">${rows.length?rows.map((r,i)=>{ const st=(r.status||'waiting'); const color=st==='done'?'var(--success)':(st==='in_treatment'?'var(--cyan)':'var(--gold)'); return `
       <div class="list-item row" style="align-items:center">
         <div style="width:34px;height:34px;border-radius:999px;border:1px solid ${color};display:grid;place-items:center;font-weight:900;color:${color}">${i+1}</div>
         <div style="flex:1;cursor:pointer" data-patient-id="${esc(r.patient_id)}"><div style="font-weight:800">${esc(r.patient_name)} • ${esc(r.patient_code)}</div><div class="small" style="color:${color};font-weight:700">${esc(r.visit_time||'')} • ${esc(st.toUpperCase())}</div></div>
-        ${!isTherapist()?`<select class="input" style="max-width:150px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option></select>`:''}
+        ${!isTherapist()?`<select class="input" style="max-width:170px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="arrived" ${st==='arrived'?'selected':''}>arrived</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option><option value="cancelled" ${st==='cancelled'?'selected':''}>cancelled</option></select>`:''}
       </div>`;}).join(''):'<div class="card muted">No patients in queue today.</div>'}
     </div>`, 'var(--gold)');
 }
@@ -256,6 +272,7 @@ async function renderProfile(){
           ${metric('DUE', money(dues.reduce((a,r)=>a+Number(r.due_amount||0),0)), 'danger','৳','dues')}
         </div>
         <div class="canvas-wrap" style="margin-top:10px;height:160px"><canvas id="body-scan" width="320" height="160"></canvas></div>
+        ${(state.role==='admin'||state.role==='receptionist')?`<div class="row" style="margin-top:10px"><button class="btn block" id="btn-appt-for-patient">+ APPOINTMENT</button><button class="btn danger block" id="btn-discharge">DISCHARGE</button></div>`:''}
       </div>
     </div>
     <div class="card"><div class="page-title">COMPLETE SESSION / QUICK ENTRY</div>
@@ -319,17 +336,24 @@ async function renderResearch(){
   const s = state.summary || {};
   return page('Research & Analytics Lab', `
     <div class="grid-4">${metric('TODAY CASH', money(s.cash||0),'success','৳','')}${metric('MONTH CASH', money(s.monthCash||0),'gold','৳','')}${metric('DUE', money(s.due||0),'danger','!','')}${metric('NET', money(s.net||0),(Number(s.net||0)>=0?'success':'danger'),'◔','')}</div>
-    <div class="card"><div class="page-title">EXPORT / BACKUP</div>
+    <div class="card"><div class="page-title">RESEARCH EXPORT (ADMIN ONLY)</div>
+      <div class="row stack-mobile"><div class="field" style="flex:1"><label>From Date</label><input class="input" id="rs-from" type="date"></div><div class="field" style="flex:1"><label>To Date</label><input class="input" id="rs-to" type="date"></div><div class="field" style="flex:1"><label>Format</label><select class="input" id="rs-format"><option value="json">JSON</option><option value="csv">CSV</option></select></div></div>
+      <div style="height:10px"></div>
+      <div class="row stack-mobile"><button class="btn gold block" id="btn-export-research-anon">EXPORT ANONYMIZED</button><button class="btn danger block" id="btn-export-research-full">EXPORT FULL (CONFIRM)</button></div>
+      <div class="small muted" style="margin-top:10px">Anonymized export removes name/phone/address. Full export includes identifiable data and requires explicit confirmation.</div>
+    </div>
+    <div class="card"><div class="page-title">BACKUP / RESTORE</div>
       <div class="row stack-mobile"><button class="btn gold block" id="btn-export-json">EXPORT JSON BACKUP</button><button class="btn block" id="btn-export-encrypted">EXPORT ENCRYPTED (aspcenter)</button><button class="btn block" id="btn-restore">RESTORE BACKUP</button></div>
-      <div class="small muted" style="margin-top:10px">Offline local DB preserved. Exports are generated locally via secure storage API.</div>
-    </div>`);
+      <div class="small muted" style="margin-top:10px">Encrypted backup uses app password key <b>aspcenter</b> (AES-256-GCM engine path). Restore validates payload before import.</div>
+    </div>
+    <div class="card"><div class="page-title">AUDIT</div><div class="muted small">Admin actions are recorded. <button class="btn" data-route="audit">OPEN AUDIT LOGS</button></div></div>`);
 }
 
 async function renderCashLock(){
   const locks = await apiData('cashLock.list',{}).catch(()=>[]);
   return page('Cash Lock Archive', `
-    <div class="card"><div class="page-title">LOCK TODAY</div><div class="row stack-mobile"><div class="field" style="flex:1"><label>Note</label><input class="input" id="lock-note" placeholder="Day close note"></div><div style="display:flex;align-items:end"><button class="btn gold" id="btn-lock-today">LOCK TODAY</button></div></div></div>
-    <div class="card"><div class="page-title">ARCHIVE</div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>CASH</th><th>EXPENSE</th><th>NET</th><th>NOTE</th></tr></thead><tbody>${locks.length?locks.map(r=>`<tr><td>${esc(r.lock_date||'')}</td><td>${money(r.total_cash)}</td><td>${money(r.total_expense)}</td><td>${money(r.net_total)}</td><td>${esc(r.note||'')}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No locks yet.</td></tr>'}</tbody></table></div></div>`);
+    <div class="card"><div class="page-title">LOCK TODAY</div><div class="muted small">Manual lock is available. (Midnight auto-lock will be enforced in backend service step.)</div><div style="height:8px"></div><div class="row stack-mobile"><div class="field" style="flex:1"><label>Note</label><input class="input" id="lock-note" placeholder="Day close note"></div><div style="display:flex;align-items:end"><button class="btn gold" id="btn-lock-today">LOCK TODAY</button></div></div></div>
+    <div class="card"><div class="page-title">ARCHIVE</div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>CASH</th><th>EXPENSE</th><th>NET</th><th>NOTE</th></tr></thead><tbody>${locks.length?locks.map(r=>`<tr><td>${esc(r.lock_date||'')}</td><td>${money(r.total_cash)}</td><td>${money(r.total_expense)}</td><td>${money(r.net_profit ?? r.net_total ?? 0)}</td><td>${esc(r.note||'')}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No locks yet.</td></tr>'}</tbody></table></div></div>`);
 }
 
 function bindRouteEvents(){
@@ -341,6 +365,7 @@ function bindRouteEvents(){
   const addExp = $('#btn-add-expense'); if(addExp) addExp.onclick = openAddExpense;
   const qa = $('#btn-queue-add'); if(qa) qa.onclick = openQueueAdd;
   $$('#screen-root [data-queue-status]').forEach(sel=> sel.onchange = async (e)=>{ try{ await apiData('queue.updateStatus',{id: e.target.dataset.queueStatus, status:e.target.value}); toast('Queue updated'); render(); }catch(err){ toast(err.message||'Update failed'); }});
+  $$('#screen-root [data-appt-status]').forEach(sel=> sel.onchange = async (e)=>{ try{ await apiData('appointments.updateStatus',{id: e.target.dataset.apptStatus, status:e.target.value}); toast('Appointment updated'); render(); }catch(err){ toast(err.message||'Update failed'); }});
   const npSave = $('#np-save'); if(npSave) npSave.onclick = saveNewPatient;
   const cs = $('#btn-complete-session'); if(cs) cs.onclick = completeSession;
   const aq = $('#btn-add-queue'); if(aq) aq.onclick = addSelectedToQueue;
@@ -352,6 +377,11 @@ function bindRouteEvents(){
   const ee=$('#btn-export-encrypted'); if(ee) ee.onclick = exportEncrypted;
   const rb=$('#btn-restore'); if(rb) rb.onclick = restoreBackup;
   const lt=$('#btn-lock-today'); if(lt) lt.onclick = lockToday;
+  const apptAdd = $('#btn-appt-add'); if(apptAdd) apptAdd.onclick = openAppointmentCreate;
+  const ra = $('#btn-export-research-anon'); if(ra) ra.onclick = ()=>exportResearch(true);
+  const rf = $('#btn-export-research-full'); if(rf) rf.onclick = ()=>exportResearch(false);
+  const ad = $('#btn-discharge'); if(ad) ad.onclick = openDischarge;
+  const ap = $('#btn-appt-for-patient'); if(ap) ap.onclick = openAppointmentCreate;
   drawBodyScan();
   drawRushChart();
 }
@@ -479,6 +509,66 @@ async function completeSession(){
 async function addSelectedToQueue(){
   const p = state.selectedPatient; if(!p) return;
   try{ await apiData('queue.add',{patientId:p.id}); toast('Added to queue'); render(); }catch(e){ toast(e.message||'Failed'); }
+}
+
+async function renderAppointments(){
+  const rows = await apiData('appointments.list',{}).catch(()=>[]);
+  return page('Appointments / Serial', `
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="muted small">Schedule and track appointments (admin/receptionist).</div>${(state.role==='admin'||state.role==='receptionist')?'<button class="btn gold" id="btn-appt-add">+ NEW APPOINTMENT</button>':''}</div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>DATE/TIME</th><th>PATIENT</th><th>REASON</th><th>STATUS</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.appointment_date||'')}<div class="kv">${esc(r.appointment_time||'')}</div></td><td style="font-weight:800">${esc(r.patient_code||'')} • ${esc(r.patient_name||'')}</td><td>${esc(r.reason||'-')}</td><td>${(state.role==='admin'||state.role==='receptionist')?`<select class="input" data-appt-status="${esc(r.id)}"><option value="scheduled" ${(r.status||'')==='scheduled'?'selected':''}>scheduled</option><option value="arrived" ${(r.status||'')==='arrived'?'selected':''}>arrived</option><option value="completed" ${(r.status||'')==='completed'?'selected':''}>completed</option><option value="cancelled" ${(r.status||'')==='cancelled'?'selected':''}>cancelled</option></select>`:`<span class="pill">${esc(r.status||'')}</span>`}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">No appointments.</td></tr>'}</tbody></table></div></div>`, 'var(--gold)');
+}
+
+async function renderAudit(){
+  const rows = await apiData('audit.list',{limit:200}).catch(()=>[]);
+  return page('Audit Logs', `
+    <div class="card"><div class="muted small">Admin-only audit trail for login, billing, exports, appointments, discharge.</div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>TIME</th><th>ROLE</th><th>ACTION</th><th>ENTITY</th><th>DETAILS</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.at||'')}</td><td>${esc(r.role||'')}</td><td style="font-weight:800">${esc(r.action||'')}</td><td>${esc((r.entity||'')+' '+(r.entity_id||''))}</td><td class="kv">${esc(typeof r.details==='string'?r.details:JSON.stringify(r.details||{}))}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No audit logs.</td></tr>'}</tbody></table></div></div>`, 'var(--amber)');
+}
+
+async function openAppointmentCreate(){
+  const patients = await apiData('patients.list',{q:''}).catch(()=>[]);
+  const presetPid = state.selectedPatient?.id || '';
+  modal(`<h3>+ NEW APPOINTMENT</h3>
+    <div class="field"><label>Patient</label><select class="input" id="ap-patient">${patients.map(p=>`<option value="${esc(p.id)}" ${p.id===presetPid?'selected':''}>${esc(p.patient_code||'')} • ${esc(p.name||'')}</option>`).join('')}</select></div>
+    <div style="height:8px"></div><div class="row stack-mobile"><div class="field" style="flex:1"><label>Date</label><input class="input" id="ap-date" type="date" value="${today()}"></div><div class="field" style="flex:1"><label>Time</label><input class="input" id="ap-time" placeholder="10:30 AM" value="${timeNow()}"></div></div>
+    <div style="height:8px"></div><div class="field"><label>Reason</label><input class="input" id="ap-reason" placeholder="Follow-up / assessment"></div>
+    <div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">SAVE</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
+    try{
+      await apiData('appointments.create',{patientId:$('#ap-patient').value, date:$('#ap-date').value, time:$('#ap-time').value.trim(), reason:$('#ap-reason').value.trim()});
+      closeModal(); toast('Appointment saved'); render();
+    }catch(e){ toast(e.message||'Save failed'); }
+  };
+}
+
+async function openDischarge(){
+  const p = state.selectedPatient; if(!p) return;
+  modal(`<h3>DISCHARGE PATIENT</h3><div class="muted">${esc(p.patient_code||'')} • ${esc(p.name||'')}</div><div style="height:8px"></div><div class="field"><label>Reason / summary</label><textarea class="input" id="dc-reason" placeholder="Treatment completed / referred / stopped"></textarea></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn danger" id="m-yes">DISCHARGE</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
+    try{ await apiData('patients.discharge',{patientId:p.id, reason:$('#dc-reason').value.trim()}); closeModal(); toast('Patient discharged'); route('dashboard'); }
+    catch(e){ toast(e.message||'Discharge failed'); }
+  };
+}
+
+async function exportResearch(anonymized){
+  try{
+    const format = ($('#rs-format')?.value || 'json');
+    const fromDate = ($('#rs-from')?.value || '');
+    const toDate = ($('#rs-to')?.value || '');
+    let confirm = true;
+    if(!anonymized){
+      const typed = prompt('Type EXPORT FULL to confirm identifiable export:');
+      confirm = typed === 'EXPORT FULL';
+      if(!confirm){ toast('Full export cancelled'); return; }
+    }
+    const res = await apiData('research.export',{anonymized, format, fromDate, toDate, confirm});
+    const name = `alsefa-research-${anonymized?'anon':'full'}-${today()}.${format==='csv'?'csv':'json'}`;
+    const s = await apiStorage('saveTextDialog',{name, text: res.text || JSON.stringify(res.payload||res, null, 2)});
+    if(s && s.ok===false) throw new Error('Save cancelled');
+    toast('Research export ready');
+  }catch(e){ toast(e.message||'Export failed'); }
 }
 
 async function exportJson(){
