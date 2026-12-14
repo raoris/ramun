@@ -14,16 +14,16 @@ class CoreDb {
 
   Future<void> init() async {
     if (_db != null) return;
+    final options = OpenDatabaseOptions(version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     if (kIsWeb) {
-      _db = await databaseFactory.openDatabase('alshefa_stark.db', options: OpenDatabaseOptions(version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade));
-      return;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
+      _db = await databaseFactory.openDatabase('alshefa_stark.db', options: options);
+    } else if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
       final base = await getDatabasesPath();
-      _db = await openDatabase('$base/alshefa_stark.db', version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
-      return;
+      _db = await openDatabase('$base/alshefa_stark.db', version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    } else {
+      _db = await openDatabase('alshefa_stark.db', version: 2, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     }
-    _db = await openDatabase('alshefa_stark.db', version: 1, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    await ensureDefaultUsers();
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -32,6 +32,7 @@ class CoreDb {
 
   Future<void> _onCreate(Database db, int version) async {
     await _createV1(db);
+    await _createV2(db);
     await _seed(db);
   }
 
@@ -40,7 +41,9 @@ class CoreDb {
       await _createV1(db);
       await _seed(db);
     }
-    // Future migrations: add tables/columns here without deleting data.
+    if (oldVersion < 2) {
+      await _createV2(db);
+    }
   }
 
   Future<void> _createV1(DatabaseExecutor db) async {
@@ -137,6 +140,29 @@ class CoreDb {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_payment ON treatment_sessions(payment_status)');
   }
 
+  Future<void> _createV2(DatabaseExecutor db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS users(
+      id TEXT PRIMARY KEY, role TEXT NOT NULL UNIQUE, pin_hash TEXT NOT NULL, salt TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS auth_sessions(
+      id TEXT PRIMARY KEY, role TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS appointments(
+      id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, patient_code TEXT NOT NULL, patient_name TEXT NOT NULL,
+      appointment_date TEXT NOT NULL, appointment_time TEXT NOT NULL, status TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS audit_logs(
+      id TEXT PRIMARY KEY, at TEXT NOT NULL, role TEXT NOT NULL, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT NOT NULL, details TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS payments(
+      id TEXT PRIMARY KEY, session_id TEXT NOT NULL, patient_id TEXT NOT NULL, amount REAL NOT NULL, discount REAL NOT NULL, method TEXT NOT NULL, collected_by TEXT NOT NULL, created_at TEXT NOT NULL, note TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS patient_discharge(
+      id TEXT PRIMARY KEY, patient_id TEXT NOT NULL UNIQUE, discharged_at TEXT NOT NULL, reason TEXT NOT NULL, discharged_by TEXT NOT NULL
+    )''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_logs(at)');
+  }
+
   String newId() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(9999).toString().padLeft(4, '0')}';
   String todayKey([DateTime? d]) { final n=d??DateTime.now(); return '${n.year.toString().padLeft(4,'0')}-${n.month.toString().padLeft(2,'0')}-${n.day.toString().padLeft(2,'0')}'; }
   String nowIso() => DateTime.now().toIso8601String();
@@ -144,6 +170,86 @@ class CoreDb {
     final n=d??DateTime.now();
     final h=n.hour%12==0?12:n.hour%12; final mm=n.minute.toString().padLeft(2,'0'); final am=n.hour>=12?'PM':'AM';
     return '${h.toString().padLeft(2,'0')}:$mm $am';
+  }
+
+  // ---------------- Auth / RBAC / Audit ----------------
+  static const rolePermissions = <String, Set<String>>{
+    'admin': {'*'},
+    'receptionist': {'patients.write','appointments.write','queue.write','billing.collect','billing.view_due','dashboard.basic'},
+    'therapist': {'clinical.read','clinical.write','queue.read','dashboard.basic'},
+  };
+
+  bool roleCan(String role, String permission) {
+    final perms = rolePermissions[role] ?? const <String>{};
+    return perms.contains('*') || perms.contains(permission);
+  }
+
+  void requirePermission(String role, String permission) {
+    if (!roleCan(role, permission)) {
+      throw StateError('Permission denied: $permission');
+    }
+  }
+
+  Uint8List _randBytes(int n) { final r = Random.secure(); return Uint8List.fromList(List<int>.generate(n, (_) => r.nextInt(256))); }
+
+  String _hashPin(String pin, Uint8List salt) {
+    final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64));
+    derivator.init(Pbkdf2Parameters(salt, 12000, 32));
+    final out = derivator.process(Uint8List.fromList(utf8.encode(pin)));
+    return base64Encode(out);
+  }
+
+  Future<void> ensureDefaultUsers() async {
+    final defaults = {'admin': '1234', 'receptionist': '2222', 'therapist': '3333'};
+    for (final e in defaults.entries) {
+      final existing = await db.query('users', where: 'role=?', whereArgs: [e.key], limit: 1);
+      if (existing.isNotEmpty) continue;
+      final salt = _randBytes(16);
+      await db.insert('users', {
+        'id': newId(), 'role': e.key, 'pin_hash': _hashPin(e.value, salt), 'salt': base64Encode(salt), 'active': 1, 'created_at': nowIso(),
+      });
+    }
+  }
+
+  Future<Map<String, Object?>> login({required String role, required String pin}) async {
+    await ensureDefaultUsers();
+    final rows = await db.query('users', where: 'role=? AND active=1', whereArgs: [role], limit: 1);
+    if (rows.isEmpty) throw StateError('Invalid role');
+    final user = rows.first;
+    final salt = base64Decode((user['salt'] ?? '').toString());
+    final expected = (user['pin_hash'] ?? '').toString();
+    if (_hashPin(pin, Uint8List.fromList(salt)) != expected) throw StateError('Incorrect PIN');
+    final token = base64UrlEncode(_randBytes(24));
+    final now = DateTime.now();
+    final row = {
+      'id': newId(), 'role': role, 'token': token, 'created_at': now.toIso8601String(), 'expires_at': now.add(const Duration(hours: 12)).toIso8601String(), 'revoked': 0,
+    };
+    await db.insert('auth_sessions', row);
+    await audit(role: role, action: 'auth.login', entity: 'users', entityId: role);
+    return {'role': role, 'token': token, 'expires_at': row['expires_at']};
+  }
+
+  Future<Map<String, Object?>?> sessionByToken(String token) async {
+    if (token.isEmpty) return null;
+    final rows = await db.query('auth_sessions', where: 'token=? AND revoked=0', whereArgs: [token], limit: 1);
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    final exp = DateTime.tryParse((row['expires_at'] ?? '').toString());
+    if (exp == null || exp.isBefore(DateTime.now())) return null;
+    return row;
+  }
+
+  Future<void> logout(String token) async {
+    final s = await sessionByToken(token);
+    if (s == null) return;
+    await db.update('auth_sessions', {'revoked': 1}, where: 'token=?', whereArgs: [token]);
+    await audit(role: (s['role'] ?? '').toString(), action: 'auth.logout', entity: 'auth_sessions', entityId: (s['id'] ?? '').toString());
+  }
+
+  Future<void> audit({required String role, required String action, required String entity, String entityId = '', Map<String, Object?> details = const {}}) async {
+    await db.insert('audit_logs', {
+      'id': newId(), 'at': nowIso(), 'role': role, 'action': action, 'entity': entity, 'entity_id': entityId, 'details': jsonEncode(details),
+    });
   }
 
   Future<void> _seed(DatabaseExecutor db) async {
@@ -202,6 +308,10 @@ class CoreDb {
   Future<Map<String,Object?>?> getPatient(String id) async { final r=await db.query('patients', where:'id=?', whereArgs:[id], limit:1); return r.isEmpty?null:r.first; }
   Future<String> nextPatientCode() async { final n=Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0; return 'AL-${(101+n).toString()}'; }
   Future<Map<String,Object?>> createPatient({required String name,required int age,required String gender,required String phone,required String address,required String diagnosis,required String protocolCode,required String notes}) async {
+    final existing = await db.query('patients', where: 'lower(name)=? AND phone=?', whereArgs: [name.trim().toLowerCase(), phone.trim()], limit: 1);
+    if (existing.isNotEmpty) {
+      throw StateError('Duplicate patient entry');
+    }
     final row = {'id':newId(),'patient_code':await nextPatientCode(),'name':name.trim(),'age':age,'gender':gender,'phone':phone.trim(),'address':address.trim(),'diagnosis':diagnosis.trim(),'protocol_code':protocolCode,'notes':notes.trim(),'created_at':nowIso()};
     await db.insert('patients', row);
     return row;
@@ -235,17 +345,20 @@ class CoreDb {
     return row;
   }
 
-  Future<void> collectDue({required String sessionId, required double amount, double discount=0}) async {
+  Future<void> collectDue({required String sessionId, required double amount, double discount=0, String collectedBy='system', String method='cash', String note=''}) async {
     final rows = await db.query('treatment_sessions', where:'id=?', whereArgs:[sessionId], limit:1);
     if (rows.isEmpty) return;
-    final s=rows.first;
-    final bill=(s['bill_amount'] as num).toDouble();
-    final prevPaid=(s['paid_amount'] as num).toDouble();
-    final prevDiscount=(s['discount_amount'] as num).toDouble();
-    final newDiscount = prevDiscount + discount;
-    final newPaid = prevPaid + amount;
+    final srow=rows.first;
+    final bill=(srow['bill_amount'] as num).toDouble();
+    final prevPaid=(srow['paid_amount'] as num).toDouble();
+    final prevDiscount=(srow['discount_amount'] as num).toDouble();
+    final newDiscount = (prevDiscount + discount).clamp(0, 999999).toDouble();
+    final newPaid = (prevPaid + amount).clamp(0, 999999).toDouble();
     final due = (bill - newDiscount - newPaid).clamp(0, 999999).toDouble();
-    await db.update('treatment_sessions', {'paid_amount':newPaid,'discount_amount':newDiscount,'due_amount':due,'payment_status': due<=0?'paid':(newPaid>0?'partial':'unpaid')}, where:'id=?', whereArgs:[sessionId]);
+    await db.transaction((txn) async {
+      await txn.update('treatment_sessions', {'paid_amount':newPaid,'discount_amount':newDiscount,'due_amount':due,'payment_status': due<=0?'paid':(newPaid>0?'partial':'unpaid')}, where:'id=?', whereArgs:[sessionId]);
+      await txn.insert('payments', {'id':newId(),'session_id':sessionId,'patient_id':(srow['patient_id']??'').toString(),'amount':amount,'discount':discount,'method':method,'collected_by':collectedBy,'created_at':nowIso(),'note':note});
+    });
   }
 
   // Expenses
@@ -284,9 +397,9 @@ class CoreDb {
   }
 
   Future<Map<int,int>> rushHourBuckets() async {
-    // 10:00 AM to 8:00 PM hourly counts from visits_queue for today
-    final rows = await db.rawQuery("SELECT visit_time FROM visits_queue WHERE visit_date=?", [todayKey()]);
-    final map = <int,int>{ for (var h=10; h<=20; h++) h:0 };
+    // 8:00 AM to 9:00 PM hourly counts from visits_queue for today
+    final rows = await db.rawQuery("SELECT visit_time, created_at FROM visits_queue WHERE visit_date=?", [todayKey()]);
+    final map = <int,int>{ for (var h=8; h<=21; h++) h:0 };
     for (final r in rows) {
       final t=(r['visit_time']??'').toString();
       final m = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$').firstMatch(t);
@@ -338,24 +451,25 @@ class CoreDb {
     derivator.init(Pbkdf2Parameters(salt, 10000, 32));
     return derivator.process(Uint8List.fromList(utf8.encode(password)));
   }
-  Uint8List _randBytes(int n){ final r=Random.secure(); return Uint8List.fromList(List<int>.generate(n, (_)=>r.nextInt(256))); }
 
   Future<Map<String,dynamic>> exportPlain() async {
-    final tables = ['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols'];
-    final out=<String,dynamic>{'app':'alshefa_stark','exported_at':nowIso()};
-    for (final t in tables) { out[t]=await db.query(t); }
+    final tables = ['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','users','auth_sessions','patient_discharge'];
+    final out=<String,dynamic>{'app':'alshefa_stark','exported_at':nowIso(), 'version':2};
+    for (final t in tables) {
+      try { out[t]=await db.query(t); } catch (_) { out[t]=[]; }
+    }
     return out;
   }
   Future<int> restorePlain(Map<String,dynamic> payload) async {
-    final tables = ['custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients'];
+    final tables = ['patient_discharge','audit_logs','payments','appointments','custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients','auth_sessions','users'];
     int count=0;
     await db.transaction((txn) async {
-      for (final t in tables) { await txn.delete(t); }
+      for (final t in tables) { try { await txn.delete(t); } catch (_) {} }
       Future<void> ins(String t) async {
         final rows = payload[t]; if (rows is! List) return;
-        for (final r in rows) { if (r is Map) { await txn.insert(t, Map<String,Object?>.from(r), conflictAlgorithm: ConflictAlgorithm.replace); count++; } }
+        for (final r in rows) { if (r is Map) { try { await txn.insert(t, Map<String,Object?>.from(r), conflictAlgorithm: ConflictAlgorithm.replace); count++; } catch (_) {} } }
       }
-      await ins('patients'); await ins('visits_queue'); await ins('treatment_sessions'); await ins('expenses'); await ins('cash_locks'); await ins('custom_protocols');
+      for (final t in ['users','auth_sessions','patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','patient_discharge']) { await ins(t); }
     });
     return count;
   }

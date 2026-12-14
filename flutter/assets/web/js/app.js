@@ -8,7 +8,7 @@ const today = () => new Date().toISOString().slice(0,10);
 const timeNow = () => new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 
 const state = {
-  route: 'dashboard', args: {}, role: localStorage.getItem('alsefa.role') || 'admin',
+  route: 'dashboard', args: {}, role: localStorage.getItem('alsefa.role') || 'guest', authed:false,
   config: null, protocols: [], summary: {}, queue: [], patients: [], sessions: [], expenses: [], dues: [], cashLocks: [],
   search: '', selectedPatient: null, patientSessions: [], selectedProtocol: null,
 };
@@ -38,16 +38,30 @@ async function apiEvent(action,payload){ return AlsefaBridge.event(action,payloa
 
 async function boot(){
   bindShell();
-  try {
-    state.config = await apiData('config.get', {forceRefresh:false});
-  } catch(e) {
-    state.config = { clinic:{currency:'৳'}, roles:[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}] };
-  }
-  try { state.protocols = await apiData('protocols.list', {}); } catch(e) { state.protocols = []; }
+  try { state.config = await apiData('config.get', {forceRefresh:false}); } catch(e) { state.config = { clinic:{currency:'৳'}, roles:[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}] }; }
+  await syncAuth();
+  if (!state.authed) { openLogin(true); }
+  await loadProtocols();
   await refreshAll();
   route('dashboard');
   setInterval(tickClock, 1000); tickClock();
-  await apiEvent('emit',{name:'app.ready', data:{role:state.role}});
+  await apiEvent('emit',{name:'app.ready', data:{role:state.role}}).catch(()=>{});
+}
+
+async function syncAuth(){
+  try {
+    const me = await apiData('auth.me', {});
+    state.authed = !!me?.authenticated;
+    state.role = me?.role && me.role !== 'guest' ? me.role : (state.authed ? state.role : 'guest');
+    localStorage.setItem('alsefa.role', state.role);
+  } catch (_) { state.authed = false; state.role = 'guest'; }
+}
+
+async function loadProtocols(){
+  try {
+    const res = await apiData('protocols.list', {});
+    state.protocols = Array.isArray(res) ? res : ([...(res?.builtin||[]), ...(res?.custom||[])]);
+  } catch(e) { state.protocols = []; }
 }
 
 function bindShell(){
@@ -152,7 +166,7 @@ async function renderDashboard(){
       <div class="card gold"><div class="page-title" style="color:var(--gold)">ARC REACTOR // CAPACITY</div><div class="center" style="padding:8px 0"><div class="card" style="width:150px;height:150px;border-radius:999px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;border-color:#33f6ff88" data-route="queue"><div class="hero-num">${esc(String(s.todayCount||0))}</div><div class="small gold-text" style="font-weight:800;letter-spacing:1px">TODAY'S<br>PATIENTS</div></div></div><div class="center small muted" style="font-weight:700">QUEUE: ${esc(String(s.queueCount||0))}  •  WAITING: ${esc(String(s.waiting||0))}</div><div class="center small muted">Tap reactor to open Today's Live Queue</div></div>
     </div>
     <div class="split">
-      <div class="card"><div class="page-title">RUSH-HOUR RADAR (10:00 AM - 8:00 PM)</div><div class="canvas-wrap radar"><canvas id="rush-chart" width="520" height="120"></canvas></div></div>
+      <div class="card"><div class="page-title">RUSH-HOUR RADAR (8:00 AM - 9:00 PM)</div><div class="canvas-wrap radar"><canvas id="rush-chart" width="520" height="120"></canvas></div></div>
       <div class="card amber"><div class="page-title" style="color:var(--amber)">TODAY'S EXPENSE SUMMARY</div>${await expenseSummaryCard()}</div>
     </div>` : (state.role==='receptionist' ? '' : `
     <div class="card"><div class="row stack-mobile" style="align-items:center"><div style="font-size:20px;color:var(--cyan)">ⓘ</div><div style="flex:1">Therapist mode: billing/money hidden. Complete sessions from patient profile.</div><button class="btn gold" data-route="guide">⚡ 125 GUIDE</button></div></div>`);
@@ -363,7 +377,7 @@ async function drawRushChart(){
   const c=$('#rush-chart'); if(!c) return;
   const rows = await apiData('rushBuckets.get',{}).catch(()=>[]);
   const buckets = {}; rows.forEach(r=>buckets[Number(r.hour)]=Number(r.count||0));
-  const keys=[]; for(let h=10;h<=20;h++) keys.push(h);
+  const keys=[]; for(let h=8;h<=21;h++) keys.push(h);
   const maxV=Math.max(1,...keys.map(k=>buckets[k]||0));
   const ctx=c.getContext('2d'), w=c.width, h=c.height; ctx.clearRect(0,0,w,h);
   const padL=28,padB=20,padT=10,padR=10, iw=w-padL-padR, ih=h-padT-padB;
@@ -397,15 +411,19 @@ function openMenu(){
   });
 }
 
-function switchRole(){
+function openLogin(force=false){ switchRole(force); }
+function switchRole(force=false){
   const roles = (state.config?.roles||[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}]);
-  modal(`<h3>ROLE ACCESS</h3><div class="field"><label>Role</label><select class="input" id="role-sel">${roles.map(r=>`<option value="${esc(r.id)}" ${r.id===state.role?'selected':''}>ROLE: ${esc(r.label||r.id.toUpperCase())}</option>`).join('')}</select></div><div style="height:8px"></div><div class="field"><label>PIN</label><input class="input" id="role-pin" type="password" inputmode="numeric"></div><div id="role-err" class="small danger-text"></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">UNLOCK</button></div>`);
-  $('#m-no').onclick=closeModal;
-  $('#m-yes').onclick=()=>{
+  modal(`<h3>ROLE ACCESS</h3><div class="field"><label>Role</label><select class="input" id="role-sel">${roles.map(r=>`<option value="${esc(r.id)}" ${r.id===state.role?'selected':''}>ROLE: ${esc(r.label||r.id.toUpperCase())}</option>`).join('')}</select></div><div style="height:8px"></div><div class="field"><label>PIN</label><input class="input" id="role-pin" type="password" inputmode="numeric"></div><div id="role-err" class="small danger-text"></div><div class="actions">${force?'':'<button class="btn" id="m-no">Cancel</button>'}<button class="btn gold" id="m-yes">UNLOCK</button></div>`);
+  if(!force) $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
     const role=$('#role-sel').value; const pin=$('#role-pin').value.trim();
-    const match=roles.find(r=>String(r.id)===role);
-    if(String(match?.pin||'')===pin){ state.role=role; localStorage.setItem('alsefa.role',role); closeModal(); toast(`Role: ${role}`); route('dashboard'); }
-    else $('#role-err').textContent='Incorrect PIN';
+    try{
+      const session = await apiData('auth.login',{role,pin});
+      AlsefaBridge.setToken(session.token || '');
+      state.role = session.role || role; state.authed = true; localStorage.setItem('alsefa.role', state.role);
+      closeModal(); toast(`Role: ${state.role}`); await loadProtocols(); await render();
+    }catch(e){ $('#role-err').textContent = (e && e.message) ? e.message : 'Incorrect PIN'; }
   };
 }
 

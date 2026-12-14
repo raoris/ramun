@@ -15,10 +15,11 @@ import '../src/core_db.dart';
 import '../src/update_service.dart';
 
 class ApiRequest {
-  ApiRequest({required this.id, required this.api, required this.action, required this.payload});
+  ApiRequest({required this.id, required this.api, required this.action, required this.payload, required this.token});
   final String id;
   final String api;
   final String action;
+  final String token;
   final Map<String, dynamic> payload;
 
   factory ApiRequest.fromJson(dynamic raw) {
@@ -26,7 +27,8 @@ class ApiRequest {
     return ApiRequest(
       id: (map['id'] ?? '').toString(),
       api: (map['api'] ?? '').toString(),
-      action: (map['action'] ?? '').toString(),
+      action: (map['action'] ?? map['method'] ?? '').toString(),
+      token: (map['token'] ?? '').toString(),
       payload: map['payload'] is Map ? Map<String, dynamic>.from(map['payload'] as Map) : <String, dynamic>{},
     );
   }
@@ -71,7 +73,7 @@ class ApiEngine {
   Future<dynamic> _dispatch(ApiRequest req) async {
     switch (req.api) {
       case 'data':
-        return _data(req.action, req.payload);
+        return _data(req);
       case 'device':
         return _device(req.action, req.payload);
       case 'navigation':
@@ -87,9 +89,33 @@ class ApiEngine {
     }
   }
 
-  Future<dynamic> _data(String action, Map<String, dynamic> p) async {
+  Future<String> _roleFor(ApiRequest req, {bool required = true}) async {
+    final session = await CoreDb.instance.sessionByToken(req.token);
+    if (session != null) return (session['role'] ?? '').toString();
+    if (!required) return 'guest';
+    throw const ApiException('unauthorized', 'Login required');
+  }
+
+  void _require(CoreDb db, String role, String permission) {
+    if (role == 'guest') throw const ApiException('unauthorized', 'Login required');
+    if (!db.roleCan(role, permission)) throw const ApiException('forbidden', 'Permission denied');
+  }
+
+  Future<dynamic> _data(ApiRequest req) async {
+    final action = req.action;
+    final p = req.payload;
     final db = CoreDb.instance;
     switch (action) {
+      case 'auth.login':
+        final role = (p['role'] ?? '').toString();
+        final pin = (p['pin'] ?? '').toString();
+        return db.login(role: role, pin: pin);
+      case 'auth.logout':
+        await db.logout(req.token);
+        return {'ok': true};
+      case 'auth.me':
+        final role = await _roleFor(req, required: false);
+        return {'role': role, 'authenticated': role != 'guest'};
       case 'config.get':
         final force = p['forceRefresh'] == true;
         final config = await _config.load(forceRefresh: force);
@@ -97,17 +123,40 @@ class ApiEngine {
       case 'protocols.list':
         final raw = await rootBundle.loadString('assets/protocols.json');
         final decoded = jsonDecode(raw);
-        return decoded is List ? decoded : <dynamic>[];
-      case 'dashboard.summary':
-        return db.dashboardSummary();
-      case 'patients.list':
+        final builtIn = decoded is List ? decoded : <dynamic>[];
+        final custom = await db.listCustomProtocols();
+        return {'builtin': builtIn, 'custom': custom};
+      case 'dashboard.summary': {
+        final role = await _roleFor(req);
+        _require(db, role, 'dashboard.basic');
+        final summary = await db.dashboardSummary();
+        if (role == 'therapist') {
+          return {'todayCount': summary['todayCount'], 'queueCount': summary['queueCount'], 'waiting': summary['waiting']};
+        }
+        if (role == 'receptionist') {
+          return {'cash': summary['cash'], 'due': summary['due'], 'queueCount': summary['queueCount'], 'todayCount': summary['todayCount'], 'waiting': summary['waiting'], 'unpaid': summary['unpaid']};
+        }
+        return summary;
+      }
+      case 'patients.list': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
         return db.listPatients(q: (p['q'] ?? '').toString());
-      case 'patients.get':
+      }
+      case 'patients.get': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
         return db.getPatient((p['id'] ?? '').toString());
-      case 'patients.nextCode':
+      }
+      case 'patients.nextCode': {
+        final role = await _roleFor(req);
+        _require(db, role, 'patients.write');
         return {'code': await db.nextPatientCode()};
-      case 'patients.create':
-        return db.createPatient(
+      }
+      case 'patients.create': {
+        final role = await _roleFor(req);
+        _require(db, role, 'patients.write');
+        final row = await db.createPatient(
           name: (p['name'] ?? '').toString(),
           age: (p['age'] as num?)?.toInt() ?? 0,
           gender: (p['gender'] ?? 'Male').toString(),
@@ -117,31 +166,65 @@ class ApiEngine {
           protocolCode: (p['protocolCode'] ?? '').toString(),
           notes: (p['notes'] ?? '').toString(),
         );
-      case 'queue.today':
+        await db.audit(role: role, action: 'patient.create', entity: 'patients', entityId: (row['id'] ?? '').toString(), details: {'patient_code': row['patient_code']});
+        return row;
+      }
+      case 'queue.today': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'queue.read' : 'dashboard.basic');
         return db.todayQueue();
-      case 'queue.add':
+      }
+      case 'queue.add': {
+        final role = await _roleFor(req);
+        _require(db, role, 'queue.write');
         final patientId = (p['patientId'] ?? '').toString();
         final patient = await db.getPatient(patientId);
         if (patient == null) throw const ApiException('not_found', 'Patient not found');
         await db.addToQueue(patient);
+        await db.audit(role: role, action: 'queue.add', entity: 'visits_queue', entityId: patientId);
         return {'ok': true};
-      case 'queue.updateStatus':
+      }
+      case 'queue.updateStatus': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.write' : 'queue.write');
         await db.updateQueueStatus((p['id'] ?? '').toString(), (p['status'] ?? 'waiting').toString());
+        await db.audit(role: role, action: 'queue.status', entity: 'visits_queue', entityId: (p['id'] ?? '').toString(), details: {'status': p['status']});
         return {'ok': true};
-      case 'sessions.forPatient':
-        return db.sessionsForPatient((p['patientId'] ?? '').toString());
-      case 'sessions.today':
-        return db.todaySessions();
-      case 'sessions.all':
-        return db.allSessions();
-      case 'sessions.due':
+      }
+      case 'sessions.forPatient': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        final rows = await db.sessionsForPatient((p['patientId'] ?? '').toString());
+        return role == 'therapist' ? _redactMoneyRows(rows) : rows;
+      }
+      case 'sessions.today': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        final rows = await db.todaySessions();
+        return role == 'therapist' ? _redactMoneyRows(rows) : rows;
+      }
+      case 'sessions.all': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        final rows = await db.allSessions();
+        return role == 'therapist' ? _redactMoneyRows(rows) : rows;
+      }
+      case 'sessions.due': {
+        final role = await _roleFor(req);
+        _require(db, role, 'billing.view_due');
         return db.dueSessions();
-      case 'sessions.unpaidCompleted':
+      }
+      case 'sessions.unpaidCompleted': {
+        final role = await _roleFor(req);
+        _require(db, role, 'billing.view_due');
         return db.unpaidCompletedSessions();
-      case 'sessions.complete':
+      }
+      case 'sessions.complete': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.write' : 'dashboard.basic');
         final patient = await db.getPatient((p['patientId'] ?? '').toString());
         if (patient == null) throw const ApiException('not_found', 'Patient not found');
-        return db.completeSession(
+        final row = await db.completeSession(
           patient: patient,
           protocolCode: (p['protocolCode'] ?? '').toString(),
           vas: (p['vas'] as num?)?.toInt() ?? 0,
@@ -151,55 +234,108 @@ class ApiEngine {
           bill: (p['bill'] as num?)?.toDouble() ?? 0,
           paid: (p['paid'] as num?)?.toDouble() ?? 0,
           discount: (p['discount'] as num?)?.toDouble() ?? 0,
-          therapist: (p['therapist'] ?? '').toString(),
+          therapist: role,
         );
-      case 'sessions.collectDue':
+        await db.audit(role: role, action: 'session.complete', entity: 'treatment_sessions', entityId: (row['id'] ?? '').toString(), details: {'patient_id': patient['id']});
+        return role == 'therapist' ? _redactMoneyRow(row) : row;
+      }
+      case 'sessions.collectDue': {
+        final role = await _roleFor(req);
+        _require(db, role, 'billing.collect');
         await db.collectDue(
           sessionId: (p['sessionId'] ?? p['id'] ?? '').toString(),
           amount: (p['amount'] as num?)?.toDouble() ?? 0,
           discount: (p['discount'] as num?)?.toDouble() ?? 0,
+          collectedBy: role,
         );
+        await db.audit(role: role, action: 'payment.collect', entity: 'treatment_sessions', entityId: (p['sessionId'] ?? p['id'] ?? '').toString(), details: {'amount': p['amount'], 'discount': p['discount']});
         return {'ok': true};
-      case 'expenses.today':
+      }
+      case 'expenses.today': {
+        final role = await _roleFor(req);
+        _require(db, role, 'dashboard.basic');
+        if (role == 'therapist') throw const ApiException('forbidden', 'Permission denied');
         return db.todayExpenses();
-      case 'expenses.all':
+      }
+      case 'expenses.all': {
+        final role = await _roleFor(req);
+        _require(db, role, 'dashboard.basic');
+        if (role == 'therapist') throw const ApiException('forbidden', 'Permission denied');
         return db.allExpenses();
-      case 'expenses.add':
+      }
+      case 'expenses.add': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         await db.addExpense(
           title: (p['title'] ?? '').toString(),
           category: (p['category'] ?? 'General').toString(),
           amount: (p['amount'] as num?)?.toDouble() ?? 0,
           notes: (p['notes'] ?? '').toString(),
         );
+        await db.audit(role: role, action: 'expense.add', entity: 'expenses', entityId: '', details: {'title': p['title'], 'amount': p['amount']});
         return {'ok': true};
-      case 'cashLock.get':
+      }
+      case 'cashLock.get': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         return db.getCashLock((p['date'] ?? CoreDb.instance.todayKey()).toString());
-      case 'cashLock.list':
+      }
+      case 'cashLock.list': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         return db.cashLocks();
-      case 'cashLock.lock':
+      }
+      case 'cashLock.lock': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         await db.lockCash(
           cash: (p['cash'] as num?)?.toDouble() ?? 0,
           expense: (p['expense'] as num?)?.toDouble() ?? 0,
           net: (p['net'] as num?)?.toDouble() ?? 0,
           note: (p['note'] ?? '').toString(),
         );
+        await db.audit(role: role, action: 'cashlock.lock', entity: 'cash_locks', entityId: CoreDb.instance.todayKey());
         return {'ok': true};
-      case 'followUps.list':
+      }
+      case 'followUps.list': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
         return db.followUpCandidates();
-      case 'rushBuckets.get':
+      }
+      case 'rushBuckets.get': {
+        final role = await _roleFor(req);
+        _require(db, role, 'dashboard.basic');
         final buckets = await db.rushHourBuckets();
-        return [for (var hour = 10; hour <= 20; hour++) <String, Object?>{'hour': hour, 'count': buckets[hour] ?? 0}];
-      case 'backup.export':
-        return {'text': await db.exportEncryptedBackup(password: (p['password'] ?? 'aspcenter').toString())};
-      case 'backup.exportPlain':
+        return [for (var hour = 8; hour <= 21; hour++) <String, Object?>{'hour': hour, 'count': buckets[hour] ?? 0}];
+      }
+      case 'backup.export': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final text = await db.exportEncryptedBackup(password: (p['password'] ?? 'aspcenter').toString());
+        await db.audit(role: role, action: 'backup.export', entity: 'backup', entityId: '');
+        return {'text': text};
+      }
+      case 'backup.exportPlain': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        await db.audit(role: role, action: 'backup.export_plain', entity: 'backup', entityId: '');
         return db.exportPlain();
-      case 'backup.restoreEncrypted':
+      }
+      case 'backup.restoreEncrypted': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         final count = await db.restoreEncryptedBackup((p['text'] ?? '').toString(), password: (p['password'] ?? 'aspcenter').toString());
+        await db.audit(role: role, action: 'backup.restore', entity: 'backup', entityId: '', details: {'restored': count});
         return {'restored': count};
-      case 'backup.restorePlain':
+      }
+      case 'backup.restorePlain': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
         final payload = p['payload'] is Map ? Map<String, dynamic>.from(p['payload'] as Map) : <String, dynamic>{};
         final count = await db.restorePlain(payload);
+        await db.audit(role: role, action: 'backup.restore_plain', entity: 'backup', entityId: '', details: {'restored': count});
         return {'restored': count};
+      }
       default:
         throw ApiException('unknown_action', 'Unknown data action: $action');
     }
