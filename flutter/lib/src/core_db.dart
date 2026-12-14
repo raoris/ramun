@@ -399,8 +399,8 @@ class CoreDb {
   Future<Map<String, dynamic>> exportResearch({required bool anonymized, String? fromDate, String? toDate}) async {
     String where = '';
     final args = <Object?>[];
-    if (fromDate != null && fromDate.isNotEmpty) { where += (where.isEmpty?'':' AND ') + 'session_date >= ?'; args.add(fromDate); }
-    if (toDate != null && toDate.isNotEmpty) { where += (where.isEmpty?'':' AND ') + 'session_date <= ?'; args.add(toDate); }
+    if (fromDate != null && fromDate.isNotEmpty) { where += '${where.isEmpty ? '' : ' AND '}session_date >= ?'; args.add(fromDate); }
+    if (toDate != null && toDate.isNotEmpty) { where += '${where.isEmpty ? '' : ' AND '}session_date <= ?'; args.add(toDate); }
     final sessions = await db.query('treatment_sessions', where: where.isEmpty ? null : where, whereArgs: args.isEmpty ? null : args, orderBy: 'session_date DESC, created_at DESC');
     final patients = await db.query('patients', orderBy: 'created_at DESC');
     final mapSession = sessions.map((r) {

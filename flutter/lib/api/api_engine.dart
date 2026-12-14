@@ -520,6 +520,21 @@ class ApiEngine {
   }
 
 
+
+  String _toCsv(Map<String, dynamic> payload) {
+    final sessions = (payload['sessions'] is List) ? (payload['sessions'] as List) : const [];
+    if (sessions.isEmpty) return 'no_data\n';
+    final keys = <String>{};
+    for (final row in sessions.whereType<Map>()) { keys.addAll(row.keys.map((e)=>e.toString())); }
+    final cols = keys.toList()..sort();
+    String esc(Object? v){ final s=(v??'').toString().replaceAll('"','""'); return '"$s"'; }
+    final buf = StringBuffer();
+    buf.writeln(cols.join(','));
+    for (final row in sessions.whereType<Map>()) {
+      buf.writeln(cols.map((c)=>esc(row[c])).join(','));
+    }
+    return buf.toString();
+  }
   List<Map<String, Object?>> _redactMoneyRows(List<Map<String, Object?>> rows) => rows.map(_redactMoneyRow).toList();
   Map<String, Object?> _redactMoneyRow(Map<String, Object?> row) {
     final copy = Map<String, Object?>.from(row);
