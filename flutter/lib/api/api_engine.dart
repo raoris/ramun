@@ -302,6 +302,57 @@ class ApiEngine {
         _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
         return db.followUpCandidates();
       }
+      case 'appointments.list': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        return db.listAppointments(date: (p['date'] ?? '').toString());
+      }
+      case 'appointments.create': {
+        final role = await _roleFor(req);
+        _require(db, role, 'appointments.write');
+        final row = await db.createAppointment(patientId: (p['patientId'] ?? '').toString(), date: (p['date'] ?? '').toString(), time: (p['time'] ?? '').toString(), reason: (p['reason'] ?? '').toString());
+        await db.audit(role: role, action: 'appointment.create', entity: 'appointments', entityId: (row['id'] ?? '').toString(), details: {'patientId': p['patientId']});
+        return row;
+      }
+      case 'appointments.updateStatus': {
+        final role = await _roleFor(req);
+        _require(db, role, 'appointments.write');
+        await db.updateAppointmentStatus((p['id'] ?? '').toString(), (p['status'] ?? 'scheduled').toString());
+        await db.audit(role: role, action: 'appointment.status', entity: 'appointments', entityId: (p['id'] ?? '').toString(), details: {'status': p['status']});
+        return {'ok': true};
+      }
+      case 'patients.discharge': {
+        final role = await _roleFor(req);
+        if (role != 'admin' && role != 'receptionist') throw const ApiException('forbidden', 'Permission denied');
+        await db.dischargePatient(patientId: (p['patientId'] ?? '').toString(), reason: (p['reason'] ?? '').toString(), byRole: role);
+        await db.audit(role: role, action: 'patient.discharge', entity: 'patients', entityId: (p['patientId'] ?? '').toString(), details: {'reason': p['reason']});
+        return {'ok': true};
+      }
+      case 'patients.discharge.get': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        return db.getDischarge((p['patientId'] ?? '').toString());
+      }
+      case 'audit.list': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        return db.listAuditLogs(limit: (p['limit'] as num?)?.toInt() ?? 200);
+      }
+      case 'research.export': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final anonymized = p['anonymized'] == true;
+        if (!anonymized && p['confirm'] != true) {
+          throw const ApiException('confirmation_required', 'Explicit confirmation required for identifiable export');
+        }
+        final payload = await db.exportResearch(anonymized: anonymized, fromDate: (p['fromDate'] ?? '').toString(), toDate: (p['toDate'] ?? '').toString());
+        final format = (p['format'] ?? 'json').toString().toLowerCase();
+        await db.audit(role: role, action: anonymized ? 'research.export_anonymized' : 'research.export_full', entity: 'research', entityId: '', details: {'format': format, 'from': p['fromDate'], 'to': p['toDate']});
+        if (format == 'csv') {
+          return {'format': 'csv', 'text': _toCsv(payload), 'payload': payload};
+        }
+        return {'format': 'json', 'text': const JsonEncoder.withIndent('  ').convert(payload), 'payload': payload};
+      }
       case 'rushBuckets.get': {
         final role = await _roleFor(req);
         _require(db, role, 'dashboard.basic');

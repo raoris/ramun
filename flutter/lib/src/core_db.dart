@@ -324,6 +324,31 @@ class CoreDb {
   Future<List<Map<String,Object?>>> todayQueue() => db.query('visits_queue', where:'visit_date=?', whereArgs:[todayKey()], orderBy:'created_at ASC');
   Future<void> updateQueueStatus(String id, String status) => db.update('visits_queue', {'status':status}, where:'id=?', whereArgs:[id]);
 
+  // Appointments
+  Future<List<Map<String,Object?>>> listAppointments({String? date}) async {
+    if (date != null && date.isNotEmpty) {
+      return db.query('appointments', where: 'appointment_date=?', whereArgs: [date], orderBy: 'appointment_date ASC, created_at ASC');
+    }
+    return db.query('appointments', orderBy: 'appointment_date DESC, created_at DESC');
+  }
+  Future<Map<String,Object?>> createAppointment({required String patientId, required String date, required String time, required String reason}) async {
+    final p = await getPatient(patientId);
+    if (p == null) throw StateError('Patient not found');
+    final row = {'id':newId(),'patient_id':patientId,'patient_code':p['patient_code'],'patient_name':p['name'],'appointment_date':date,'appointment_time':time,'status':'scheduled','reason':reason.trim(),'created_at':nowIso()};
+    await db.insert('appointments', row);
+    return row;
+  }
+  Future<void> updateAppointmentStatus(String id, String status) => db.update('appointments', {'status':status}, where:'id=?', whereArgs:[id]);
+
+  // Discharge
+  Future<void> dischargePatient({required String patientId, required String reason, required String byRole}) async {
+    await db.insert('patient_discharge', {'id':newId(),'patient_id':patientId,'discharged_at':nowIso(),'reason':reason.trim(),'discharged_by':byRole}, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+  Future<Map<String,Object?>?> getDischarge(String patientId) async {
+    final rows = await db.query('patient_discharge', where:'patient_id=?', whereArgs:[patientId], limit:1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
   // Sessions / billing
   Future<List<Map<String,Object?>>> sessionsForPatient(String patientId) => db.query('treatment_sessions', where:'patient_id=?', whereArgs:[patientId], orderBy:'created_at DESC');
   Future<List<Map<String,Object?>>> todaySessions() => db.query('treatment_sessions', where:'session_date=?', whereArgs:[todayKey()], orderBy:'created_at DESC');
@@ -366,6 +391,46 @@ class CoreDb {
   Future<List<Map<String,Object?>>> allExpenses() => db.query('expenses', orderBy:'created_at DESC');
   Future<void> addExpense({required String title, required String category, required double amount, required String notes}) async {
     await db.insert('expenses', {'id':newId(),'title':title.trim(),'category':category.trim(),'amount':amount,'expense_date':todayKey(),'created_at':nowIso(),'notes':notes.trim()});
+  }
+
+  // Audit / exports
+  Future<List<Map<String,Object?>>> listAuditLogs({int limit = 200}) => db.query('audit_logs', orderBy: 'at DESC', limit: limit);
+
+  Future<Map<String, dynamic>> exportResearch({required bool anonymized, String? fromDate, String? toDate}) async {
+    String where = '';
+    final args = <Object?>[];
+    if (fromDate != null && fromDate.isNotEmpty) { where += (where.isEmpty?'':' AND ') + 'session_date >= ?'; args.add(fromDate); }
+    if (toDate != null && toDate.isNotEmpty) { where += (where.isEmpty?'':' AND ') + 'session_date <= ?'; args.add(toDate); }
+    final sessions = await db.query('treatment_sessions', where: where.isEmpty ? null : where, whereArgs: args.isEmpty ? null : args, orderBy: 'session_date DESC, created_at DESC');
+    final patients = await db.query('patients', orderBy: 'created_at DESC');
+    final mapSession = sessions.map((r) {
+      final m = Map<String, Object?>.from(r);
+      if (anonymized) {
+        m.remove('patient_name');
+        m.remove('phone');
+        m['patient_code'] = m['patient_code']; // keep code for longitudinal tracking
+      }
+      return m;
+    }).toList();
+    final mapPatients = patients.map((r) {
+      final m = Map<String, Object?>.from(r);
+      if (anonymized) {
+        m.remove('name');
+        m.remove('phone');
+        m.remove('address');
+      }
+      return m;
+    }).toList();
+    return {
+      'app': 'alshefa_stark',
+      'exported_at': nowIso(),
+      'mode': anonymized ? 'anonymized' : 'full',
+      'from': fromDate,
+      'to': toDate,
+      'patients': mapPatients,
+      'sessions': mapSession,
+      'expenses': await db.query('expenses', orderBy:'expense_date DESC'),
+    };
   }
 
   // Summary
