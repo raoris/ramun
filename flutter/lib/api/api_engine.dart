@@ -126,6 +126,37 @@ class ApiEngine {
         final builtIn = decoded is List ? decoded : <dynamic>[];
         final custom = await db.listCustomProtocols();
         return {'builtin': builtIn, 'custom': custom};
+      case 'protocols.save': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final row = {
+          'code': (p['code'] ?? '').toString().trim(),
+          'name_en': (p['name_en'] ?? '').toString().trim(),
+          'name_bn': (p['name_bn'] ?? '').toString().trim(),
+          'region': (p['region'] ?? '').toString().trim(),
+          'steps_json': jsonEncode(p['steps'] is List ? p['steps'] : const []),
+          'indications_json': jsonEncode(p['indications'] is List ? p['indications'] : const []),
+          'contra_json': jsonEncode(p['contraindications'] is List ? p['contraindications'] : const []),
+          'advice_json': jsonEncode(p['home_advice'] is List ? p['home_advice'] : const []),
+          'tags_json': jsonEncode(p['tags'] is List ? p['tags'] : const []),
+          'created_at': CoreDb.nowIso(),
+          'updated_at': CoreDb.nowIso(),
+        };
+        if ((row['code'] as String).isEmpty || (row['name_en'] as String).isEmpty) {
+          throw const ApiException('bad_request', 'code and name_en are required');
+        }
+        await db.saveCustomProtocol(row);
+        await db.audit(role: role, action: 'protocol.save', entity: 'custom_protocols', entityId: row['code'].toString());
+        return {'ok': true};
+      }
+      case 'protocols.delete': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final code = (p['code'] ?? '').toString();
+        await db.deleteCustomProtocol(code);
+        await db.audit(role: role, action: 'protocol.delete', entity: 'custom_protocols', entityId: code);
+        return {'ok': true};
+      }
       case 'dashboard.summary': {
         final role = await _roleFor(req);
         _require(db, role, 'dashboard.basic');
@@ -288,14 +319,23 @@ class ApiEngine {
       case 'cashLock.lock': {
         final role = await _roleFor(req);
         if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final date = (p['date'] ?? CoreDb.instance.todayKey()).toString();
         await db.lockCash(
           cash: (p['cash'] as num?)?.toDouble() ?? 0,
           expense: (p['expense'] as num?)?.toDouble() ?? 0,
           net: (p['net'] as num?)?.toDouble() ?? 0,
           note: (p['note'] ?? '').toString(),
+          date: date,
         );
-        await db.audit(role: role, action: 'cashlock.lock', entity: 'cash_locks', entityId: CoreDb.instance.todayKey());
+        await db.audit(role: role, action: 'cashlock.lock', entity: 'cash_locks', entityId: date);
         return {'ok': true};
+      }
+      case 'cashLock.autoLockPrevious': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        final count = await db.autoLockPreviousDays();
+        if (count > 0) await db.audit(role: role, action: 'cashlock.autolock', entity: 'cash_locks', entityId: CoreDb.instance.todayKey(), details: {'count': count});
+        return {'locked': count};
       }
       case 'followUps.list': {
         final role = await _roleFor(req);

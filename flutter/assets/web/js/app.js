@@ -55,6 +55,7 @@ async function boot(){
   await syncAuth();
   await loadProtocols();
   if (!state.authed) { openLogin(true); }
+  if (state.authed && state.role==='admin') { try { await apiData('cashLock.autoLockPrevious',{}); } catch(_){} }
   await refreshAll();
   route('dashboard');
   setInterval(tickClock, 1000); tickClock();
@@ -292,7 +293,7 @@ async function renderProfile(){
 
 async function renderGuide(){
   const q=(state.args.q||'').toLowerCase();
-  const list = state.protocols.filter(p=>!q || `${p.code} ${p.name_en} ${p.name_bn} ${(p.tags||[]).join(' ')}`.toLowerCase().includes(q)).slice(0,125);
+  const list = state.protocols.filter(p=>!q || `${p.code} ${p.name_en} ${p.name_bn} ${(p.tags||[]).join(' ')}`.toLowerCase().includes(q)).slice(0,200);
   const selected = state.selectedProtocol || list[0] || null;
   const detail = selected ? `
     <div class="card gold"><div class="page-title" style="color:var(--gold)">${esc(selected.code||'')} • ${esc(selected.name_en||'')}</div>
@@ -302,10 +303,12 @@ async function renderGuide(){
       <div style="height:6px"></div><div><b class="gold-text">Contraindications:</b> ${(selected.contraindications||[]).map(esc).join(', ')||'-'}</div>
       <div style="height:6px"></div><div><b class="gold-text">Steps:</b><ol>${(selected.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('')||'<li>-</li>'}</ol></div>
       <div><b class="gold-text">Home Advice:</b> ${(selected.home_advice||[]).map(esc).join(', ')||'-'}</div>
+      ${state.role==='admin'?`<div class="row" style="margin-top:10px"><button class="btn" id="btn-proto-edit">EDIT/ADD CUSTOM</button></div>`:''}
     </div>` : `<div class="card muted">No protocol selected.</div>`;
   return page('125 Physiotherapy Guide', `
     <div class="split">
       <div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div class="page-title">PROTOCOLS</div><input class="input search" id="guide-search" placeholder="Search protocol..." value="${esc(state.args.q||'')}"></div>
+        ${state.role==='admin'?'<div class="row" style="margin:8px 0"><button class="btn gold block" id="btn-proto-edit">+ ADD CUSTOM PROTOCOL</button></div>':''}
         <div class="list" style="max-height:60vh;overflow:auto">${list.map(p=>`<div class="list-item" data-protocol="${esc(p.code||'')}" style="cursor:pointer;border-color:${selected&&selected.code===p.code?'#ffc400aa':'#1d4650'}"><div style="font-weight:800;color:var(--gold)">${esc(p.code||'')}</div><div>${esc(p.name_en||'')}</div><div class="kv">${esc(p.name_bn||'')}</div></div>`).join('') || '<div class="muted">No match.</div>'}</div>
       </div>
       ${detail}
@@ -382,6 +385,7 @@ function bindRouteEvents(){
   const rf = $('#btn-export-research-full'); if(rf) rf.onclick = ()=>exportResearch(false);
   const ad = $('#btn-discharge'); if(ad) ad.onclick = openDischarge;
   const ap = $('#btn-appt-for-patient'); if(ap) ap.onclick = openAppointmentCreate;
+  $$('#btn-proto-edit').forEach(b=> b.onclick = openProtocolEditor);
   drawBodyScan();
   drawRushChart();
 }
@@ -569,6 +573,29 @@ async function exportResearch(anonymized){
     if(s && s.ok===false) throw new Error('Save cancelled');
     toast('Research export ready');
   }catch(e){ toast(e.message||'Export failed'); }
+}
+
+async function openProtocolEditor(){
+  if(state.role!=='admin'){ toast('Admin only'); return; }
+  const p = state.selectedProtocol || {code:'',name_en:'',name_bn:'',region:'',indications:[],contraindications:[],steps:[],home_advice:[],tags:[]};
+  modal(`<h3>ADD / EDIT CUSTOM PROTOCOL</h3>
+    <div class="row stack-mobile"><div class="field" style="flex:1"><label>Code</label><input class="input" id="pr-code" value="${esc(p.code||'')}"></div><div class="field" style="flex:2"><label>Name (EN)</label><input class="input" id="pr-en" value="${esc(p.name_en||'')}"></div></div>
+    <div style="height:8px"></div><div class="row stack-mobile"><div class="field" style="flex:1"><label>Name (BN)</label><input class="input" id="pr-bn" value="${esc(p.name_bn||'')}"></div><div class="field" style="flex:1"><label>Region</label><input class="input" id="pr-region" value="${esc(p.region||'')}"></div></div>
+    <div style="height:8px"></div><div class="field"><label>Steps (one per line)</label><textarea class="input" id="pr-steps">${esc((p.steps||[]).join('\n'))}</textarea></div>
+    <div style="height:8px"></div><div class="field"><label>Indications (comma separated)</label><input class="input" id="pr-ind" value="${esc((p.indications||[]).join(', '))}"></div>
+    <div style="height:8px"></div><div class="field"><label>Contraindications (comma separated)</label><input class="input" id="pr-contra" value="${esc((p.contraindications||[]).join(', '))}"></div>
+    <div style="height:8px"></div><div class="field"><label>Home advice (comma separated)</label><input class="input" id="pr-adv" value="${esc((p.home_advice||[]).join(', '))}"></div>
+    <div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">SAVE</button></div>`);
+  $('#m-no').onclick=closeModal;
+  $('#m-yes').onclick=async()=>{
+    const payload={code:$('#pr-code').value.trim(), name_en:$('#pr-en').value.trim(), name_bn:$('#pr-bn').value.trim(), region:$('#pr-region').value.trim(),
+      steps:$('#pr-steps').value.split(/\n+/).map(s=>s.trim()).filter(Boolean),
+      indications:$('#pr-ind').value.split(',').map(s=>s.trim()).filter(Boolean),
+      contraindications:$('#pr-contra').value.split(',').map(s=>s.trim()).filter(Boolean),
+      home_advice:$('#pr-adv').value.split(',').map(s=>s.trim()).filter(Boolean), tags:[]};
+    if(!payload.code || !payload.name_en){ toast('Code and name required'); return; }
+    try{ await apiData('protocols.save', payload); closeModal(); toast('Protocol saved'); await loadProtocols(); render(); }catch(e){ toast(e.message||'Save failed'); }
+  };
 }
 
 async function exportJson(){

@@ -500,10 +500,33 @@ class CoreDb {
 
   // cash lock
   Future<Map<String,Object?>?> getCashLock(String date) async { final r=await db.query('cash_locks', where:'lock_date=?', whereArgs:[date], limit:1); return r.isEmpty?null:r.first; }
-  Future<void> lockCash({required double cash, required double expense, required double net, required String note}) async {
-    await db.insert('cash_locks', {'id':newId(),'lock_date':todayKey(),'total_cash':cash,'total_expense':expense,'net_profit':net,'locked_at':nowIso(),'note':note}, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> lockCash({required double cash, required double expense, required double net, required String note, String? date}) async {
+    final d = (date==null || date.isEmpty) ? todayKey() : date;
+    await db.insert('cash_locks', {'id':newId(),'lock_date':d,'total_cash':cash,'total_expense':expense,'net_profit':net,'locked_at':nowIso(),'note':note}, conflictAlgorithm: ConflictAlgorithm.replace);
   }
   Future<List<Map<String,Object?>>> cashLocks() => db.query('cash_locks', orderBy:'lock_date DESC');
+
+  Future<Map<String,dynamic>> summaryForDate(String date) async {
+    final cash = (await db.rawQuery("SELECT COALESCE(SUM(paid_amount),0) s FROM treatment_sessions WHERE session_date=?",[date])).first['s'] as num? ?? 0;
+    final expense = (await db.rawQuery("SELECT COALESCE(SUM(amount),0) s FROM expenses WHERE expense_date=?",[date])).first['s'] as num? ?? 0;
+    return {'date':date,'cash':cash.toDouble(),'expense':expense.toDouble(),'net':(cash-expense).toDouble()};
+  }
+
+  Future<int> autoLockPreviousDays() async {
+    final today = todayKey();
+    final rows = await db.rawQuery("SELECT DISTINCT d as day FROM (SELECT session_date as d FROM treatment_sessions UNION SELECT expense_date as d FROM expenses) WHERE d IS NOT NULL AND d < ? ORDER BY d ASC", [today]);
+    var count = 0;
+    for (final r in rows) {
+      final day = (r['day'] ?? '').toString();
+      if (day.isEmpty) continue;
+      final existing = await getCashLock(day);
+      if (existing != null) continue;
+      final s = await summaryForDate(day);
+      await lockCash(cash: (s['cash'] as num).toDouble(), expense: (s['expense'] as num).toDouble(), net: (s['net'] as num).toDouble(), note: 'Auto lock (midnight catch-up)', date: day);
+      count++;
+    }
+    return count;
+  }
 
   // Backup / restore (AES-256-GCM with PBKDF2 from "aspcenter")
   Future<String> exportEncryptedBackup({String password='aspcenter'}) async {
@@ -564,4 +587,6 @@ class CoreDb {
   // custom protocols
   Future<List<Map<String,Object?>>> listCustomProtocols() => db.query('custom_protocols', orderBy:'created_at DESC');
   Future<void> saveCustomProtocol(Map<String,Object?> row) => db.insert('custom_protocols', row, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<void> deleteCustomProtocol(String code) => db.delete('custom_protocols', where: 'code=?', whereArgs: [code]);
 }
