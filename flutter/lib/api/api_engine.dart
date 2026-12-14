@@ -139,8 +139,8 @@ class ApiEngine {
           'contra_json': jsonEncode(p['contraindications'] is List ? p['contraindications'] : const []),
           'advice_json': jsonEncode(p['home_advice'] is List ? p['home_advice'] : const []),
           'tags_json': jsonEncode(p['tags'] is List ? p['tags'] : const []),
-          'created_at': CoreDb.nowIso(),
-          'updated_at': CoreDb.nowIso(),
+          'created_at': CoreDb.instance.nowIso(),
+          'updated_at': CoreDb.instance.nowIso(),
         };
         if ((row['code'] as String).isEmpty || (row['name_en'] as String).isEmpty) {
           throw const ApiException('bad_request', 'code and name_en are required');
