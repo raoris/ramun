@@ -468,6 +468,15 @@ class ApiEngine {
     }
   }
 
+
+  List<Map<String, Object?>> _redactMoneyRows(List<Map<String, Object?>> rows) => rows.map(_redactMoneyRow).toList();
+  Map<String, Object?> _redactMoneyRow(Map<String, Object?> row) {
+    final copy = Map<String, Object?>.from(row);
+    for (final k in ['bill_amount','paid_amount','due_amount','discount_amount','payment_status','amount','total_cash','total_expense','net_profit','net','cash','due','expense']) {
+      copy.remove(k);
+    }
+    return copy;
+  }
   dynamic _sanitize(dynamic value) {
     if (value == null || value is num || value is bool || value is String) return value;
     if (value is DateTime) return value.toIso8601String();
