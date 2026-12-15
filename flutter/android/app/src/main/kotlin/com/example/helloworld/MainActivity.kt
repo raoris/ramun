@@ -75,21 +75,29 @@ class MainActivity : FlutterActivity() {
 
     private fun getCameraLocation(): Map<String, Any> {
         val insetsCompat = ViewCompat.getRootWindowInsets(window.decorView)
-        val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val cutoutAny: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try { windowManager.currentWindowMetrics.windowInsets.displayCutout } catch (_: Throwable) { null }
                 ?: insetsCompat?.displayCutout
         } else {
             insetsCompat?.displayCutout
-        } ?: return noCutout()
+        }
+        val cutout = cutoutAny ?: return noCutout()
         val densityValue = density()
         fun dp(px: Int): Double = px / densityValue
+
+        val safeLeft = (cutout.javaClass.methods.firstOrNull { it.name == "getSafeInsetLeft" }?.invoke(cutout) as? Int) ?: 0
+        val safeTop = (cutout.javaClass.methods.firstOrNull { it.name == "getSafeInsetTop" }?.invoke(cutout) as? Int) ?: 0
+        val safeRight = (cutout.javaClass.methods.firstOrNull { it.name == "getSafeInsetRight" }?.invoke(cutout) as? Int) ?: 0
+        val safeBottom = (cutout.javaClass.methods.firstOrNull { it.name == "getSafeInsetBottom" }?.invoke(cutout) as? Int) ?: 0
         val safeInsets = mapOf(
-            "left" to dp(cutout.safeInsetLeft),
-            "top" to dp(cutout.safeInsetTop),
-            "right" to dp(cutout.safeInsetRight),
-            "bottom" to dp(cutout.safeInsetBottom),
+            "left" to dp(safeLeft),
+            "top" to dp(safeTop),
+            "right" to dp(safeRight),
+            "bottom" to dp(safeBottom),
         )
-        val bounds = cutout.boundingRects
+
+        val boundsAny = cutout.javaClass.methods.firstOrNull { it.name == "getBoundingRects" }?.invoke(cutout)
+        val bounds = (boundsAny as? List<*>)?.mapNotNull { it as? Rect } ?: emptyList()
         val screenWidth = resources.displayMetrics.widthPixels
         val screenHeight = resources.displayMetrics.heightPixels
         val rect: Rect? = if (bounds.isEmpty()) null else bounds.minWithOrNull(compareBy<Rect>({ r ->
