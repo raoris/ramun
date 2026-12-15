@@ -672,16 +672,20 @@ async function setupJarvisHub(){
       else if (pos==='top-right') { left = Math.max(0, sw-size-Number(safe.right||8)); top = Math.max(0, Number(safe.top||8)); }
     }
     if (overlay && left!=null && top!=null) {
+      const maxL = Math.max(0, window.innerWidth - size);
+      const maxT = Math.max(0, window.innerHeight - size);
+      const cl = Math.min(maxL, Math.max(0, left));
+      const ct = Math.min(maxT, Math.max(0, top));
       overlay.style.width = size+'px';
       overlay.style.height = size+'px';
-      overlay.style.left = Math.max(0, left) + 'px';
-      overlay.style.top = Math.max(0, top) + 'px';
+      overlay.style.left = Math.round(cl) + 'px';
+      overlay.style.top = Math.round(ct) + 'px';
       overlay.style.transform = 'none';
       overlay.classList.add('show');
-      hub.style.visibility = 'hidden';
+      hub.style.display = 'none';
     } else if (overlay) {
       overlay.classList.remove('show');
-      hub.style.visibility = 'visible';
+      hub.style.display = '';
     }
   };
   try {
