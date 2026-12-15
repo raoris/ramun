@@ -71,8 +71,15 @@ class MainActivity : FlutterActivity() {
                 )
                 cameraGlowView = glow
             }
-            cameraGlowView?.updateFrom(getCameraLocationRaw(), resources.displayMetrics.density)
+            val info = getCameraLocationRaw()
+            val loc = IntArray(2)
+            content.getLocationOnScreen(loc)
+            cameraGlowView?.updateFrom(info, resources.displayMetrics.density, loc[0], loc[1], content.width, content.height)
             cameraGlowView?.bringToFront()
+            if (info["supported"] != true || ((info["widthDp"] as? Number)?.toFloat() ?: 0f) <= 0f) {
+                window.decorView.postDelayed({ attachCameraGlow() }, 500)
+                window.decorView.postDelayed({ attachCameraGlow() }, 1500)
+            }
         } catch (_: Throwable) {
         }
     }
@@ -107,7 +114,7 @@ class MainActivity : FlutterActivity() {
             isFocusable = false
         }
 
-        fun updateFrom(info: Map<String, Any>, density: Float) {
+        fun updateFrom(info: Map<String, Any>, density: Float, hostX: Int = 0, hostY: Int = 0, hostW: Int = 0, hostH: Int = 0) {
             val w = (info["widthDp"] as? Number)?.toFloat() ?: 0f
             val h = (info["heightDp"] as? Number)?.toFloat() ?: 0f
             val l = (info["leftDp"] as? Number)?.toFloat() ?: 0f
@@ -117,12 +124,15 @@ class MainActivity : FlutterActivity() {
             val supported = info["supported"] == true
             visibleCutout = supported && w > 0f && h > 0f
             if (visibleCutout) {
-                val centerX = (cxDp ?: (l + w / 2f)) * density
-                val centerY = (cyDp ?: (t + h / 2f)) * density
+                val centerX = ((cxDp ?: (l + w / 2f)) * density) - hostX
+                val centerY = ((cyDp ?: (t + h / 2f)) * density) - hostY
                 cxPx = centerX
                 cyPx = centerY
                 radiusPx = (maxOf(w, h) * density / 2f) + (18f * density)
+            } else {
+                cxPx = -1f; cyPx = -1f; radiusPx = 0f
             }
+            visibility = if (visibleCutout) VISIBLE else GONE
             invalidate()
         }
 
