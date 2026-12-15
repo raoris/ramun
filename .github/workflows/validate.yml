@@ -39,6 +39,24 @@ jobs:
           print(f'JSON OK ({len(paths)} files)')
           PY
 
+      - name: Validate web assets
+        run: |
+          set -euo pipefail
+          test -f flutter/assets/web/index.html
+          test -f flutter/assets/web/css/app.css
+          test -f flutter/assets/web/js/core/bridge.js
+          test -f flutter/assets/web/js/app.js
+          node --check flutter/assets/web/js/core/bridge.js
+          node --check flutter/assets/web/js/app.js
+          python3 - <<'PY'
+          import json
+          b=json.load(open('config/web_app.json'))
+          files=b.get('files',{})
+          for k in ['index.html','css/app.css','js/core/bridge.js','js/app.js']:
+              assert k in files and isinstance(files[k], str) and files[k].strip(), k
+          print('WEB OK')
+          PY
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:

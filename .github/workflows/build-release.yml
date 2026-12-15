@@ -79,6 +79,10 @@ jobs:
         working-directory: flutter
         run: flutter test
 
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose flutter/build/app/outputs/flutter-apk/app-release.apk
+
       - name: Prepare Gradle wrapper
         working-directory: flutter/android
         run: |
