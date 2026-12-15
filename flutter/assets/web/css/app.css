@@ -27,6 +27,36 @@ button{cursor:pointer}
 .title-row h1{margin:2px 0 0;font-size:18px;letter-spacing:1px;color:#f4feff;text-shadow:0 0 14px #00e5ff33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font-size:9px;padding:4px 8px;border-radius:999px;border:1px solid #ffc40088;color:var(--gold);background:#ffc40012;font-weight:800;white-space:nowrap}
 .status-block{display:flex;align-items:center;gap:10px}
+
+/* JARVIS camera-hub */
+.jarvis-topbar{position:relative;overflow:visible}
+.jarvis-hub{position:relative;width:84px;height:84px;min-width:84px;display:grid;place-items:center;filter:drop-shadow(0 0 10px rgba(51,246,255,.35));}
+.hub-ring{position:absolute;border-radius:999px;border:1px solid rgba(51,246,255,.55);box-shadow:inset 0 0 12px rgba(51,246,255,.16),0 0 10px rgba(51,246,255,.12)}
+.hub-ring.outer{inset:0;border-color:rgba(51,246,255,.35);animation:hubSpin 14s linear infinite}
+.hub-ring.mid{inset:10px;border-color:rgba(255,196,0,.45);border-style:dashed;animation:hubSpinRev 9s linear infinite}
+.hub-ring.inner{inset:22px;background:radial-gradient(circle at 35% 35%, rgba(51,246,255,.18), rgba(3,10,13,.95) 70%);border-color:rgba(51,246,255,.7)}
+.hub-arc{position:absolute;inset:4px;border-radius:999px;border:2px solid transparent}
+.hub-arc.arc-a{border-top-color:#33f6ff;border-right-color:#33f6ff;transform:rotate(25deg);animation:hubPulse 2.8s ease-in-out infinite}
+.hub-arc.arc-b{inset:14px;border-bottom-color:#ffc400;border-left-color:#ffc400;transform:rotate(-35deg);animation:hubPulse 2.2s ease-in-out infinite reverse}
+.hub-tick{position:absolute;width:2px;height:8px;background:rgba(51,246,255,.8);top:2px;left:50%;transform-origin:0 40px;box-shadow:0 0 6px rgba(51,246,255,.7)}
+.hub-tick.t2{transform:rotate(90deg)} .hub-tick.t3{transform:rotate(180deg)} .hub-tick.t4{transform:rotate(270deg)}
+.camera-cutout{position:absolute;width:22px;height:22px;border-radius:999px;background:radial-gradient(circle at 35% 35%, #25323a, #020507 65%);border:1px solid rgba(255,196,0,.8);box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 10px rgba(255,196,0,.25);display:grid;place-items:center;z-index:3;transition:transform .25s ease}
+.camera-lens{width:8px;height:8px;border-radius:999px;background:radial-gradient(circle at 35% 35%, #7dfcff, #0a3d46 60%, #000 100%);box-shadow:0 0 8px rgba(51,246,255,.8)}
+.hub-label{position:absolute;bottom:-8px;font-size:8px;letter-spacing:1px;color:#8feff7;background:#07141a;padding:1px 5px;border:1px solid rgba(51,246,255,.25);border-radius:999px}
+@keyframes hubSpin{to{transform:rotate(360deg)}} @keyframes hubSpinRev{to{transform:rotate(-360deg)}}
+@keyframes hubPulse{0%,100%{opacity:.45;filter:drop-shadow(0 0 0 rgba(51,246,255,0))}50%{opacity:1;filter:drop-shadow(0 0 6px rgba(51,246,255,.55))}}
+@media (max-width:700px){.jarvis-hub{width:68px;height:68px;min-width:68px}.hub-tick{transform-origin:0 32px}.hub-label{display:none}}
+
+/* real camera-cutout overlay */
+.camera-hub-overlay{position:fixed;left:0;top:0;width:86px;height:86px;display:none;place-items:center;z-index:60;pointer-events:none;transform:translate(-9999px,-9999px);filter:drop-shadow(0 0 10px rgba(51,246,255,.35))}
+.camera-hub-overlay .hub-ring.outer{inset:0}
+.camera-hub-overlay .hub-ring.mid{inset:10px}
+.camera-hub-overlay .hub-arc.arc-a{inset:4px}
+.camera-hub-overlay .hub-arc.arc-b{inset:14px}
+.camera-hub-overlay .camera-cutout.real{width:24px;height:24px}
+.camera-hub-overlay.show{display:grid}
+
+
 .telemetry{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px}
 .telemetry-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);box-shadow:0 0 10px currentColor}
 .clock{font-size:11px;color:var(--cyan);font-weight:700;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}

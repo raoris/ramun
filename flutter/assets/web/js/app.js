@@ -59,6 +59,7 @@ async function boot(){
   await refreshAll();
   route('dashboard');
   setInterval(tickClock, 1000); tickClock();
+  setupJarvisHub();
   setInterval(async()=>{ if(state.authed){ try{ await syncAuth(); if(!state.authed){ openLogin(true); render(); } }catch(_){} } }, 60000);
   await apiEvent('emit',{name:'app.ready', data:{role:state.role}}).catch(()=>{});
 }
@@ -637,5 +638,35 @@ async function refreshOta(){
 }
 
 async function openExternal(url){ if(!url) return; try{ await apiNav('openExternal',{url}); }catch(e){ window.open(url,'_blank'); } }
+
+async function setupJarvisHub(){
+  const hub = document.getElementById('jarvis-hub');
+  const cut = document.getElementById('camera-cutout');
+  const label = document.getElementById('hub-label');
+  const overlay = document.getElementById('camera-hub-overlay');
+  if(!hub || !cut) return;
+  const positionCutout = (info)=>{
+    const pos = String(info?.position || 'none').toLowerCase();
+    const map = {center:[0,0], top:[0,-18], bottom:[0,18], left:[-18,0], right:[18,0], 'top-left':[-18,-18], 'top-right':[18,-18], 'bottom-left':[-18,18], 'bottom-right':[18,18], none:[0,0]};
+    const [x,y] = map[pos] || [0,0];
+    cut.style.transform = `translate(${x}px, ${y}px)`;
+    if(label) label.textContent = pos === 'none' ? 'J.A.R.V.I.S' : `CAM ${pos.toUpperCase()}`;
+    hub.title = `Camera: ${pos}`;
+    // place real overlay around actual camera cutout when native coords are available
+    const w = Number(info?.widthDp||0), h = Number(info?.heightDp||0), l=Number(info?.leftDp||0), t=Number(info?.topDp||0);
+    if (overlay && w>0 && h>0 && (l>0 || t>0)) {
+      const size = Math.max(70, Math.min(120, Math.max(w,h) + 56));
+      overlay.style.width = size+'px'; overlay.style.height = size+'px';
+      overlay.style.transform = `translate(${Math.max(0,l + (w-size)/2)}px, ${Math.max(0,t + (h-size)/2)}px)`;
+      overlay.classList.add('show');
+    } else if (overlay) {
+      overlay.classList.remove('show');
+    }
+  };
+  try {
+    const info = await apiDevice('cameraCutout',{});
+    positionCutout(info || {});
+  } catch(_) { positionCutout({position:'none'}); }
+}
 
 window.addEventListener('load', boot);
