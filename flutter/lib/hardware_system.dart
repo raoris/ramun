@@ -102,26 +102,6 @@ class HardwareSystem {
     return merged;
   }
 
-  Map<String, dynamic> _cameraFallback(Object? section) {
-    final map = section is Map ? section : const <String, dynamic>{};
-    final enabled = map['enabled'] != false;
-    return {
-      'supported': false,
-      'enabled': enabled,
-      'position': 'none',
-      'widthDp': 0.0,
-      'heightDp': 0.0,
-      'leftDp': 0.0,
-      'topDp': 0.0,
-      'rightDp': 0.0,
-      'bottomDp': 0.0,
-      'widthPx': 0,
-      'heightPx': 0,
-      'orientation': 'portrait',
-      'safeInsetsDp': {'left': 0.0, 'top': 0.0, 'right': 0.0, 'bottom': 0.0},
-    };
-  }
-
   _NavSettings _navSettings(Object? section) {
     final map = section is Map ? section : const <String, dynamic>{};
     return _NavSettings(
