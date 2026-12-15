@@ -663,10 +663,10 @@ async function setupJarvisHub(){
     hub.title = `Camera: ${pos}`;
 
     const w = Number(info?.widthDp||0), h = Number(info?.heightDp||0), l=Number(info?.leftDp||0), t=Number(info?.topDp||0);
-    const hasRect = w>0 && h>0 && (l>0 || t>0 || pos!=='none');
+    const hasRect = w>0 && h>0;
     let left=null, top=null, size=96;
     if (hasRect) {
-      size = Math.max(68, Math.min(132, Math.max(w,h) + 52));
+      size = Math.max(68, Math.min(140, Math.max(w,h) + 54));
       left = l + (w/2) - (size/2);
       top = t + (h/2) - (size/2);
     } else if (Number(safe.top||0)>0 || Number(safe.left||0)>0 || Number(safe.right||0)>0 || Number(safe.bottom||0)>0) {

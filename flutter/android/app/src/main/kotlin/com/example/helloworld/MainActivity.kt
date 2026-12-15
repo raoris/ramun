@@ -87,13 +87,14 @@ class MainActivity : FlutterActivity() {
         val bounds = cutout.boundingRects
         val screenWidth = resources.displayMetrics.widthPixels
         val screenHeight = resources.displayMetrics.heightPixels
-        val rect: Rect? = if (bounds.isEmpty()) null else bounds.minByOrNull { r ->
-            val dt = kotlin.math.abs(r.exactCenterY().toDouble())
-            val dl = kotlin.math.abs(r.exactCenterX().toDouble())
-            val dr = kotlin.math.abs(screenWidth - r.exactCenterX().toDouble())
-            val db = kotlin.math.abs(screenHeight - r.exactCenterY().toDouble())
-            minOf(dt, dl, dr, db)
-        }
+        val rect: Rect? = if (bounds.isEmpty()) null else bounds.minWithOrNull(compareBy<Rect>({ r ->
+            minOf(
+                kotlin.math.abs(r.top.toDouble()),
+                kotlin.math.abs(r.left.toDouble()),
+                kotlin.math.abs((screenWidth - r.right).toDouble()),
+                kotlin.math.abs((screenHeight - r.bottom).toDouble())
+            )
+        }, { r -> -(r.width() * r.height()) }))
         if (rect == null) {
             val result = noCutout().toMutableMap()
             result["safeInsetsDp"] = safeInsets
