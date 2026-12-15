@@ -195,7 +195,7 @@ class MainActivity : FlutterActivity() {
         val bounds = (boundsAny as? List<*>)?.mapNotNull { it as? Rect } ?: emptyList()
         val screenWidth = resources.displayMetrics.widthPixels
         val screenHeight = resources.displayMetrics.heightPixels
-        val rect: Rect? = if (bounds.isEmpty()) null else bounds.minWithOrNull(compareBy<Rect>({ r ->
+        var rect: Rect? = if (bounds.isEmpty()) null else bounds.minWithOrNull(compareBy<Rect>({ r ->
             minOf(
                 kotlin.math.abs(r.top.toDouble()),
                 kotlin.math.abs(r.left.toDouble()),
@@ -203,6 +203,17 @@ class MainActivity : FlutterActivity() {
                 kotlin.math.abs((screenHeight - r.bottom).toDouble())
             )
         }, { r -> -(r.width() * r.height()) }))
+        if (rect == null) {
+            val w = (screenWidth * 0.08).toInt().coerceAtLeast(48)
+            val h = (w * 0.6).toInt().coerceAtLeast(24)
+            rect = when {
+                safeTop > 0 -> Rect((screenWidth - w) / 2, safeTop / 2, (screenWidth + w) / 2, (safeTop / 2) + h)
+                safeLeft > 0 -> Rect(safeLeft / 2, (screenHeight * 0.15).toInt(), (safeLeft / 2) + w, (screenHeight * 0.15).toInt() + h)
+                safeRight > 0 -> Rect(screenWidth - (safeRight / 2) - w, (screenHeight * 0.15).toInt(), screenWidth - (safeRight / 2), (screenHeight * 0.15).toInt() + h)
+                safeBottom > 0 -> Rect((screenWidth - w) / 2, screenHeight - safeBottom - h, (screenWidth + w) / 2, screenHeight - safeBottom)
+                else -> null
+            }
+        }
         if (rect == null) {
             val result = noCutout().toMutableMap()
             result["safeInsetsDp"] = safeInsets
