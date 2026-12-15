@@ -652,20 +652,42 @@ async function setupJarvisHub(){
     cut.style.transform = `translate(${x}px, ${y}px)`;
     if(label) label.textContent = pos === 'none' ? 'J.A.R.V.I.S' : `CAM ${pos.toUpperCase()}`;
     hub.title = `Camera: ${pos}`;
-    // place real overlay around actual camera cutout when native coords are available
+
     const w = Number(info?.widthDp||0), h = Number(info?.heightDp||0), l=Number(info?.leftDp||0), t=Number(info?.topDp||0);
-    if (overlay && w>0 && h>0 && (l>0 || t>0)) {
-      const size = Math.max(70, Math.min(120, Math.max(w,h) + 56));
-      overlay.style.width = size+'px'; overlay.style.height = size+'px';
-      overlay.style.transform = `translate(${Math.max(0,l + (w-size)/2)}px, ${Math.max(0,t + (h-size)/2)}px)`;
+    const safe = info?.safeInsetsDp || {};
+    const hasRect = !!info?.supported && w>0 && h>0;
+    let left=null, top=null, size=96;
+    if (hasRect) {
+      size = Math.max(72, Math.min(132, Math.max(w,h) + 56));
+      left = l + (w/2) - (size/2);
+      top = t + (h/2) - (size/2);
+    } else if (info?.supported && (Number(safe.top||0)>0 || Number(safe.left||0)>0 || Number(safe.right||0)>0)) {
+      const sw = window.innerWidth, sh = window.innerHeight;
+      size = 86;
+      if (pos==='top') { left = sw/2 - size/2; top = Math.max(0, Number(safe.top||24) - size/2); }
+      else if (pos==='left') { left = Math.max(0, Number(safe.left||8)); top = Math.max(0, Number(safe.top||12)); }
+      else if (pos==='right') { left = Math.max(0, sw - size - Number(safe.right||8)); top = Math.max(0, Number(safe.top||12)); }
+      else if (pos==='bottom') { left = sw/2 - size/2; top = Math.max(0, sh - size - Number(safe.bottom||8)); }
+      else if (pos==='top-left') { left = Math.max(0, Number(safe.left||8)); top = Math.max(0, Number(safe.top||8)); }
+      else if (pos==='top-right') { left = Math.max(0, sw-size-Number(safe.right||8)); top = Math.max(0, Number(safe.top||8)); }
+    }
+    if (overlay && left!=null && top!=null) {
+      overlay.style.width = size+'px';
+      overlay.style.height = size+'px';
+      overlay.style.left = Math.max(0, left) + 'px';
+      overlay.style.top = Math.max(0, top) + 'px';
+      overlay.style.transform = 'none';
       overlay.classList.add('show');
+      hub.style.visibility = 'hidden';
     } else if (overlay) {
       overlay.classList.remove('show');
+      hub.style.visibility = 'visible';
     }
   };
   try {
     const info = await apiDevice('cameraCutout',{});
     positionCutout(info || {});
+    window.addEventListener('resize', ()=>positionCutout(info||{}), {passive:true});
   } catch(_) { positionCutout({position:'none'}); }
 }
 
