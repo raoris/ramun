@@ -48,7 +48,7 @@ button{cursor:pointer}
 @media (max-width:700px){.jarvis-hub{width:68px;height:68px;min-width:68px}.hub-tick{transform-origin:0 32px}.hub-label{display:none}}
 
 /* real camera-cutout overlay */
-.camera-hub-overlay{position:fixed;left:0;top:0;width:86px;height:86px;display:none;place-items:center;z-index:60;pointer-events:none;transform:translate(-9999px,-9999px);filter:drop-shadow(0 0 10px rgba(51,246,255,.35))}
+.camera-hub-overlay{position:fixed;left:0;top:0;width:86px;height:86px;display:none;place-items:center;z-index:60;pointer-events:auto;transform:translate(-9999px,-9999px);filter:drop-shadow(0 0 10px rgba(51,246,255,.35))}
 .camera-hub-overlay .hub-ring.outer{inset:0}
 .camera-hub-overlay .hub-ring.mid{inset:10px}
 .camera-hub-overlay .hub-arc.arc-a{inset:4px}

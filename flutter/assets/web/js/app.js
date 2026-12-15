@@ -646,7 +646,16 @@ async function setupJarvisHub(){
   const overlay = document.getElementById('camera-hub-overlay');
   if(!hub || !cut) return;
   const positionCutout = (info)=>{
-    const pos = String(info?.position || 'none').toLowerCase();
+    let pos = String(info?.position || 'none').toLowerCase();
+    const safe = info?.safeInsetsDp || {};
+    const sw = window.innerWidth, sh = window.innerHeight;
+    if (pos === 'none') {
+      const st = Number(safe.top||0), sl = Number(safe.left||0), sr = Number(safe.right||0), sb = Number(safe.bottom||0);
+      const m = Math.max(st,sl,sr,sb);
+      if (m > 0) {
+        if (m === st) pos = 'top'; else if (m === sl) pos = 'left'; else if (m === sr) pos = 'right'; else pos = 'bottom';
+      }
+    }
     const map = {center:[0,0], top:[0,-18], bottom:[0,18], left:[-18,0], right:[18,0], 'top-left':[-18,-18], 'top-right':[18,-18], 'bottom-left':[-18,18], 'bottom-right':[18,18], none:[0,0]};
     const [x,y] = map[pos] || [0,0];
     cut.style.transform = `translate(${x}px, ${y}px)`;
@@ -654,22 +663,21 @@ async function setupJarvisHub(){
     hub.title = `Camera: ${pos}`;
 
     const w = Number(info?.widthDp||0), h = Number(info?.heightDp||0), l=Number(info?.leftDp||0), t=Number(info?.topDp||0);
-    const safe = info?.safeInsetsDp || {};
-    const hasRect = !!info?.supported && w>0 && h>0;
+    const hasRect = w>0 && h>0 && (l>0 || t>0 || pos!=='none');
     let left=null, top=null, size=96;
     if (hasRect) {
-      size = Math.max(68, Math.min(128, Math.max(w,h) + 52));
+      size = Math.max(68, Math.min(132, Math.max(w,h) + 52));
       left = l + (w/2) - (size/2);
       top = t + (h/2) - (size/2);
-    } else if (info?.supported && (Number(safe.top||0)>0 || Number(safe.left||0)>0 || Number(safe.right||0)>0)) {
-      const sw = window.innerWidth, sh = window.innerHeight;
+    } else if (Number(safe.top||0)>0 || Number(safe.left||0)>0 || Number(safe.right||0)>0 || Number(safe.bottom||0)>0) {
       size = 84;
-      if (pos==='top') { left = sw/2 - size/2; top = Math.max(0, Number(safe.top||24) - size/2); }
+      if (pos==='top') { left = sw/2 - size/2; top = Math.max(0, (Number(safe.top||28) - 28)); }
       else if (pos==='left') { left = Math.max(0, Number(safe.left||8)); top = Math.max(0, Number(safe.top||12)); }
       else if (pos==='right') { left = Math.max(0, sw - size - Number(safe.right||8)); top = Math.max(0, Number(safe.top||12)); }
       else if (pos==='bottom') { left = sw/2 - size/2; top = Math.max(0, sh - size - Number(safe.bottom||8)); }
       else if (pos==='top-left') { left = Math.max(0, Number(safe.left||8)); top = Math.max(0, Number(safe.top||8)); }
       else if (pos==='top-right') { left = Math.max(0, sw-size-Number(safe.right||8)); top = Math.max(0, Number(safe.top||8)); }
+      else { left = sw/2 - size/2; top = Math.max(0, Number(safe.top||0)); }
     }
     if (overlay && left!=null && top!=null) {
       const maxL = Math.max(0, window.innerWidth - size);
@@ -687,10 +695,11 @@ async function setupJarvisHub(){
     }
   };
   const apply = async()=>{ try { const info = await apiDevice('cameraCutout',{}); positionCutout(info || {}); return info; } catch(_) { positionCutout({position:'none'}); return null; } };
-  const info = await apply();
-  setTimeout(apply, 500);
-  setTimeout(apply, 1500);
+  await apply();
+  setTimeout(apply, 400);
+  setTimeout(apply, 1200);
   window.addEventListener('resize', ()=>apply(), {passive:true});
+  (document.getElementById('camera-hub-overlay')||{}).onclick = async()=>{ const i=await apply(); toast(i ? `CAM ${i.position} ${Math.round(i.leftDp||0)},${Math.round(i.topDp||0)} ${Math.round(i.widthDp||0)}x${Math.round(i.heightDp||0)}` : 'CAM unknown'); };
 }
 
 window.addEventListener('load', boot);

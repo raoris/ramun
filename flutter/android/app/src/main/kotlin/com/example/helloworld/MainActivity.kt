@@ -85,14 +85,20 @@ class MainActivity : FlutterActivity() {
             "bottom" to dp(cutout.safeInsetBottom),
         )
         val bounds = cutout.boundingRects
-        val rect: Rect? = bounds.firstOrNull()
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+        val rect: Rect? = if (bounds.isEmpty()) null else bounds.minByOrNull { r ->
+            val dt = kotlin.math.abs(r.exactCenterY().toDouble())
+            val dl = kotlin.math.abs(r.exactCenterX().toDouble())
+            val dr = kotlin.math.abs(screenWidth - r.exactCenterX().toDouble())
+            val db = kotlin.math.abs(screenHeight - r.exactCenterY().toDouble())
+            minOf(dt, dl, dr, db)
+        }
         if (rect == null) {
             val result = noCutout().toMutableMap()
             result["safeInsetsDp"] = safeInsets
             return result
         }
-        val screenWidth = resources.displayMetrics.widthPixels
-        val screenHeight = resources.displayMetrics.heightPixels
         val distances = listOf(
             "top" to rect.top.toDouble(),
             "left" to rect.left.toDouble(),
