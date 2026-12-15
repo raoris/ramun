@@ -49,6 +49,10 @@ class MainActivity : FlutterActivity() {
             }
         window.decorView.post { attachCameraGlow() }
         window.decorView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> attachCameraGlow() }
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, insets ->
+            attachCameraGlow()
+            insets
+        }
     }
 
     override fun onResume() {
