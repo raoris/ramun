@@ -74,8 +74,13 @@ class MainActivity : FlutterActivity() {
     )
 
     private fun getCameraLocation(): Map<String, Any> {
-        val insets = ViewCompat.getRootWindowInsets(window.decorView)
-        val cutout = insets?.displayCutout ?: return noCutout()
+        val insetsCompat = ViewCompat.getRootWindowInsets(window.decorView)
+        val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try { windowManager.currentWindowMetrics.windowInsets.displayCutout } catch (_: Throwable) { null }
+                ?: insetsCompat?.displayCutout
+        } else {
+            insetsCompat?.displayCutout
+        } ?: return noCutout()
         val densityValue = density()
         fun dp(px: Int): Double = px / densityValue
         val safeInsets = mapOf(
