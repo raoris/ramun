@@ -79,10 +79,6 @@ jobs:
         working-directory: flutter
         run: flutter test
 
-      - name: Verify APK signature
-        run: |
-          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose flutter/build/app/outputs/flutter-apk/app-release.apk
-
       - name: Prepare Gradle wrapper
         working-directory: flutter/android
         run: |
@@ -113,6 +109,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose flutter/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Build debug Flutter APK
         working-directory: flutter
