@@ -122,6 +122,8 @@ class MainActivity : FlutterActivity() {
             "topDp" to dp(rect.top),
             "rightDp" to dp(rect.right),
             "bottomDp" to dp(rect.bottom),
+            "centerXDp" to dp(rect.centerX()),
+            "centerYDp" to dp(rect.centerY()),
             "orientation" to orientation(),
             "safeInsetsDp" to safeInsets,
         )

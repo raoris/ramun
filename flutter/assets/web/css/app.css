@@ -53,7 +53,7 @@ button{cursor:pointer}
 .camera-hub-overlay .hub-ring.mid{inset:10px}
 .camera-hub-overlay .hub-arc.arc-a{inset:4px}
 .camera-hub-overlay .hub-arc.arc-b{inset:14px}
-.camera-hub-overlay .camera-cutout.real{width:24px;height:24px}
+.camera-hub-overlay .camera-cutout.real{width:26px;height:26px}
 .camera-hub-overlay.show{display:grid}
 
 
