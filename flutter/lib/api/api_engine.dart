@@ -427,6 +427,14 @@ class ApiEngine {
         await db.audit(role: role, action: 'backup.restore_plain', entity: 'backup', entityId: '', details: {'restored': count});
         return {'restored': count};
       }
+      case 'db.clearAll': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        if (p['confirm'] != true) throw const ApiException('confirmation_required', 'Confirmation required');
+        final n = await db.clearOperationalData();
+        await db.audit(role: role, action: 'db.clear_all', entity: 'db', entityId: '', details: {'deleted': n});
+        return {'ok': true, 'deleted': n};
+      }
       default:
         throw ApiException('unknown_action', 'Unknown data action: $action');
     }

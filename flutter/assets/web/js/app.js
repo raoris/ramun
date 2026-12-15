@@ -93,7 +93,7 @@ function tickClock(){
 }
 
 function setHeader(){
-  const titles = {dashboard: isTherapist()?'THERAPIST CONSOLE':(state.role==='receptionist'?'RECEPTIONIST DASHBOARD':'STARK ADMIN CORE'), queue:'LIVE QUEUE', profile:'PATIENT PROFILE & CASE HUB', newPatient:'NEW PATIENT', guide:'125 GUIDE', research:'RESEARCH & ANALYTICS', ledgers:'FINANCIAL LEDGERS', dues:'OUTSTANDING DUES', cashLock:'CASH LOCK ARCHIVE', appointments:'APPOINTMENTS / SERIAL', audit:'AUDIT LOGS'};
+  const titles = {dashboard: isTherapist()?'THERAPIST':(state.role==='receptionist'?'RECEPTIONIST':'ADMIN DASHBOARD'), queue:'LIVE QUEUE', profile:'PATIENT PROFILE', newPatient:'NEW PATIENT', guide:'PROTOCOL GUIDE', research:'RESEARCH & EXPORT', ledgers:'FINANCE LEDGERS', dues:'OUTSTANDING DUES', cashLock:'CASH LOCK', appointments:'APPOINTMENTS', audit:'AUDIT LOGS'};
   $('#screen-title').textContent = titles[state.route] || 'AL-SEFA';
   $('#role-badge').textContent = state.role.toUpperCase();
   $$('.dock-btn[data-route]').forEach(b=>b.classList.toggle('active', b.dataset.route===state.route || (state.route==='profile'&&b.dataset.route==='queue')));
@@ -196,7 +196,7 @@ async function renderDashboard(){
       <button class="btn gold block" data-route="guide">⚡ 125 GUIDE</button>
       ${isTherapist() || state.role==='receptionist' ? `<button class="btn gold block" disabled>+ ADD EXPENSE</button>` : `<button class="btn gold block" id="btn-add-expense">+ ADD EXPENSE</button>`}
     </div>`;
-  return page(isTherapist()?'Therapist Console':(state.role==='receptionist'?'Receptionist Dashboard':'Stark Admin Core'), `${alert}${finance}${core}${treated}${actions}`);
+  return page(isTherapist()?'Therapist':(state.role==='receptionist'?'Receptionist Dashboard':'Admin Dashboard'), `${alert}${finance}${core}${treated}${actions}`);
 }
 
 async function expenseSummaryCard(){
@@ -229,7 +229,7 @@ async function renderQueue(){
         <div style="width:34px;height:34px;border-radius:999px;border:1px solid ${color};display:grid;place-items:center;font-weight:900;color:${color}">${i+1}</div>
         <div style="flex:1;cursor:pointer" data-patient-id="${esc(r.patient_id)}"><div style="font-weight:800">${esc(r.patient_name)} • ${esc(r.patient_code)}</div><div class="small" style="color:${color};font-weight:700">${esc(r.visit_time||'')} • ${esc(st.toUpperCase())}</div></div>
         ${!isTherapist()?`<select class="input" style="max-width:170px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="arrived" ${st==='arrived'?'selected':''}>arrived</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option><option value="cancelled" ${st==='cancelled'?'selected':''}>cancelled</option></select>`:''}
-      </div>`;}).join(''):'<div class="card muted">No patients in queue today.</div>'}
+      </div>`;}).join(''):'<div class="card muted">No patients in queue today. Add a patient to begin.</div>'}
     </div>`, 'var(--gold)');
 }
 
@@ -429,11 +429,11 @@ function openMenu(){
     ...(canSeeProfit()?[{label:'Research & Analytics Lab', route:'research'},{label:'Financial Ledgers', route:'ledgers'}]:[]),
     ...(canSeeMoney()?[{label:'Outstanding Dues', route:'dues'}]:[]),
     ...(canSeeProfit()?[{label:'Cash Lock Archive', route:'cashLock'}]:[]),
-    {label:'Backup (AES-256 / aspcenter)', action:'backup'}, {label:'Restore Backup', action:'restore'},
+{label:'Backup (Encrypted)', action:'backup'}, {label:'Restore Backup', action:'restore'},
     {label:'Check App Update (Android OTA)', action:'otaApp'}, {label:'Update OTA Config', action:'otaConfig'},
     {label:'Switch Role / PIN', action:'role'}
   ];
-  modal(`<h3>QUICK MENU // NAVIGATION</h3><div class="list">${items.map((it,idx)=>`<button class="btn block" data-menu-idx="${idx}" style="text-align:left">${esc(it.label)}</button>`).join('')}</div><div class="actions"><button class="btn" id="m-no">Close</button></div>`);
+  modal(`<h3>MENU</h3><div class="list">${items.map((it,idx)=>`<button class="btn block" data-menu-idx="${idx}" style="text-align:left">${esc(it.label)}</button>`).join('')}</div><div class="actions"><button class="btn" id="m-no">Close</button></div>`);
   $('#m-no').onclick=closeModal;
   $$('[data-menu-idx]').forEach(btn=>btn.onclick=async()=>{
     const it=items[Number(btn.dataset.menuIdx)]; closeModal();
@@ -443,13 +443,14 @@ function openMenu(){
     if(it.action==='otaApp') return checkUpdate();
     if(it.action==='otaConfig') return refreshOta();
     if(it.action==='role') return switchRole();
+    if(it.action==='clear') return clearAllData();
   });
 }
 
 function openLogin(force=false){ switchRole(force); }
 function switchRole(force=false){
-  const roles = (state.config?.roles||[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}]);
-  modal(`<h3>ROLE ACCESS</h3><div class="field"><label>Role</label><select class="input" id="role-sel">${roles.map(r=>`<option value="${esc(r.id)}" ${r.id===state.role?'selected':''}>ROLE: ${esc(r.label||r.id.toUpperCase())}</option>`).join('')}</select></div><div style="height:8px"></div><div class="field"><label>PIN</label><input class="input" id="role-pin" type="password" inputmode="numeric"></div><div id="role-err" class="small danger-text"></div><div class="actions">${force?'':'<button class="btn" id="m-no">Cancel</button>'}<button class="btn gold" id="m-yes">UNLOCK</button></div>`);
+  const roles = (state.config?.roles||[{id:'admin',label:'ADMIN'},{id:'receptionist',label:'RECEPTIONIST'},{id:'therapist',label:'THERAPIST'}]);
+  modal(`<h3>LOGIN</h3><div class="muted small">Enter your role PIN to continue.</div><div style="height:8px"></div><div class="field"><label>Role</label><select class="input" id="role-sel">${roles.map(r=>`<option value="${esc(r.id)}" ${r.id===state.role?'selected':''}>${esc(r.label||r.id.toUpperCase())}</option>`).join('')}</select></div><div style="height:8px"></div><div class="field"><label>PIN</label><input class="input" id="role-pin" type="password" inputmode="numeric" placeholder="Enter PIN"></div><div id="role-err" class="small danger-text"></div><div class="actions">${force?'':'<button class="btn" id="m-no">Cancel</button>'}<button class="btn gold" id="m-yes">LOGIN</button></div>`);
   if(!force) $('#m-no').onclick=closeModal;
   $('#m-yes').onclick=async()=>{
     const role=$('#role-sel').value; const pin=$('#role-pin').value.trim();
@@ -620,6 +621,18 @@ async function restoreBackup(){
 
 async function lockToday(){
   try{ const s=state.summary||{}; await apiData('cashLock.lock',{cash:Number(s.cash||0), expense:Number(s.expense||0), net:Number(s.net||0), note:$('#lock-note').value.trim()}); toast('Day locked'); render(); }catch(e){ toast(e.message||'Lock failed'); }
+}
+
+async function clearAllData(){
+  if(state.role!=='admin'){ toast('Admin only'); return; }
+  const typed = prompt('Type CLEAR ALL to delete all patients, sessions, queue, expenses, appointments and locks:');
+  if(typed !== 'CLEAR ALL'){ toast('Cancelled'); return; }
+  try{
+    await apiData('db.clearAll',{confirm:true});
+    toast('All data cleared');
+    state.selectedPatient=null; state.patientSessions=[]; state.search='';
+    await render();
+  }catch(e){ toast(e.message||'Clear failed'); }
 }
 
 async function checkUpdate(){

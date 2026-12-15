@@ -275,50 +275,8 @@ class CoreDb {
   }
 
   Future<void> _seed(DatabaseExecutor db) async {
-    final existing = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0;
-    if (existing > 0) return;
-    final now = DateTime.now();
-    final samples = [
-      ['AL-101','Rahim Uddin',52,'Male','01711-223344','Mirpur, Dhaka','Lumbar Spondylosis','P-02'],
-      ['AL-102','Ayesha Begum',45,'Female','01822-334455','Dhanmondi, Dhaka','Frozen Shoulder','P-06'],
-      ['AL-103','Kamal Hossain',60,'Male','01933-445566','Uttara, Dhaka','Stroke Foot Drop','P-04'],
-      ['AL-104','Nusrat Jahan',34,'Female','01644-556677','Mohammadpur, Dhaka','Sciatica / Lumbar Radiculopathy','P-03'],
-      ['AL-105','Abdul Karim',67,'Male','01555-667788','Badda, Dhaka','Knee Osteoarthritis','P-09'],
-    ];
-    for (var i=0;i<samples.length;i++) {
-      final s=samples[i];
-      final created = now.subtract(Duration(days: 6-i)).toIso8601String();
-      await db.insert('patients', {
-        'id': newId(),'patient_code':s[0],'name':s[1],'age':s[2],'gender':s[3],'phone':s[4],'address':s[5],'diagnosis':s[6],'protocol_code':s[7],'notes':'Seeded sample patient','created_at':created,
-      });
-    }
-    // realistic sessions: some paid, some due, one completed unpaid (alert), one follow-up candidate
-    final patients = await db.query('patients', orderBy: 'patient_code ASC');
-    int iFor(int d)=> (d%8);
-    Future<void> addSession(Map<String,Object?> p, int daysAgo, int sessionNo, int vas, int rec, double bill, double paid, bool completed, String area) async {
-      final dt = now.subtract(Duration(days: daysAgo));
-      final due = (bill - paid - 0).clamp(0, 999999).toDouble();
-      await db.insert('treatment_sessions', {
-        'id': newId(),'patient_id':p['id'],'patient_code':p['patient_code'],'patient_name':p['name'],'phone':p['phone'],'diagnosis':p['diagnosis'],'protocol_code':p['protocol_code'],
-        'session_no':sessionNo,'session_date':todayKey(dt),'session_time':nowTimeLabel(DateTime(dt.year,dt.month,dt.day,10+iFor(daysAgo),30)),'vas_pain':vas,'recovery_percent':rec,'pain_area':area,
-        'clinical_notes': completed ? 'Session completed. Progress monitored.' : 'Planned session.','bill_amount':bill,'paid_amount':paid,'due_amount':due,'discount_amount':0,
-        'payment_status': due<=0 ? 'paid' : (paid>0 ? 'partial':'unpaid'),'completed': completed?1:0,'therapist':'THERAPIST','created_at':dt.toIso8601String(),
-      });
-    }
-    if (patients.length>=5) {
-      await addSession(patients[0], 0, 3, 5, 55, 300, 300, true, 'Lumbar');
-      await addSession(patients[1], 0, 2, 6, 40, 300, 0, true, 'Shoulder Right'); // unpaid completed -> alert
-      await addSession(patients[2], 1, 5, 4, 65, 300, 200, true, 'Ankle Right');
-      await addSession(patients[3], 0, 1, 7, 25, 500, 500, true, 'Lumbar/Leg');
-      await addSession(patients[4], 5, 2, 6, 35, 300, 300, true, 'Knee Both'); // follow-up >3 days
-      // queue today
-      for (final idx in [0,1,3]) {
-        final p = patients[idx];
-        await db.insert('visits_queue', {'id':newId(),'patient_id':p['id'],'patient_code':p['patient_code'],'patient_name':p['name'],'visit_date':todayKey(now),'visit_time':nowTimeLabel(DateTime(now.year,now.month,now.day,10+idx,0)),'status': idx==0?'done':'waiting','created_at':now.toIso8601String()});
-      }
-    }
-    await db.insert('expenses', {'id':newId(),'title':'Electricity Bill','category':'Utility','amount':800.0,'expense_date':todayKey(now),'created_at':now.toIso8601String(),'notes':'Daily/utility expense'});
-    await db.insert('expenses', {'id':newId(),'title':'Cotton & Gel','category':'Supplies','amount':250.0,'expense_date':todayKey(now),'created_at':now.toIso8601String(),'notes':'Clinic supplies'});
+    // No demo/dummy data. Fresh install starts clean for real clinic use.
+    return;
   }
 
   // Patients
@@ -328,7 +286,19 @@ class CoreDb {
     return db.rawQuery("SELECT * FROM patients WHERE lower(name) LIKE ? OR lower(patient_code) LIKE ? OR lower(phone) LIKE ? OR lower(diagnosis) LIKE ? ORDER BY created_at DESC",[s,s,s,s]);
   }
   Future<Map<String,Object?>?> getPatient(String id) async { final r=await db.query('patients', where:'id=?', whereArgs:[id], limit:1); return r.isEmpty?null:r.first; }
-  Future<String> nextPatientCode() async { final n=Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM patients')) ?? 0; return 'AL-${(101+n).toString()}'; }
+  Future<String> nextPatientCode() async {
+    final rows = await db.query('patients', columns:['patient_code']);
+    var maxN = 100;
+    for (final r in rows) {
+      final code = (r['patient_code'] ?? '').toString();
+      final m = RegExp(r'(\d+)').allMatches(code);
+      if (m.isNotEmpty) {
+        final n = int.tryParse(m.last.group(0)!) ?? 0;
+        if (n > maxN) maxN = n;
+      }
+    }
+    return 'AL-${maxN + 1}';
+  }
   Future<Map<String,Object?>> createPatient({required String name,required int age,required String gender,required String phone,required String address,required String diagnosis,required String protocolCode,required String notes}) async {
     final existing = await db.query('patients', where: 'lower(name)=? AND phone=?', whereArgs: [name.trim().toLowerCase(), phone.trim()], limit: 1);
     if (existing.isNotEmpty) {
@@ -526,6 +496,16 @@ class CoreDb {
       count++;
     }
     return count;
+  }
+
+  Future<int> clearOperationalData() async {
+    var n = 0;
+    await db.transaction((txn) async {
+      for (final t in ['patient_discharge','audit_logs','payments','appointments','custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients']) {
+        n += await txn.delete(t);
+      }
+    });
+    return n;
   }
 
   // Backup / restore (AES-256-GCM with PBKDF2 from "aspcenter")
