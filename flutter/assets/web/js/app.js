@@ -202,54 +202,120 @@ function metric(label, value, color, icon, routeName){ return `<div class="card 
 
 async function renderDashboard(){
   const s = state.summary || {};
-  const monthCash = Number(s.monthCash ?? s.cash ?? 0), target = Number(state.config?.targets?.monthlyIncomeTarget ?? 150000) || 150000;
-  const progress = Math.max(0, Math.min(1, monthCash/target));
-  const remaining = Math.max(0, target-monthCash);
+  const monthCash = Number(s.monthCash ?? s.cash ?? 0);
+  const target = Number(state.config?.targets?.monthlyIncomeTarget ?? 150000) || 150000;
+  const progress = Math.max(0, Math.min(1, monthCash / target));
+  const remaining = Math.max(0, target - monthCash);
   const unsettled = (state.dues||[])[0];
-  const alert = unsettled ? `<div class="alert" data-route="dues">⚠ UNSETTLED BILL ALERT • DUE: ${money(unsettled.due_amount)} (${esc(unsettled.patient_code||'')} ${esc(unsettled.patient_name||'')}) | COLLECT PAYMENT →</div>` : '';
-  const finance = (!isTherapist()) ? `
-    <div class="grid-4">
-      ${metric("TODAY'S CASH", money(s.cash||0), '', '৳', 'ledgers')}
-      ${metric("TODAY'S EXPENSE", money(s.expense||0), 'gold', '−', 'ledgers')}
-      ${metric('NET PROFIT', money(s.net||0), 'success', '◔', 'ledgers')}
-      ${metric('TOTAL DUE', money(s.due||0), 'danger', '!', 'dues')}
-    </div>
-    <div class="card gold">
-      <div class="small muted">DECEMBER TARGET: ${money(target)} | COLLECTED: ${money(monthCash)} (${Math.round(progress*100)}%) | REMAINING DUE: ${money(remaining)}</div>
-      <div style="height:8px"></div>
-      <div class="progress"><span style="width:${progress*100}%"></span></div>
-    </div>` : `
-    <div class="grid-2">
-      ${metric("TODAY'S PATIENTS", s.todayCount||0, 'gold', '♥', 'queue')}
-      ${metric('QUEUE WAITING', s.waiting||0, '', '☺', 'queue')}
-    </div>`;
-  const core = !isTherapist() && state.role!=='receptionist' ? `
-    <div class="split">
-      <div class="card"><div class="page-title">HOLOGRAPHIC BIOMETRIC SCANNER</div><div class="canvas-wrap"><canvas id="body-scan" width="320" height="180"></canvas></div><div class="small muted" style="margin-top:8px">Pain map: lumbar/shoulder/knee hotspots (live from sessions).</div></div>
-      <div class="card gold"><div class="page-title" style="color:var(--gold)">ARC REACTOR // CAPACITY</div><div class="center" style="padding:8px 0"><div class="card" style="width:150px;height:150px;border-radius:999px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;border-color:#33f6ff88" data-route="queue"><div class="hero-num">${esc(String(s.todayCount||0))}</div><div class="small gold-text" style="font-weight:800;letter-spacing:1px">TODAY'S<br>PATIENTS</div></div></div><div class="center small muted" style="font-weight:700">QUEUE: ${esc(String(s.queueCount||0))}  •  WAITING: ${esc(String(s.waiting||0))}</div><div class="center small muted">Tap reactor to open Today's Live Queue</div></div>
-    </div>
-    <div class="split">
-      <div class="card"><div class="page-title">RUSH-HOUR RADAR (8:00 AM - 9:00 PM)</div><div class="canvas-wrap radar"><canvas id="rush-chart" width="520" height="120"></canvas></div></div>
-      <div class="card amber"><div class="page-title" style="color:var(--amber)">TODAY'S EXPENSE SUMMARY</div>${await expenseSummaryCard()}</div>
-    </div>` : (state.role==='receptionist' ? '' : `
-    <div class="card"><div class="row stack-mobile" style="align-items:center"><div style="font-size:20px;color:var(--cyan)">ⓘ</div><div style="flex:1">Therapist mode: billing/money hidden. Complete sessions from patient profile.</div><button class="btn gold" data-route="guide">⚡ 125 GUIDE</button></div></div>`);
+  const todaySessions = await apiData('sessions.today',{}).catch(()=>[]);
+  const allSessions = state.sessions?.length ? state.sessions : await apiData('sessions.all',{}).catch(()=>[]);
+  const expensesToday = await apiData('expenses.today',{}).catch(()=>[]);
+  const rush = await apiData('rushBuckets.get',{}).catch(()=>[]);
+  const patients = await apiData('patients.list',{q:''}).catch(()=>[]);
+  const byId = {}; (patients||[]).forEach(p=>{ byId[String(p.id)] = p; });
+  const treated = (todaySessions.length? todaySessions : (allSessions||[]).filter(r=>Number(r.completed||0)===1 && String(r.session_date||'')===today())).filter(r=>Number(r.completed||0)===1).slice(0,50);
+  const q = (state.search||'').toLowerCase().trim();
+  const filtered = treated.filter(r => !q || `${r.patient_code} ${r.patient_name} ${r.phone} ${r.diagnosis} ${r.pain_area}`.toLowerCase().includes(q));
+  const dueToday = treated.reduce((a,r)=>a + Number(r.due_amount||0), 0);
+  const expToday = (expensesToday||[]).reduce((a,r)=>a + Number(r.amount||0),0);
+  const totalDue = Number(s.due||0);
+  const todayCash = Number(s.cash||0);
+  const roleLabel = (state.role||'guest').toUpperCase();
+  const now = new Date();
+  const metaTime = now.toLocaleString([], {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  const buckets = (rush||[]).map(r=>({hour:Number(r.hour), count:Number(r.count||0)})).filter(r=>r.hour>=8 && r.hour<=21);
+  const maxRush = Math.max(1, ...buckets.map(b=>b.count));
+  const peak = buckets.reduce((best,b)=> b.count>best.count?b:best, {hour:17,count:0});
+  const peakLabel = peak.count>0 ? `${formatHour(peak.hour)} - ${formatHour((peak.hour+2)>21?21:peak.hour+2)}` : 'No rush yet';
+  const barHours = [8,9,10,11,12,13,14,15,16,17,18,19];
+  const bars = barHours.map(h=>{
+    const c = (buckets.find(b=>b.hour===h)||{}).count||0;
+    const pct = Math.max(8, Math.round((c/maxRush)*100));
+    const hot = peak.count>0 && (h===peak.hour || h===peak.hour+1);
+    return `<div class="d-bar ${hot?'hot':''}" style="height:${pct}%"></div>`;
+  }).join('');
+  const notice = peak.count>0 ? `⚠ NOTICE: HIGH PATIENT LOAD EXPECTED ${peakLabel}` : 'NOTICE: LIVE DATA SYNCED FROM CLINIC DATABASE';
+  const alert = unsettled ? `<div class="d-alert" data-route="dues"><span class="d-alert-text">⚠️ UNSETTLED BILL ALERT • DUE: ${money(unsettled.due_amount)} (${esc(unsettled.patient_code||'')} ${esc(unsettled.patient_name||'')})</span></div>` : '';
+  const capPct = Math.min(100, Math.round(((Number(s.todayCount||0) || treated.length) / 20) * 100));
+  const patientCount = Number(s.todayCount||0) || treated.length;
 
-  const treated = await treatedTable();
-  const actions = `
-    <div class="row">
-      <button class="btn block" data-route="newPatient">+ NEW PATIENT</button>
-      <button class="btn gold block" data-route="guide">⚡ 125 GUIDE</button>
-      ${isTherapist() || state.role==='receptionist' ? `<button class="btn gold block" disabled>+ ADD EXPENSE</button>` : `<button class="btn gold block" id="btn-add-expense">+ ADD EXPENSE</button>`}
-    </div>`;
-  return page(isTherapist()?'Therapist':(state.role==='receptionist'?'Receptionist Dashboard':'Admin Dashboard'), `${alert}${finance}${core}${treated}${actions}`);
+  return `
+  <div class="dash-screen">
+    <div class="d-meta">
+      <span>${esc(metaTime)}</span><span>•</span><span class="ok">SYNCED</span><span>•</span><span class="user">👤 ${esc(roleLabel)}</span><span>•</span><span>v${esc((state.config?.app?.version)||'1.0')}</span>
+    </div>
+
+    <div class="d-panel d-wave-card">
+      <div class="d-wave-head">
+        <span class="d-wave-title">Rush-Hour Radar Waveform</span>
+        <span class="d-peak">Peak Rush: ${esc(peakLabel)}</span>
+      </div>
+      <div class="d-wave">${bars}<div class="d-baseline"></div></div>
+      <div class="d-axis"><span>8:00 AM</span><span>10:00 AM</span><span>12:00 PM</span><span>2:00 PM</span><span>4:00 PM</span><span class="hot">6:00 PM</span><span>8:00 PM</span></div>
+      <div class="d-ticker"><span class="d-ticker-text">${esc(notice)}</span></div>
+    </div>
+
+    <div class="d-mid">
+      <div class="d-panel d-bio">
+        <div class="d-bio-title">BIOMETRIC THERAPY SCAN // DIAGNOSTIC TELEMETRY</div>
+        <div class="d-canvas-wrap"><canvas id="body-scan" width="320" height="180"></canvas></div>
+      </div>
+      <div class="d-panel d-capacity">
+        <div class="d-cap-line">[ CLINIC CAPACITY: ${capPct}% • ${esc(String(patientCount))} ACTIVE ]</div>
+        <div class="d-stat">
+          <div class="d-stat-num">${esc(String(patientCount))}</div>
+          <div class="d-stat-label">Today's Patients</div>
+          <div class="d-stat-detail">QUEUE: ${esc(String(s.queueCount||0))} • WAITING: ${esc(String(s.waiting||0))}</div>
+        </div>
+      </div>
+    </div>
+
+    ${alert}
+
+    <div class="d-grid4">
+      <div class="d-panel d-money cash"><div class="d-money-label cash">Today's Cash</div><div class="d-money-value cash">${money(todayCash)}</div><div class="d-sub">Collected today</div></div>
+      <div class="d-panel d-money exp"><div class="d-money-label exp">Today's Exp</div><div class="d-money-value exp">${money(expToday)}</div><div class="d-sub">Expense today</div></div>
+      <div class="d-panel d-money due"><div class="d-money-label due">Today's Due</div><div class="d-money-value due">${money(dueToday)}</div><div class="d-sub">From treated</div></div>
+      <div class="d-panel d-money total"><div class="d-money-label total">Total Due</div><div class="d-money-value total">${money(totalDue)}</div><div class="d-sub">Outstanding</div></div>
+    </div>
+
+    <div class="d-target">
+      <div class="t-cost">TARGET: ${money(target)}</div>
+      <div class="t-collected">COLLECTED: ${money(monthCash)} (${Math.round(progress*100)}%)</div>
+      <div class="t-due">REMAINING: ${money(remaining)}</div>
+    </div>
+
+    <div class="d-panel d-table-card">
+      <div class="d-table-head">
+        <span class="d-table-title">Today's Treated Patients/Completed</span>
+        <div class="d-search"><input type="text" placeholder="Search..." class="d-search-input" id="treated-search" value="${esc(state.search||'')}"><span class="d-search-icon">🔍</span></div>
+      </div>
+      <div class="d-table-scroll">
+        <table class="d-data-table">
+          <thead><tr class="d-head-row"><th>ID</th><th>Patient (Name)</th><th>Time</th><th>Village</th><th>Problem</th></tr></thead>
+          <tbody class="d-tbody">
+            ${filtered.length ? filtered.map(r=>{
+              const p = byId[String(r.patient_id)] || {};
+              const area = (p.address || r.address || '-');
+              return `<tr class="d-row row-link" data-patient-id="${esc(r.patient_id)}"><td class="cell-id">${esc(r.patient_code||'')}</td><td class="cell-name">${esc(r.patient_name||'')}</td><td class="cell-time">${esc(r.session_time||'')}</td><td class="cell-small">${esc(area)}</td><td class="cell-problem">${esc(r.diagnosis || r.pain_area || '-')}</td></tr>`;
+            }).join('') : `<tr><td colspan="5" class="d-empty">No treated patients found for today.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-actions">
+      <button class="d-btn" data-route="newPatient"><span>+</span><span>New Patient</span></button>
+      ${(isTherapist()||state.role==='receptionist') ? `<button class="d-btn d-btn-orange" disabled><span>+</span><span>Add Expense</span></button>` : `<button class="d-btn d-btn-orange" id="btn-add-expense"><span>+</span><span>Add Expense</span></button>`}
+      <button class="d-btn d-btn-amber" data-route="guide"><span>⚡</span><span>125 Guide</span></button>
+    </div>
+  </div>`;
 }
 
-async function expenseSummaryCard(){
-  const rows = await apiData('expenses.today',{}).catch(()=>[]);
-  const total = rows.reduce((a,r)=>a + Number(r.amount||0),0);
-  const text = rows.length ? rows.slice(0,2).map(r=>`${esc(r.title)} ${money(r.amount)}`).join(' • ') : 'No expenses today.';
-  return `<div style="font-size:24px;font-weight:900;color:var(--amber);margin:8px 0">${money(total)}</div><div class="muted small">${text}</div>`;
+function formatHour(h){
+  const hour = ((h%24)+24)%24; const am = hour>=12?'PM':'AM'; const h12 = hour%12===0?12:hour%12; return `${h12}:00 ${am}`;
 }
+
 
 async function treatedTable(){
   const rows = await apiData('sessions.all',{}).catch(()=>[]);
