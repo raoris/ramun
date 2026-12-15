@@ -266,6 +266,7 @@ class ApiEngine {
           paid: (p['paid'] as num?)?.toDouble() ?? 0,
           discount: (p['discount'] as num?)?.toDouble() ?? 0,
           therapist: role,
+          paymentMethod: (p['paymentMethod'] ?? 'cash').toString(),
         );
         await db.audit(role: role, action: 'session.complete', entity: 'treatment_sessions', entityId: (row['id'] ?? '').toString(), details: {'patient_id': patient['id']});
         return role == 'therapist' ? _redactMoneyRow(row) : row;
@@ -278,9 +279,46 @@ class ApiEngine {
           amount: (p['amount'] as num?)?.toDouble() ?? 0,
           discount: (p['discount'] as num?)?.toDouble() ?? 0,
           collectedBy: role,
+          method: (p['method'] ?? p['paymentMethod'] ?? 'cash').toString(),
+          note: (p['note'] ?? '').toString(),
         );
-        await db.audit(role: role, action: 'payment.collect', entity: 'treatment_sessions', entityId: (p['sessionId'] ?? p['id'] ?? '').toString(), details: {'amount': p['amount'], 'discount': p['discount']});
+        await db.audit(role: role, action: 'payment.collect', entity: 'treatment_sessions', entityId: (p['sessionId'] ?? p['id'] ?? '').toString(), details: {'amount': p['amount'], 'discount': p['discount'], 'method': p['method'] ?? p['paymentMethod']});
         return {'ok': true};
+      }
+      case 'payments.forSession': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'billing.view_due');
+        final rows = await db.paymentsForSession((p['sessionId'] ?? '').toString());
+        return role == 'therapist' ? _redactMoneyRows(rows) : rows;
+      }
+      case 'documents.list': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.read' : 'dashboard.basic');
+        return db.listDocuments(patientId: (p['patientId'] ?? '').toString());
+      }
+      case 'documents.add': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.write' : 'patients.write');
+        final row = await db.addDocument(patientId: (p['patientId'] ?? '').toString(), sessionId: (p['sessionId'] ?? '').toString(), kind: (p['kind'] ?? 'document').toString(), title: (p['title'] ?? '').toString(), filePath: (p['filePath'] ?? '').toString(), note: (p['note'] ?? '').toString());
+        await db.audit(role: role, action: 'document.add', entity: 'patient_documents', entityId: (row['id'] ?? '').toString(), details: {'patientId': p['patientId']});
+        return row;
+      }
+      case 'documents.delete': {
+        final role = await _roleFor(req);
+        _require(db, role, role == 'therapist' ? 'clinical.write' : 'patients.write');
+        await db.deleteDocument((p['id'] ?? '').toString());
+        await db.audit(role: role, action: 'document.delete', entity: 'patient_documents', entityId: (p['id'] ?? '').toString());
+        return {'ok': true};
+      }
+      case 'finance.report': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        return db.financeReport(fromDate: (p['fromDate'] ?? '').toString(), toDate: (p['toDate'] ?? '').toString());
+      }
+      case 'db.migrationBackups': {
+        final role = await _roleFor(req);
+        if (role != 'admin') throw const ApiException('forbidden', 'Permission denied');
+        return db.db.query('migration_backups', orderBy: 'created_at DESC', limit: 20);
       }
       case 'expenses.today': {
         final role = await _roleFor(req);
@@ -451,7 +489,12 @@ class ApiEngine {
           'buildNumber': info.buildNumber,
           'packageName': info.packageName,
         };
-
+      case 'haptic':
+        return hardware.haptic((p['kind'] ?? 'light').toString());
+      case 'shareText':
+        return hardware.shareText((p['subject'] ?? 'ALSEFA').toString(), (p['text'] ?? '').toString());
+      case 'canAuthenticate':
+        return hardware.canAuthenticate();
       case 'permissions.status':
         return {'location': 'unsupported', 'storage': 'granted'};
       case 'permissions.request':

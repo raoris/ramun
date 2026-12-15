@@ -49,6 +49,51 @@ async function apiNav(action,payload){ return guard(()=>AlsefaBridge.navigation(
 async function apiDevice(action,payload){ return guard(()=>AlsefaBridge.device(action,payload), action); }
 async function apiEvent(action,payload){ return guard(()=>AlsefaBridge.event(action,payload), action); }
 
+function receiptText(session, patient){
+  const p = patient || state.selectedPatient || {};
+  const s = session || {};
+  const due = Number(s.due_amount||0); const paid = Number(s.paid_amount||0); const bill=Number(s.bill_amount||0); const disc=Number(s.discount_amount||0);
+  return [
+    'AL-SHEFA PHYSIOTHERAPY CENTER',
+    'Official Receipt / Session Record',
+    '--------------------------------',
+    `Date: ${s.session_date||today()} ${s.session_time||''}`,
+    `Receipt/Session ID: ${s.id||''}`,
+    `Patient: ${p.name||s.patient_name||''} (${p.patient_code||s.patient_code||''})`,
+    `Phone: ${p.phone||s.phone||''}`,
+    `Diagnosis: ${s.diagnosis||p.diagnosis||''}`,
+    `Protocol: ${s.protocol_code||p.protocol_code||''}`,
+    `Session #: ${s.session_no||''}`,
+    `VAS: ${s.vas_pain??''}  Recovery: ${s.recovery_percent??''}%`,
+    `Pain Area: ${s.pain_area||''}`,
+    `Notes: ${s.clinical_notes||''}`,
+    '--------------------------------',
+    `Bill: ${bill}  Discount: ${disc}  Paid: ${paid}  Due: ${due}`,
+    `Payment Method: ${s.payment_method||'cash'}`,
+    `Status: ${(s.payment_status|| (due>0?'DUE':'PAID')).toString().toUpperCase()}`,
+    `Therapist/Operator: ${s.therapist||state.role||''}`,
+    'Thank you.'
+  ].join('\n');
+}
+async function shareReceipt(session){
+  const txt = receiptText(session, state.selectedPatient);
+  try { await apiDevice('shareText',{subject:'ALSEFA Receipt', text:txt}); toast('Share opened'); } catch(e) { await saveReceipt(session); }
+}
+async function saveReceipt(session){
+  const txt = receiptText(session, state.selectedPatient);
+  const name = `receipt-${(session.patient_code||'patient')}-${(session.session_date||today())}-${(session.session_no||session.id||'')}.txt`;
+  const r = await apiStorage('saveTextDialog',{name, text:txt});
+  if(r && r.ok===false) throw new Error('Save cancelled');
+  toast('Receipt saved');
+}
+async function whatsappReceipt(session){
+  const phone=((state.selectedPatient?.phone||session.phone||'')+'').replace(/\D/g,'');
+  const text = encodeURIComponent(receiptText(session, state.selectedPatient));
+  const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+  await openExternal(url);
+}
+
+
 async function boot(){
   bindShell();
   try { state.config = await apiData('config.get', {forceRefresh:false}); } catch(e) { state.config = { clinic:{currency:'৳'}, roles:[{id:'admin',label:'ADMIN',pin:'1234'},{id:'receptionist',label:'RECEPTIONIST',pin:'2222'},{id:'therapist',label:'THERAPIST',pin:'3333'}] }; }
@@ -281,13 +326,13 @@ async function renderProfile(){
       <div class="field" style="flex:1"><label>Recovery %</label><input class="input" id="s-rec" type="number" min="0" max="100" value="${esc(last.recovery_percent ?? 50)}"></div>
       <div class="field" style="flex:1"><label>Pain Area</label><input class="input" id="s-area" value="${esc(last.pain_area || p.diagnosis || '')}"></div></div>
       <div style="height:8px"></div>
-      <div class="row stack-mobile"><div class="field" style="flex:1"><label>Bill</label><input class="input" id="s-bill" type="number" value="500"></div><div class="field" style="flex:1"><label>Paid</label><input class="input" id="s-paid" type="number" value="500"></div><div class="field" style="flex:1"><label>Discount</label><input class="input" id="s-discount" type="number" value="0"></div></div>
+      <div class="row stack-mobile"><div class="field" style="flex:1"><label>Bill</label><input class="input" id="s-bill" type="number" value="500"></div><div class="field" style="flex:1"><label>Paid</label><input class="input" id="s-paid" type="number" value="500"></div><div class="field" style="flex:1"><label>Discount</label><input class="input" id="s-discount" type="number" value="0"></div><div class="field" style="flex:1"><label>Method</label><select class="input" id="s-method"><option value="cash">Cash</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="card">Card</option><option value="other">Other</option></select></div></div>
       <div style="height:8px"></div><div class="field"><label>Clinical Notes</label><textarea class="input" id="s-notes"></textarea></div>
       <div style="height:10px"></div><div class="row"><button class="btn gold block" id="btn-complete-session">COMPLETE SESSION</button><button class="btn block" id="btn-add-queue">ADD TO TODAY QUEUE</button></div>
     </div>
     <div class="card"><div class="page-title">SESSION HISTORY</div>
       <div class="table-wrap"><table><thead><tr><th>DATE</th><th>SESS</th><th>VAS</th><th>REC</th><th>AREA</th>${canSeeMoney()?'<th>BILL</th><th>PAID</th><th>DUE</th><th>ACTION</th>':''}</tr></thead>
-      <tbody>${sessions.length?sessions.map(r=>`<tr><td>${esc(r.session_date||'')}<div class="kv">${esc(r.session_time||'')}</div></td><td>#${esc(r.session_no||'')}</td><td>${esc(r.vas_pain??'')}</td><td>${esc(r.recovery_percent??'')}%</td><td>${esc(r.pain_area||'')}</td>${canSeeMoney()?`<td>${money(r.bill_amount)}</td><td>${money(r.paid_amount)}</td><td class="${Number(r.due_amount||0)>0?'danger-text':'success-text'}">${money(r.due_amount)}</td><td>${Number(r.due_amount||0)>0?`<button class="btn gold btn-pay" data-session='${esc(JSON.stringify(r))}'>Collect</button>`:'-'}</td>`:''}</tr>`).join(''):`<tr><td colspan="9" class="muted">No sessions yet.</td></tr>`}</tbody></table></div>
+      <tbody>${sessions.length?sessions.map(r=>`<tr><td>${esc(r.session_date||'')}<div class="kv">${esc(r.session_time||'')}</div></td><td>#${esc(r.session_no||'')}</td><td>${esc(r.vas_pain??'')}</td><td>${esc(r.recovery_percent??'')}%</td><td>${esc(r.pain_area||'')}</td>${canSeeMoney()?`<td>${money(r.bill_amount)}</td><td>${money(r.paid_amount)}</td><td class="${Number(r.due_amount||0)>0?'danger-text':'success-text'}">${money(r.due_amount)}</td><td><div class="row" style="gap:6px;flex-wrap:wrap">${Number(r.due_amount||0)>0?`<button class="btn gold btn-pay" data-session='${esc(JSON.stringify(r))}'>Collect</button>`:''}<button class="btn" data-receipt='${esc(JSON.stringify(r))}'>Receipt</button><button class="btn" data-wa-receipt='${esc(JSON.stringify(r))}'>WA</button></div></td>`:''}</tr>`).join(''):`<tr><td colspan="9" class="muted">No sessions yet.</td></tr>`}</tbody></table></div>
     </div>`);
 }
 
@@ -363,6 +408,8 @@ function bindRouteEvents(){
   $$('#screen-root [data-route]').forEach(el=>{ el.onclick = ()=> route(el.dataset.route, el.dataset.args ? JSON.parse(el.dataset.args):{}); });
   $$('.row-link[data-patient-id]').forEach(el=>{ el.onclick = (e)=>{ if(e.target.closest('button')) return; route('profile',{patientId: el.dataset.patientId}); }; });
   $$('.btn-pay[data-session]').forEach(btn=> btn.onclick = (e)=>{ e.stopPropagation(); openPay(JSON.parse(btn.dataset.session)); });
+  $$('.btn[data-receipt]').forEach(btn=> btn.onclick = async (e)=>{ e.stopPropagation(); try{ await saveReceipt(JSON.parse(btn.dataset.receipt)); }catch(err){ toast(err.message||'Receipt failed'); } });
+  $$('.btn[data-wa-receipt]').forEach(btn=> btn.onclick = async (e)=>{ e.stopPropagation(); try{ await whatsappReceipt(JSON.parse(btn.dataset.waReceipt)); }catch(err){ toast(err.message||'WhatsApp failed'); } });
   const search = $('#treated-search');
   if (search) { search.oninput = (e)=>{ state.search=e.target.value; render(); setTimeout(()=>{ const s=$('#treated-search'); if(s){ s.focus(); s.selectionStart=s.value.length; } }, 0); }; }
   const addExp = $('#btn-add-expense'); if(addExp) addExp.onclick = openAddExpense;
@@ -477,10 +524,10 @@ function openAddExpense(){
 
 function openPay(row){
   const due = Number(row.due_amount||row.due||0);
-  modal(`<h3>COLLECT PAYMENT • ${esc(row.patient_code||'')}</h3><div class="muted">${esc(row.patient_name||'')} • Due ${money(due)}</div><div style="height:10px"></div><div class="field"><label>Amount</label><input class="input" id="pay-amt" type="number" value="${Math.round(due)}"></div><div style="height:8px"></div><div class="field"><label>Discount</label><input class="input" id="pay-disc" type="number" value="0"></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">COLLECT</button></div>`);
+  modal(`<h3>COLLECT PAYMENT • ${esc(row.patient_code||'')}</h3><div class="muted">${esc(row.patient_name||'')} • Due ${money(due)}</div><div style="height:10px"></div><div class="field"><label>Amount</label><input class="input" id="pay-amt" type="number" value="${Math.round(due)}"></div><div style="height:8px"></div><div class="field"><label>Discount</label><input class="input" id="pay-disc" type="number" value="0"></div><div style="height:8px"></div><div class="field"><label>Method</label><select class="input" id="pay-method"><option value="cash">Cash</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="card">Card</option><option value="other">Other</option></select></div><div class="actions"><button class="btn" id="m-no">Cancel</button><button class="btn gold" id="m-yes">COLLECT</button></div>`);
   $('#m-no').onclick=closeModal;
   $('#m-yes').onclick=async()=>{
-    try{ await apiData('sessions.collectDue',{sessionId: row.id, amount:Number($('#pay-amt').value||0), discount:Number($('#pay-disc').value||0)}); closeModal(); toast('Payment collected'); if(state.selectedPatient) state.patientSessions = await apiData('sessions.forPatient',{patientId:state.selectedPatient.id}).catch(()=>state.patientSessions); render(); }
+    try{ await apiData('sessions.collectDue',{sessionId: row.id, amount:Number($('#pay-amt').value||0), discount:Number($('#pay-disc').value||0), method:$('#pay-method').value}); closeModal(); toast('Payment collected'); if(state.selectedPatient) state.patientSessions = await apiData('sessions.forPatient',{patientId:state.selectedPatient.id}).catch(()=>state.patientSessions); render(); }
     catch(e){ toast(e.message||'Payment failed'); }
   };
 }
@@ -509,8 +556,11 @@ async function saveNewPatient(){
 async function completeSession(){
   const p = state.selectedPatient; if(!p) return;
   try{
-    await apiData('sessions.complete',{ patientId:p.id, protocolCode:p.protocol_code||'', vas:Number($('#s-vas').value||0), recovery:Number($('#s-rec').value||0), painArea:$('#s-area').value.trim(), notes:$('#s-notes').value.trim(), bill:Number($('#s-bill').value||0), paid:Number($('#s-paid').value||0), discount:Number($('#s-discount').value||0), therapist: state.role });
-    toast('Session completed'); state.patientSessions = await apiData('sessions.forPatient',{patientId:p.id}).catch(()=>[]); render();
+    const row = await apiData('sessions.complete',{ patientId:p.id, protocolCode:p.protocol_code||'', vas:Number($('#s-vas').value||0), recovery:Number($('#s-rec').value||0), painArea:$('#s-area').value.trim(), notes:$('#s-notes').value.trim(), bill:Number($('#s-bill').value||0), paid:Number($('#s-paid').value||0), discount:Number($('#s-discount').value||0), paymentMethod: ($('#s-method')?.value||'cash'), therapist: state.role });
+    toast('Session completed');
+    state.patientSessions = await apiData('sessions.forPatient',{patientId:p.id}).catch(()=>[]);
+    await render();
+    if(row && confirm('Save/share receipt now?')){ try{ await saveReceipt(row); }catch(_){ } }
   }catch(e){ toast(e.message||'Failed'); }
 }
 async function addSelectedToQueue(){

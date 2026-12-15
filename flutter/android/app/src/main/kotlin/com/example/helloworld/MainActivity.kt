@@ -1,8 +1,10 @@
 package com.example.helloworld
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,10 +38,23 @@ class MainActivity : FlutterActivity() {
                                 ?: emptyMap()
                             result.success(manageSystemNavigation(args))
                         }
+                        "haptic" -> {
+                            val kind = call.argument<String>("kind") ?: "light"
+                            haptic(kind)
+                            result.success(mapOf("ok" to true, "kind" to kind))
+                        }
+                        "shareText" -> {
+                            val text = call.argument<String>("text") ?: ""
+                            val subject = call.argument<String>("subject") ?: "ALSEFA"
+                            shareText(subject, text)
+                            result.success(mapOf("ok" to true))
+                        }
+                        "canAuthenticate" -> result.success(mapOf("supported" to false, "reason" to "not_configured"))
+                        "openAppSettings" -> result.success(mapOf("ok" to false))
                         else -> result.notImplemented()
                     }
                 } catch (_: Throwable) {
-                    result.success(if (call.method == "getCameraLocation") noCutout() else noSystemNavigation())
+                    result.success(if (call.method == "getCameraLocation") noCutout() else mapOf("ok" to false))
                 }
             }
     }
@@ -82,6 +97,27 @@ class MainActivity : FlutterActivity() {
         "orientation" to orientation(),
         "sdkInt" to Build.VERSION.SDK_INT,
     )
+
+    private fun haptic(kind: String) {
+        val view = window?.decorView ?: return
+        val constant = when (kind.lowercase()) {
+            "heavy" -> HapticFeedbackConstants.LONG_PRESS
+            "medium" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) HapticFeedbackConstants.CONTEXT_CLICK else HapticFeedbackConstants.KEYBOARD_TAP
+            "success" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+            "warning" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+            else -> HapticFeedbackConstants.KEYBOARD_TAP
+        }
+        view.performHapticFeedback(constant)
+    }
+
+    private fun shareText(subject: String, text: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "Share"))
+    }
 
     @Suppress("DEPRECATION")
     private fun manageSystemNavigation(args: Map<String, Any?>): Map<String, Any> {

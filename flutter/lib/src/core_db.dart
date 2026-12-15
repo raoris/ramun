@@ -14,14 +14,14 @@ class CoreDb {
 
   Future<void> init() async {
     if (_db != null) return;
-    final options = OpenDatabaseOptions(version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    final options = OpenDatabaseOptions(version: 4, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     if (kIsWeb) {
       _db = await databaseFactory.openDatabase('alshefa_stark.db', options: options);
     } else if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
       final base = await getDatabasesPath();
-      _db = await openDatabase('$base/alshefa_stark.db', version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+      _db = await openDatabase('$base/alshefa_stark.db', version: 4, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     } else {
-      _db = await openDatabase('alshefa_stark.db', version: 3, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
+      _db = await openDatabase('alshefa_stark.db', version: 4, onConfigure: _onConfigure, onCreate: _onCreate, onUpgrade: _onUpgrade);
     }
     await ensureDefaultUsers();
   }
@@ -34,10 +34,12 @@ class CoreDb {
     await _createV1(db);
     await _createV2(db);
     await _createV3(db);
+    await _createV4(db);
     await _seed(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await _backupBeforeMigration(db, oldVersion, newVersion);
     if (oldVersion < 1) {
       await _createV1(db);
       await _seed(db);
@@ -47,6 +49,31 @@ class CoreDb {
     }
     if (oldVersion < 3) {
       await _createV3(db);
+    }
+    if (oldVersion < 4) {
+      await _createV4(db);
+    }
+  }
+
+  Future<void> _backupBeforeMigration(DatabaseExecutor db, int oldVersion, int newVersion) async {
+    if (oldVersion >= newVersion) return;
+    try {
+      await db.execute('''CREATE TABLE IF NOT EXISTS migration_backups(
+        id TEXT PRIMARY KEY,
+        from_version INTEGER NOT NULL,
+        to_version INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        payload_json TEXT NOT NULL
+      )''');
+      final tables = <String>['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','users','auth_sessions','patient_discharge','app_settings'];
+      final out = <String, dynamic>{'app':'alshefa_stark','from':oldVersion,'to':newVersion,'created_at':DateTime.now().toIso8601String()};
+      for (final t in tables) {
+        try { out[t] = await db.query(t); } catch (_) { out[t] = <Object?>[]; }
+      }
+      final id = '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(9999).toString().padLeft(4,'0')}';
+      await db.insert('migration_backups', {'id': id, 'from_version': oldVersion, 'to_version': newVersion, 'created_at': DateTime.now().toIso8601String(), 'payload_json': jsonEncode(out)});
+    } catch (_) {
+      // Migration must still proceed; backup best-effort but recorded when possible.
     }
   }
 
@@ -215,6 +242,33 @@ class CoreDb {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_sessions_date ON treatment_sessions(session_date)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(appointment_date)');
   }
+
+  Future<void> _createV4(DatabaseExecutor db) async {
+    // Additive, non-destructive: clinical media/doc records and payment method.
+    try { await db.execute('ALTER TABLE payments ADD COLUMN method TEXT NOT NULL DEFAULT "cash"'); } catch (_) {}
+    try { await db.execute('ALTER TABLE treatment_sessions ADD COLUMN payment_method TEXT NOT NULL DEFAULT "cash"'); } catch (_) {}
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS patient_documents(
+        id TEXT PRIMARY KEY,
+        patient_id TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        note TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS migration_backups(
+      id TEXT PRIMARY KEY,
+      from_version INTEGER NOT NULL,
+      to_version INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      payload_json TEXT NOT NULL
+    )''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_docs_patient ON patient_documents(patient_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_payments_session ON payments(session_id)');
+  }
   Future<void> ensureDefaultUsers() async {
     final defaults = {'admin': '1234', 'receptionist': '2222', 'therapist': '3333'};
     for (final e in defaults.entries) {
@@ -348,16 +402,18 @@ class CoreDb {
   Future<List<Map<String,Object?>>> unpaidCompletedSessions() => db.rawQuery("SELECT * FROM treatment_sessions WHERE completed=1 AND due_amount>0 ORDER BY created_at DESC");
   Future<List<Map<String,Object?>>> dueSessions() => db.rawQuery("SELECT * FROM treatment_sessions WHERE due_amount>0 ORDER BY created_at DESC");
 
-  Future<Map<String,Object?>> completeSession({required Map<String,Object?> patient, required String protocolCode, required int vas, required int recovery, required String painArea, required String notes, required double bill, required double paid, required double discount, required String therapist}) async {
+  Future<Map<String,Object?>> completeSession({required Map<String,Object?> patient, required String protocolCode, required int vas, required int recovery, required String painArea, required String notes, required double bill, required double paid, required double discount, required String therapist, String paymentMethod = 'cash'}) async {
     final prev = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM treatment_sessions WHERE patient_id=?', [patient['id']])) ?? 0;
     final due = (bill - discount - paid).clamp(0, 999999).toDouble();
     final row = <String,Object?>{
       'id':newId(),'patient_id':patient['id'],'patient_code':patient['patient_code'],'patient_name':patient['name'],'phone':patient['phone'],'diagnosis':patient['diagnosis'],'protocol_code':protocolCode,
       'session_no': prev+1,'session_date':todayKey(),'session_time':nowTimeLabel(),'vas_pain':vas,'recovery_percent':recovery,'pain_area':painArea,'clinical_notes':notes.trim(),
-      'bill_amount':bill,'paid_amount':paid,'due_amount':due,'discount_amount':discount,'payment_status': due<=0 ? 'paid' : (paid>0?'partial':'unpaid'),'completed':1,'therapist':therapist,'created_at':nowIso(),
+      'bill_amount':bill,'paid_amount':paid,'due_amount':due,'discount_amount':discount,'payment_status': due<=0 ? 'paid' : (paid>0?'partial':'unpaid'),'payment_method':paymentMethod,'completed':1,'therapist':therapist,'created_at':nowIso(),
     };
     await db.insert('treatment_sessions', row);
-    // mark queue done if exists today waiting
+    if (paid > 0 || discount > 0) {
+      await db.insert('payments', {'id':newId(),'session_id':row['id'],'patient_id':patient['id'],'amount':paid,'discount':discount,'method':paymentMethod,'collected_by':therapist,'created_at':nowIso(),'note':'Initial session payment'});
+    }
     await db.rawUpdate("UPDATE visits_queue SET status='done' WHERE patient_id=? AND visit_date=? AND status!='done'", [patient['id'], todayKey()]);
     return row;
   }
@@ -373,9 +429,29 @@ class CoreDb {
     final newPaid = (prevPaid + amount).clamp(0, 999999).toDouble();
     final due = (bill - newDiscount - newPaid).clamp(0, 999999).toDouble();
     await db.transaction((txn) async {
-      await txn.update('treatment_sessions', {'paid_amount':newPaid,'discount_amount':newDiscount,'due_amount':due,'payment_status': due<=0?'paid':(newPaid>0?'partial':'unpaid')}, where:'id=?', whereArgs:[sessionId]);
+      await txn.update('treatment_sessions', {'paid_amount':newPaid,'discount_amount':newDiscount,'due_amount':due,'payment_status': due<=0?'paid':(newPaid>0?'partial':'unpaid'),'payment_method':method}, where:'id=?', whereArgs:[sessionId]);
       await txn.insert('payments', {'id':newId(),'session_id':sessionId,'patient_id':(srow['patient_id']??'').toString(),'amount':amount,'discount':discount,'method':method,'collected_by':collectedBy,'created_at':nowIso(),'note':note});
     });
+  }
+
+  Future<List<Map<String,Object?>>> paymentsForSession(String sessionId) => db.query('payments', where:'session_id=?', whereArgs:[sessionId], orderBy:'created_at DESC');
+  Future<List<Map<String,Object?>>> listDocuments({required String patientId}) => db.query('patient_documents', where:'patient_id=?', whereArgs:[patientId], orderBy:'created_at DESC');
+  Future<Map<String,Object?>> addDocument({required String patientId, String sessionId='', required String kind, required String title, required String filePath, String note=''}) async {
+    final row = {'id':newId(),'patient_id':patientId,'session_id':sessionId,'kind':kind,'title':title,'file_path':filePath,'note':note,'created_at':nowIso()};
+    await db.insert('patient_documents', row);
+    return row;
+  }
+  Future<void> deleteDocument(String id) => db.delete('patient_documents', where:'id=?', whereArgs:[id]);
+  Future<Map<String,dynamic>> financeReport({String? fromDate, String? toDate}) async {
+    String where=''; final args=<Object?>[];
+    if (fromDate!=null && fromDate.isNotEmpty){ where += (where.isEmpty?'':' AND ') + 'session_date >= ?'; args.add(fromDate); }
+    if (toDate!=null && toDate.isNotEmpty){ where += (where.isEmpty?'':' AND ') + 'session_date <= ?'; args.add(toDate); }
+    final sessions = await db.query('treatment_sessions', where: where.isEmpty?null:where, whereArgs: args.isEmpty?null:args, orderBy:'session_date DESC');
+    final expenses = await db.query('expenses', orderBy:'expense_date DESC');
+    double income=0, due=0, discount=0; final byMethod=<String,double>{};
+    for(final s in sessions){ income += (s['paid_amount'] as num?)?.toDouble() ?? 0; due += (s['due_amount'] as num?)?.toDouble() ?? 0; discount += (s['discount_amount'] as num?)?.toDouble() ?? 0; final m=((s['payment_method']??'cash').toString()); byMethod[m]=(byMethod[m]??0)+((s['paid_amount'] as num?)?.toDouble() ?? 0); }
+    final expenseTotal = expenses.fold<double>(0,(a,r)=>a+((r['amount'] as num?)?.toDouble() ?? 0));
+    return {'income':income,'expense':expenseTotal,'net':income-expenseTotal,'due':due,'discount':discount,'byMethod':byMethod,'sessionCount':sessions.length};
   }
 
   // Expenses
@@ -502,7 +578,7 @@ class CoreDb {
     var n = 0;
     await db.transaction((txn) async {
       // Keep users/auth schema intact; clear clinic operational data only.
-      for (final t in ['patient_discharge','audit_logs','payments','appointments','custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients']) {
+      for (final t in ['patient_documents','patient_discharge','audit_logs','payments','appointments','custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients']) {
         n += await txn.delete(t);
       }
       await txn.delete('app_settings');
@@ -545,8 +621,8 @@ class CoreDb {
   }
 
   Future<Map<String,dynamic>> exportPlain() async {
-    final tables = ['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','users','auth_sessions','patient_discharge'];
-    final out=<String,dynamic>{'app':'alshefa_stark','exported_at':nowIso(), 'version':2};
+    final tables = ['patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','users','auth_sessions','patient_discharge','patient_documents','app_settings','migration_backups'];
+    final out=<String,dynamic>{'app':'alshefa_stark','exported_at':nowIso(), 'version':3};
     for (final t in tables) {
       try { out[t]=await db.query(t); } catch (_) { out[t]=[]; }
     }
@@ -561,7 +637,7 @@ class CoreDb {
         final rows = payload[t]; if (rows is! List) return;
         for (final r in rows) { if (r is Map) { try { await txn.insert(t, Map<String,Object?>.from(r), conflictAlgorithm: ConflictAlgorithm.replace); count++; } catch (_) {} } }
       }
-      for (final t in ['users','auth_sessions','patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','patient_discharge']) { await ins(t); }
+      for (final t in ['users','auth_sessions','patients','visits_queue','treatment_sessions','expenses','cash_locks','custom_protocols','appointments','payments','audit_logs','patient_discharge','patient_documents','app_settings']) { await ins(t); }
     });
     return count;
   }

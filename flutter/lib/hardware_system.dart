@@ -47,6 +47,21 @@ class HardwareSystem {
     };
   }
 
+  Future<Map<String, dynamic>> haptic(String kind) async {
+    if (!_isAndroid) return {'ok': false, 'unsupported': true};
+    try { final r = await _channel.invokeMethod<dynamic>('haptic', {'kind': kind}); return r is Map ? {for (final e in r.entries) e.key.toString(): e.value} : {'ok': true}; } catch (_) { return {'ok': false}; }
+  }
+
+  Future<Map<String, dynamic>> shareText(String subject, String text) async {
+    if (!_isAndroid) return {'ok': false, 'unsupported': true};
+    try { final r = await _channel.invokeMethod<dynamic>('shareText', {'subject': subject, 'text': text}); return r is Map ? {for (final e in r.entries) e.key.toString(): e.value} : {'ok': true}; } catch (_) { return {'ok': false}; }
+  }
+
+  Future<Map<String, dynamic>> canAuthenticate() async {
+    if (!_isAndroid) return {'supported': false, 'reason': 'unsupported'};
+    try { final r = await _channel.invokeMethod<dynamic>('canAuthenticate'); return r is Map ? {for (final e in r.entries) e.key.toString(): e.value} : {'supported': false}; } catch (_) { return {'supported': false}; }
+  }
+
   Future<Map<String, dynamic>> manageSystemNavigation() async {
     final config = await _loadConfig();
     final settings = _navSettings(config['systemNavigation']);
