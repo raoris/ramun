@@ -33,23 +33,21 @@ class HardwareSystem {
   final AssetBundle _bundle;
 
   Future<Map<String, dynamic>> getCameraLocation() async {
-    final config = await _loadConfig();
-    final camera = config['cameraCutout'];
-    final fallback = _cameraFallback(camera);
-    if (camera is Map && camera['enabled'] == false) return fallback;
-    if (!_isAndroid) return fallback;
-    try {
-      final raw = await _channel.invokeMethod<dynamic>('getCameraLocation');
-      if (raw is Map) {
-        return {
-          ...fallback,
-          for (final entry in raw.entries) entry.key.toString(): entry.value,
-        };
-      }
-    } catch (_) {
-      return fallback;
-    }
-    return fallback;
+    return {
+      'supported': false,
+      'enabled': false,
+      'position': 'none',
+      'widthDp': 0.0,
+      'heightDp': 0.0,
+      'leftDp': 0.0,
+      'topDp': 0.0,
+      'rightDp': 0.0,
+      'bottomDp': 0.0,
+      'widthPx': 0,
+      'heightPx': 0,
+      'orientation': 'portrait',
+      'safeInsetsDp': const {'left': 0.0, 'top': 0.0, 'right': 0.0, 'bottom': 0.0},
+    };
   }
 
   Future<Map<String, dynamic>> manageSystemNavigation() async {
