@@ -1,9 +1,6 @@
 {
   "version": 1,
   "methodChannel": "com.alsefa/hardware",
-  "cameraCutout": {
-    "enabled": true
-  },
   "systemNavigation": {
     "edgeToEdge": true,
     "transparentStatusBar": true,

@@ -445,7 +445,7 @@ class ApiEngine {
         };
 
       case 'permissions.status':
-        return {'camera': 'unsupported', 'location': 'unsupported', 'storage': 'granted'};
+        return {'location': 'unsupported', 'storage': 'granted'};
       case 'permissions.request':
         return {'requested': (p['permissions'] ?? []).toString(), 'status': 'unsupported'};
       default:
