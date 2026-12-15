@@ -224,11 +224,11 @@ async function renderQueue(){
   const rows = await apiData('queue.today',{}).catch(()=>[]);
   return page("Today's Live Serial / Queue", `
     <div class="row" style="justify-content:space-between;align-items:center"><div class="muted small">Live clinic queue (arrival / serial)</div><div class="row">${!isTherapist()?'<button class="btn" id="btn-queue-add">ADD EXISTING PATIENT</button>':''}${(state.role==='admin'||state.role==='receptionist')?'<button class="btn gold" data-route="appointments">APPOINTMENTS</button>':''}</div></div>
-    <div class="list">${rows.length?rows.map((r,i)=>{ const st=(r.status||'waiting'); const color=st==='done'?'var(--success)':(st==='in_treatment'?'var(--cyan)':'var(--gold)'); return `
+    <div class="list">${rows.length?rows.map((r,i)=>{ const st=(r.status||'waiting'); const color=st==='done'?'var(--success)':(st==='in_treatment'?'var(--cyan)':(st==='cancelled'?'var(--danger)':'var(--gold)')); return `
       <div class="list-item row" style="align-items:center">
         <div style="width:34px;height:34px;border-radius:999px;border:1px solid ${color};display:grid;place-items:center;font-weight:900;color:${color}">${i+1}</div>
         <div style="flex:1;cursor:pointer" data-patient-id="${esc(r.patient_id)}"><div style="font-weight:800">${esc(r.patient_name)} • ${esc(r.patient_code)}</div><div class="small" style="color:${color};font-weight:700">${esc(r.visit_time||'')} • ${esc(st.toUpperCase())}</div></div>
-        ${!isTherapist()?`<select class="input" style="max-width:170px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="arrived" ${st==='arrived'?'selected':''}>arrived</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option><option value="cancelled" ${st==='cancelled'?'selected':''}>cancelled</option></select>`:''}
+        ${(state.role==='admin'||state.role==='receptionist'||state.role==='therapist')?`<select class="input" style="max-width:170px" data-queue-status="${esc(r.id)}"><option value="waiting" ${st==='waiting'?'selected':''}>waiting</option><option value="arrived" ${st==='arrived'?'selected':''}>arrived</option><option value="in_treatment" ${st==='in_treatment'?'selected':''}>in_treatment</option><option value="done" ${st==='done'?'selected':''}>done</option><option value="cancelled" ${st==='cancelled'?'selected':''}>cancelled</option></select>`:''}
       </div>`;}).join(''):'<div class="card muted">No patients in queue today. Add a patient to begin.</div>'}
     </div>`, 'var(--gold)');
 }
@@ -426,12 +426,14 @@ async function drawRushChart(){
 function openMenu(){
   const items = [
     {label:'Dashboard / Home', route:'dashboard'}, {label:"Today's Live Queue", route:'queue'}, {label:'125 Guide', route:'guide'},
-    ...(canSeeProfit()?[{label:'Research & Analytics Lab', route:'research'},{label:'Financial Ledgers', route:'ledgers'}]:[]),
+    ...(canSeeProfit()?[{label:'Research & Analytics Lab', route:'research'},{label:'Financial Ledgers', route:'ledgers'},{label:'Audit Logs', route:'audit'}]:[]),
     ...(canSeeMoney()?[{label:'Outstanding Dues', route:'dues'}]:[]),
     ...(canSeeProfit()?[{label:'Cash Lock Archive', route:'cashLock'}]:[]),
-{label:'Backup (Encrypted)', action:'backup'}, {label:'Restore Backup', action:'restore'},
+    ...(state.role==='admin'||state.role==='receptionist'?[{label:'Appointments / Serial', route:'appointments'}]:[]),
+    {label:'Backup (Encrypted)', action:'backup'}, {label:'Restore Backup', action:'restore'},
     {label:'Check App Update (Android OTA)', action:'otaApp'}, {label:'Update OTA Config', action:'otaConfig'},
-    {label:'Switch Role / PIN', action:'role'}
+    ...(state.role==='admin'?[{label:'Clear All Data (Fresh Start)', action:'clear'}]:[]),
+    {label:'Logout / Switch Role', action:'role'}
   ];
   modal(`<h3>MENU</h3><div class="list">${items.map((it,idx)=>`<button class="btn block" data-menu-idx="${idx}" style="text-align:left">${esc(it.label)}</button>`).join('')}</div><div class="actions"><button class="btn" id="m-no">Close</button></div>`);
   $('#m-no').onclick=closeModal;
@@ -442,7 +444,7 @@ function openMenu(){
     if(it.action==='restore') return restoreBackup();
     if(it.action==='otaApp') return checkUpdate();
     if(it.action==='otaConfig') return refreshOta();
-    if(it.action==='role') return switchRole();
+    if(it.action==='role') { try{ await apiData('auth.logout',{});}catch(_){} try{AlsefaBridge.setToken('');}catch(_){} state.authed=false; state.role='guest'; localStorage.setItem('alsefa.role','guest'); return switchRole(true); }
     if(it.action==='clear') return clearAllData();
   });
 }
@@ -600,11 +602,11 @@ async function openProtocolEditor(){
 }
 
 async function exportJson(){
-  try{ const payload = await apiData('backup.exportPlain',{}); const text = JSON.stringify(payload, null, 2); const r = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.json`, text}); if(r && r.ok===false) throw new Error('Save cancelled'); toast('Export ready'); }
+  try{ const payload = await apiData('backup.exportPlain',{}); const text = JSON.stringify(payload, null, 2); const r = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.json`, text}); if(r && r.ok===false) throw new Error('Save cancelled'); toast('Backup exported'); }
   catch(e){ toast(e.message||'Export failed'); }
 }
 async function exportEncrypted(){
-  try{ const r = await apiData('backup.export', {password:'aspcenter'}); const s = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.alsefa`, text:r.text||''}); if(s && s.ok===false) throw new Error('Save cancelled'); toast('Encrypted backup ready'); }
+  try{ const r = await apiData('backup.export', {password:'aspcenter'}); const s = await apiStorage('saveTextDialog',{name:`alsefa-backup-${today()}.alsefa`, text:r.text||''}); if(s && s.ok===false) throw new Error('Save cancelled'); toast('Encrypted backup exported'); }
   catch(e){ toast(e.message||'Backup failed'); }
 }
 async function restoreBackup(){

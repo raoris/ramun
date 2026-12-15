@@ -501,9 +501,11 @@ class CoreDb {
   Future<int> clearOperationalData() async {
     var n = 0;
     await db.transaction((txn) async {
+      // Keep users/auth schema intact; clear clinic operational data only.
       for (final t in ['patient_discharge','audit_logs','payments','appointments','custom_protocols','cash_locks','expenses','treatment_sessions','visits_queue','patients']) {
         n += await txn.delete(t);
       }
+      await txn.delete('app_settings');
     });
     return n;
   }
