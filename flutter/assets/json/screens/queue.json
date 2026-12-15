@@ -1,8 +1,0 @@
-{
-  "id": "queue",
-  "title": "LIVE QUEUE",
-  "fill": true,
-  "body": [
-    { "type": "custom", "name": "queueScreen" }
-  ]
-}

@@ -1,8 +1,0 @@
-{
-  "id": "research",
-  "title": "RESEARCH & ANALYTICS",
-  "fill": true,
-  "body": [
-    { "type": "custom", "name": "researchScreen" }
-  ]
-}

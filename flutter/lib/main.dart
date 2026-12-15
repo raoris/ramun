@@ -7,7 +7,6 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'api/web_app_host.dart';
 import 'src/core_db.dart';
-import 'src/stark_hud_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,8 +39,8 @@ class AlShefaStarkApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: StarkColors.bgTop,
-        colorScheme: const ColorScheme.dark(primary: StarkColors.cyan, secondary: StarkColors.gold, surface: StarkColors.panel, error: StarkColors.danger),
+        scaffoldBackgroundColor: const Color(0xFF07141A),
+        colorScheme: const ColorScheme.dark(primary: Color(0xFF33F6FF), secondary: Color(0xFFFFC400), surface: Color(0xFF0D1D22), error: Color(0xFFFF6A6A)),
         useMaterial3: true,
       ),
       home: const WebAppHost(),

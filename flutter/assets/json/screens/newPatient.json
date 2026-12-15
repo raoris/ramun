@@ -1,8 +1,0 @@
-{
-  "id": "newPatient",
-  "title": "NEW PATIENT",
-  "fill": true,
-  "body": [
-    { "type": "custom", "name": "newPatientForm" }
-  ]
-}

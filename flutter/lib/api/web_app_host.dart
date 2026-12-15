@@ -6,7 +6,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../hardware_system.dart';
 import '../src/config_service.dart';
-import '../src/stark_hud_shell.dart';
 import 'api_engine.dart';
 
 class WebAppHost extends StatefulWidget {
@@ -126,11 +125,11 @@ class _WebAppHostState extends State<WebAppHost> {
           child: Stack(children: [
             WebViewWidget(controller: _controller),
             if (!_ready && _error == null)
-              const Center(child: CircularProgressIndicator(color: StarkColors.cyan)),
+              const Center(child: CircularProgressIndicator(color: Color(0xFF33F6FF))),
             if (_error != null)
               Center(child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('UI load error: $_error', style: const TextStyle(color: StarkColors.danger), textAlign: TextAlign.center),
+                child: Text('UI load error: \$_error', style: const TextStyle(color: Color(0xFFFF6A6A)), textAlign: TextAlign.center),
               )),
           ]),
         ),
