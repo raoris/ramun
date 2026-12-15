@@ -9,9 +9,6 @@ const String _hardwareChannelName = 'com.alsefa/hardware';
 const Map<String, dynamic> _defaultHardwareConfig = {
   'version': 1,
   'methodChannel': _hardwareChannelName,
-  'cameraCutout': {
-    'enabled': true,
-  },
   'systemNavigation': {
     'edgeToEdge': true,
     'transparentStatusBar': true,

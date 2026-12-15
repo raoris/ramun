@@ -443,8 +443,7 @@ class ApiEngine {
           'buildNumber': info.buildNumber,
           'packageName': info.packageName,
         };
-      case 'cameraCutout':
-        return {'supported': false, 'position': 'none'};
+
       case 'permissions.status':
         return {'camera': 'unsupported', 'location': 'unsupported', 'storage': 'granted'};
       case 'permissions.request':
