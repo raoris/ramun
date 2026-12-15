@@ -444,8 +444,8 @@ class CoreDb {
   Future<void> deleteDocument(String id) => db.delete('patient_documents', where:'id=?', whereArgs:[id]);
   Future<Map<String,dynamic>> financeReport({String? fromDate, String? toDate}) async {
     String where=''; final args=<Object?>[];
-    if (fromDate!=null && fromDate.isNotEmpty){ where += (where.isEmpty?'':' AND ') + 'session_date >= ?'; args.add(fromDate); }
-    if (toDate!=null && toDate.isNotEmpty){ where += (where.isEmpty?'':' AND ') + 'session_date <= ?'; args.add(toDate); }
+    if (fromDate!=null && fromDate.isNotEmpty){ where += '${where.isEmpty ? '' : ' AND '}session_date >= ?'; args.add(fromDate); }
+    if (toDate!=null && toDate.isNotEmpty){ where += '${where.isEmpty ? '' : ' AND '}session_date <= ?'; args.add(toDate); }
     final sessions = await db.query('treatment_sessions', where: where.isEmpty?null:where, whereArgs: args.isEmpty?null:args, orderBy:'session_date DESC');
     final expenses = await db.query('expenses', orderBy:'expense_date DESC');
     double income=0, due=0, discount=0; final byMethod=<String,double>{};

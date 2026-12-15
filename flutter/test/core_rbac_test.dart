@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:helloworld/src/core_db.dart';
+import 'package:alsefa/src/core_db.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -43,6 +43,16 @@ void main() {
       expect(await db.sessionByToken((login2['token'] ?? '').toString()), isNull);
       await db.logout(token);
       expect(await db.sessionByToken(token), isNull);
+    });
+
+    test('migration backup table exists and export includes it', () async {
+      final db = CoreDb.instance;
+      await db.init();
+      final tables = await db.db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='migration_backups'");
+      expect(tables.isNotEmpty, true);
+      final backup = await db.exportPlain();
+      expect(backup.containsKey('migration_backups'), true);
+      expect(backup.containsKey('patient_documents'), true);
     });
   });
 }
