@@ -51,7 +51,6 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         updater.resumePendingInstall()
-        window.decorView.post { attachCameraGlow() }
     }
 
 
