@@ -1,10 +1,13 @@
 package com.example.helloworld
 
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
 import android.view.View
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -13,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val updater by lazy { AppUpdater(this) }
+    private var cameraGlowView: CameraGlowView? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -43,11 +47,92 @@ class MainActivity : FlutterActivity() {
                     result.success(if (call.method == "getCameraLocation") noCutout() else noSystemNavigation())
                 }
             }
+        window.decorView.post { attachCameraGlow() }
+        window.decorView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> attachCameraGlow() }
     }
 
     override fun onResume() {
         super.onResume()
         updater.resumePendingInstall()
+        window.decorView.post { attachCameraGlow() }
+    }
+
+    private fun attachCameraGlow() {
+        try {
+            val content = findViewById<FrameLayout>(android.R.id.content) ?: return
+            if (cameraGlowView == null) {
+                val glow = CameraGlowView(this)
+                content.addView(
+                    glow,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+                cameraGlowView = glow
+            }
+            cameraGlowView?.updateFrom(getCameraLocationRaw(), resources.displayMetrics.density)
+            cameraGlowView?.bringToFront()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun getCameraLocationRaw(): Map<String, Any> = getCameraLocation()
+
+    private class CameraGlowView(context: android.content.Context) : View(context) {
+        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            color = Color.parseColor("#66E6FF")
+            setShadowLayer(18f, 0f, 0f, Color.parseColor("#66E6FF"))
+        }
+        private val ringPaint2 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = Color.parseColor("#B3FFC400")
+        }
+        private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.parseColor("#2200E5FF")
+        }
+        private var cxPx = -1f
+        private var cyPx = -1f
+        private var radiusPx = 0f
+        private var visibleCutout = false
+
+        init {
+            setLayerType(LAYER_TYPE_SOFTWARE, null)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            isClickable = false
+            isFocusable = false
+        }
+
+        fun updateFrom(info: Map<String, Any>, density: Float) {
+            val w = (info["widthDp"] as? Number)?.toFloat() ?: 0f
+            val h = (info["heightDp"] as? Number)?.toFloat() ?: 0f
+            val l = (info["leftDp"] as? Number)?.toFloat() ?: 0f
+            val t = (info["topDp"] as? Number)?.toFloat() ?: 0f
+            val cxDp = (info["centerXDp"] as? Number)?.toFloat()
+            val cyDp = (info["centerYDp"] as? Number)?.toFloat()
+            val supported = info["supported"] == true
+            visibleCutout = supported && w > 0f && h > 0f
+            if (visibleCutout) {
+                val centerX = (cxDp ?: (l + w / 2f)) * density
+                val centerY = (cyDp ?: (t + h / 2f)) * density
+                cxPx = centerX
+                cyPx = centerY
+                radiusPx = (maxOf(w, h) * density / 2f) + (18f * density)
+            }
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            if (!visibleCutout || cxPx < 0f || cyPx < 0f) return
+            canvas.drawCircle(cxPx, cyPx, radiusPx, corePaint)
+            canvas.drawCircle(cxPx, cyPx, radiusPx, ringPaint)
+            canvas.drawCircle(cxPx, cyPx, radiusPx + 8f, ringPaint2)
+        }
     }
 
     private fun orientation(): String =
