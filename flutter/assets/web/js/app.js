@@ -658,12 +658,12 @@ async function setupJarvisHub(){
     const hasRect = !!info?.supported && w>0 && h>0;
     let left=null, top=null, size=96;
     if (hasRect) {
-      size = Math.max(72, Math.min(132, Math.max(w,h) + 56));
+      size = Math.max(68, Math.min(128, Math.max(w,h) + 52));
       left = l + (w/2) - (size/2);
       top = t + (h/2) - (size/2);
     } else if (info?.supported && (Number(safe.top||0)>0 || Number(safe.left||0)>0 || Number(safe.right||0)>0)) {
       const sw = window.innerWidth, sh = window.innerHeight;
-      size = 86;
+      size = 84;
       if (pos==='top') { left = sw/2 - size/2; top = Math.max(0, Number(safe.top||24) - size/2); }
       else if (pos==='left') { left = Math.max(0, Number(safe.left||8)); top = Math.max(0, Number(safe.top||12)); }
       else if (pos==='right') { left = Math.max(0, sw - size - Number(safe.right||8)); top = Math.max(0, Number(safe.top||12)); }
@@ -674,12 +674,10 @@ async function setupJarvisHub(){
     if (overlay && left!=null && top!=null) {
       const maxL = Math.max(0, window.innerWidth - size);
       const maxT = Math.max(0, window.innerHeight - size);
-      const cl = Math.min(maxL, Math.max(0, left));
-      const ct = Math.min(maxT, Math.max(0, top));
       overlay.style.width = size+'px';
       overlay.style.height = size+'px';
-      overlay.style.left = Math.round(cl) + 'px';
-      overlay.style.top = Math.round(ct) + 'px';
+      overlay.style.left = Math.round(Math.min(maxL, Math.max(0, left))) + 'px';
+      overlay.style.top = Math.round(Math.min(maxT, Math.max(0, top))) + 'px';
       overlay.style.transform = 'none';
       overlay.classList.add('show');
       hub.style.display = 'none';
@@ -688,11 +686,11 @@ async function setupJarvisHub(){
       hub.style.display = '';
     }
   };
-  try {
-    const info = await apiDevice('cameraCutout',{});
-    positionCutout(info || {});
-    window.addEventListener('resize', ()=>positionCutout(info||{}), {passive:true});
-  } catch(_) { positionCutout({position:'none'}); }
+  const apply = async()=>{ try { const info = await apiDevice('cameraCutout',{}); positionCutout(info || {}); return info; } catch(_) { positionCutout({position:'none'}); return null; } };
+  const info = await apply();
+  setTimeout(apply, 500);
+  setTimeout(apply, 1500);
+  window.addEventListener('resize', ()=>apply(), {passive:true});
 }
 
 window.addEventListener('load', boot);
